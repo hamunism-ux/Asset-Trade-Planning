@@ -326,7 +326,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.15';
+const APP_UI_VER = '3.16';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2481,6 +2481,14 @@ function fetchLogos() {
     call('api_load', [], () => { render(); toast(msg, !r.done.length, 6000); });
   });
 }
+// 更新現價後的提示：有資產拿不到即時價時要講清楚，不要只說「已更新」
+function priceToast(okMsg) {
+  const st = (A.raw && A.raw.assets || []).filter(a => a.stale);
+  if (!st.length) { toast(okMsg); return; }
+  const d = st[0].stale ? new Date(st[0].stale) : null;
+  const when = d && !isNaN(d) ? ' ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+  toast('⚠ ' + st.map(a => a.name).join('、') + ' 的現價暫時抓不到（CoinGecko、Kraken、Coinbase、GOOGLEFINANCE 都沒回應），顯示的是' + when + ' 的舊價', true, 9000);
+}
 function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x || 1))); const m = x / p; return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p; }
 
 // ═════════════ 帳戶密碼（檢視與操作前先解鎖） ═════════════
@@ -3134,6 +3142,7 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 
 // 含數字／變數的樣板（先整句比對，不中再試這些）
 const I18N_RULES = [
+  [/^⚠ (.+) 的現價暫時抓不到（CoinGecko、Kraken、Coinbase、GOOGLEFINANCE 都沒回應），顯示的是(.*) 的舊價$/, '⚠ $1: live price unavailable (CoinGecko, Kraken, Coinbase and GOOGLEFINANCE all failed); showing the price from$2'],
   [/^更新 (\d\d:\d\d)$/, 'Updated $1'],
   [/^帳戶：(.+)$/, 'Account: $1'],
   [/^(.+) · 現價 (.+)$/, '$1 · price $2'],
@@ -3422,7 +3431,7 @@ $('gCcy').addEventListener('change', e => {
   render();
 });
 $('gAcct').addEventListener('change', e => { A.acct = e.target.value; A.sel.clear(); if (A.sim) { A.sim.acct = A.acct; simLoad(); } render(); });
-$('btnRefresh').addEventListener('click', () => { if (!GAS && !SY.cfg) return; call('api_refreshPrices', [], () => { toast('已更新資料與現價'); render(); }); });
+$('btnRefresh').addEventListener('click', () => { if (!GAS && !SY.cfg) return; call('api_refreshPrices', [], () => { render(); priceToast('已更新資料與現價'); }); });
 function manualSync() {
   const bad0 = SY.bad;
   return syncFlush().then(() => syncRefresh(false)).then(() => { if (SY.bad === bad0) toast(SY.outbox.length ? '⚠ 還有變更沒送出' : '✅ 已同步'); render(); }).catch(e => toast('⚠ ' + e.message, true));
@@ -3494,7 +3503,7 @@ document.addEventListener('click', e => {
     case 'acctUse': A.acct = d.a; setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } return render();
     case 'acctRen': if (isLocked(d.a)) return toast('請先切換到該帳戶並輸入密碼', true); return acctRename(d.a);
     case 'acctDel': if (isLocked(d.a)) return toast('請先切換到該帳戶並輸入密碼', true); return acctDelete(d.a);
-    case 'refresh': return call('api_refreshPrices', [], () => { toast('已更新現價'); render(); });
+    case 'refresh': return call('api_refreshPrices', [], () => { render(); priceToast('已更新現價'); });
     case 'aiOpen': return openAi(A.acct, A.asset);
     case 'ordersPdf': return openOrdersPdf();
     case 'aiSave': { const k = $('aiKey').value.trim(); return call('api_saveAi', [{ key: k, model: $('aiModel').value, search: $('aiSearch').value === '1' }], () => { toast(k ? '已儲存 API Key 與 AI 設定' : '已儲存 AI 設定'); render(); }); }
