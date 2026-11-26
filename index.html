@@ -137,6 +137,17 @@
   .acard .hd b { font-size: 17px; }
   .acard .hd .p { margin-left: auto; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .acard .src { color: var(--muted); font-size: 11px; }
+  .sech { font-size: 13px; font-weight: 650; color: var(--ink2); margin: 16px 2px 8px; }
+  .bs .bar2 { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line2); margin: 2px 0 10px; }
+  .bs .bar2 i { display: block; height: 100%; }
+  .bs tr.cat td { background: #f7f6f2; font-weight: 650; cursor: pointer; }
+  .bs tr.cat td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
+  .bs tr.it { cursor: pointer; }
+  .bs tr.it td.l:first-child { padding-left: 26px; }
+  .bs tr.liab td { color: var(--down, #c0392b); }
+  .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #fbfbf9; }
+  .bs .upd { color: var(--muted); font-size: 11.5px; }
+  .mdbox { width: 100%; height: 52vh; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; box-sizing: border-box; }
   .pu { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 2px; }
   .acard .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin: 9px 0 4px; }
 
@@ -276,6 +287,7 @@
     .tools .meta { display: none; }
     .tools { gap: 5px; }
     .tools select { max-width: 74px; padding-left: 6px; padding-right: 2px; }
+    .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(6), .bs td:nth-child(6) { display: none; }
     .syncb .sbl { display: none; }
     .brand .en { display: none; }
     main { padding: 12px 10px 100px; }
@@ -327,7 +339,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.18';
+const APP_UI_VER = '3.19';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -381,7 +393,7 @@ const fp = (v, a) => nf(v, pdOf(a));
 const fpx = (v, a) => { if (v === null || v === undefined || !isFinite(v)) return '—'; const c = ccyFor(a); return (SYM[c] || c + ' ') + fp(v, a); };
 const perUnit = n => { const u = A.am[n] && A.am[n].unit; return u && u !== n && u !== '股' && !/^[A-Z]{2,6}$/.test(u) ? `<small class="pu">/${esc(u)}</small>` : ''; };
 // 金額：第二個參數是資產名稱（用它的顯示幣別）或幣別代碼；省略 = 總計幣別
-const SYM = { USD: '$', CNY: '¥', TWD: 'NT$', HKD: 'HK$' };
+const SYM = { USD: '$', CNY: '¥', TWD: 'NT$', HKD: 'HK$', JPY: 'JP¥' };
 const ccyFor = a => !a ? (A.totCcy || 'USD') : SYM[a] ? a : (A.am[a] ? A.am[a].dccy : (A.totCcy || 'USD'));
 const fusd = (v, a) => { if (v === null || v === undefined || !isFinite(v)) return '—'; const c = ccyFor(a), sy = SYM[c] || '$'; return (v < 0 ? '−' + sy : sy) + nf(Math.abs(v), Math.abs(v) >= 100 ? 0 : 2); };
 const ccyName = c => ({ USD: '美元', CNY: '人民幣', TWD: '台幣', HKD: '港幣' })[c] || c;
@@ -581,6 +593,14 @@ const LOCAL = {
     if (h.mode !== undefined) r.mode = h.mode === '真實交易' ? '真實交易' : '手動';
   },
   api_deleteHolding(s, acct, asset) { s.holdings = s.holdings.filter(x => !(x.acct === acct && x.asset === asset)); },
+  api_setManualPrice(s, name, price, date) {
+    const a = s.assets.find(x => x.name === name);
+    if (!a) throw new Error('找不到資產 ' + name);
+    const p = nv(price);
+    if (p !== null && !(p > 0)) throw new Error('價格要大於 0');
+    a.manual = p; a.mdate = p === null ? '' : (date || localDay(Date.now()));
+    if (p > 0) { a.price = p; a.source = '手動'; }
+  },
   api_saveSettings(s, x) {
     ['alertPct', 'feeRate'].forEach(k => { if (x[k] !== undefined && nv(x[k]) !== null) s.settings[k] = nv(x[k]); });
     if (x.defExch !== undefined) s.settings.defExch = String(x.defExch);
@@ -972,35 +992,184 @@ function renderSetup() {
     <button class="btn primary" data-act="doSetup">建立並匯入</button></div>`;
 }
 
+// ═════════════ 資產負債表 ═════════════
+const CATS = ['加密貨幣', '股票', 'ETF', '基金', '貴金屬', '現金', '不動產', '負債'];
+const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', 'ETF': '#6ea6dc', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#d9534f' };
+const catOf = a => (a && CATS.indexOf(a.cat) >= 0) ? a.cat : (a && a.cg ? '加密貨幣' : '股票');
+const manualish = a => ['基金', '不動產'].indexOf(catOf(a)) >= 0 || (a.manual > 0 && ['現金', '負債'].indexOf(catOf(a)) < 0);
+const fmtC = (v, c, dp) => (v === null || v === undefined || !isFinite(v)) ? '—' : (v < 0 ? '−' : '') + (SYM[c] || c + ' ') + nf(Math.abs(v), dp !== undefined ? dp : (Math.abs(v) >= 100 ? 0 : 2));
+const cashLike = c => c === '現金' || c === '負債';
+const hasOrders = (n, acct) => A.s.orders.some(o => o.acct === (acct || A.acct) && o.asset === n);
+/** 帳戶的資產負債表：有持倉（≠0）的資產，市值換成總計幣別；負債另計 */
+function balanceSheet(acct) {
+  acct = acct || A.acct;
+  const rows = [];
+  A.s.assets.forEach(a => {
+    const q = holdingOf(a.name, acct);
+    if (q === null || q === 0) return;
+    const ra = rawAsset(a.name), h = A.s.holdings.find(x => x.acct === acct && x.asset === a.name);
+    const vn = ra.price ? q * ra.price : null;
+    const v = a.price ? toTot(q * a.price, a.name) : null;
+    rows.push({ a: a, ra: ra, cat: catOf(a), q: q, vn: vn, v: v, liab: catOf(a) === '負債', follow: !!(h && h.mode === '真實交易'), upd: h && h.mode !== '真實交易' ? h.time : null });
+  });
+  const tot = sum(rows.filter(r => !r.liab), r => r.v || 0), liab = sum(rows.filter(r => r.liab), r => r.v || 0);
+  rows.sort((x, y) => (y.v === null ? -1 : y.v) - (x.v === null ? -1 : x.v));
+  const cats = CATS.map(c => { const rs = rows.filter(r => r.cat === c); return { cat: c, rows: rs, v: sum(rs, r => r.v || 0) }; }).filter(x => x.rows.length);
+  return { rows: rows, cats: cats, tot: tot, liab: liab, net: tot - liab, missing: rows.filter(r => r.v === null) };
+}
+const BS_KEY = 'ladder.bsClosed';
+function bsClosed() { try { return new Set(JSON.parse(localStorage.getItem(BS_KEY) || '[]')); } catch (e) { return new Set(); } }
+function bsToggle(cat) { const c = bsClosed(); if (c.has(cat)) c.delete(cat); else c.add(cat); try { localStorage.setItem(BS_KEY, JSON.stringify([...c])); } catch (e) { /* 記不住也沒關係 */ } render(); }
+const shortDay = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+function bsHtml(bs) {
+  const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
+  let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
+  if (!bs.rows.length) return h + `<div class="empty small">帳戶「${esc(A.acct)}」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。</div></div>`;
+  h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
+  h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th><th class="l">更新日</th></tr></thead><tbody>`;
+  bs.cats.forEach(c => {
+    const open = !closed.has(c.cat), liab = c.cat === '負債';
+    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${c.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}</td><td>${liab ? '' : pctOf(c.v)}</td><td></td></tr>`;
+    if (!open) return;
+    c.rows.forEach(r => {
+      const a = r.a, md = manualish(r.ra) && r.ra.mdate;
+      h += `<tr class="it${liab ? ' liab' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}</td>
+        <td>${fq(r.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small></td>
+        <td>${cashLike(r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td>
+        <td>${r.v === null ? '—' : (liab ? '−' : '') + fusd(r.v)}</td><td>${liab || r.v === null ? '' : pctOf(r.v)}</td>
+        <td class="l upd">${r.follow ? '跟隨真實交易' : esc(shortDay(r.upd))}${md ? ` · 估值 ${esc(md)}` : ''}</td></tr>`;
+    });
+  });
+  h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td><td></td></tr>`;
+  if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td><td></td></tr>`;
+  h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td><td></td></tr>`;
+  h += '</tbody></table></div>';
+  if (bs.missing.length) h += `<p class="muted small" style="margin:8px 2px 0">沒有現價、未計入合計：${esc(bs.missing.map(r => r.a.name).join('、'))}</p>`;
+  return h + '</div>';
+}
+/** 點一列：更新持有數量（以及手動估值） */
+function openBsEdit(name) {
+  const a = A.am[name], ra = rawAsset(name); if (!a) return;
+  const h = A.s.holdings.find(x => x.acct === A.acct && x.asset === name);
+  const follow = !!(h && h.mode === '真實交易'), q = holdingOf(name), mp = manualish(ra);
+  const today = shortDay(Date.now());
+  modal(`<h3>${logo(name, 20)} ${esc(name)}</h3>
+    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」</p>
+    <div class="fg"><label class="${mp ? '' : 'full'}">持有數量（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value="${q === null ? '' : q}" ${follow ? 'disabled' : ''}></label>
+      ${mp ? `<label>單價／估值（${esc(ra.ccy)}）<input type="number" step="any" id="bP" value="${ra.manual > 0 ? ra.manual : ''}"></label><label>估值日期<input type="date" id="bD" value="${esc(ra.mdate || today)}"></label>` : ''}</div>
+    ${follow ? '<p class="muted small">這個資產的持倉跟隨真實交易紀錄，要改數量請到「真實交易紀錄」記帳，或到「設定 → 持倉」改成手動。</p>' : ''}
+    <div class="foot">${!manualish(ra) && ['現金', '負債'].indexOf(catOf(a)) < 0 ? '<button class="btn" data-m="go" style="margin-right:auto">資產頁 →</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    if (act === 'go') { closeModal(); return go('asset', { asset: name }); }
+    if (act !== 'ok') return;
+    const nq = follow ? null : num($('bQ').value);
+    if (!follow && nq === null) return toast('請填數量', true);
+    const np = mp ? num($('bP').value) : null, nd = mp ? $('bD').value : '';
+    if (mp && np !== null && !(np > 0)) return toast('價格要大於 0', true);
+    const steps = [];
+    if (!follow && nq !== q) steps.push(['api_saveHolding', [{ acct: A.acct, asset: name, qty: nq, time: Date.now() }]]);
+    if (mp && (np !== (ra.manual > 0 ? ra.manual : null) || (np !== null && nd !== (ra.mdate || '')))) steps.push(['api_setManualPrice', [name, np === null ? '' : np, nd]]);
+    closeModal();
+    if (!steps.length) return;
+    const run = i => i >= steps.length ? (toast('已更新'), render()) : call(steps[i][0], steps[i][1], () => run(i + 1));
+    run(0);
+  });
+}
+/** 新增一個項目（資產、現金、不動產、負債）並設定持有數量 */
+function openBsAdd() {
+  const ccys = ['TWD', 'USD', 'CNY', 'HKD', 'JPY'];
+  modal(`<h3>新增到資產負債表</h3>
+    <p class="muted small">已經存在的資產只會設定這個帳戶的持有數量。</p>
+    <div class="fg"><label>名稱<input type="text" id="nN" placeholder="例如 日圓現金、AMZN"></label>
+      <label>類別<select id="nC">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
+      <label>計價幣別<select id="nY">${ccys.map(c => `<option>${c}</option>`).join('')}</select></label>
+      <label>持有數量<input type="number" step="any" id="nQ"></label>
+      <label>數量單位（選填）<input type="text" id="nU" placeholder="股、張、oz…"></label>
+      <label id="nPL">單價／估值<input type="number" step="any" id="nP" placeholder="有市價的可留空"></label>
+      <label class="full" id="nGL">GOOGLEFINANCE 代碼或 CoinGecko ID（有市價的才填）<input type="text" id="nG" placeholder="NASDAQ:AMZN 或 bitcoin"></label></div>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">新增</button></div>`, act => {
+    if (act !== 'ok') return;
+    const name = $('nN').value.trim(), cat = $('nC').value, ccy = $('nY').value, q = num($('nQ').value), p = num($('nP').value), g = $('nG').value.trim();
+    if (!name || q === null) return toast('請填名稱與數量', true);
+    const cash = cat === '現金' || cat === '負債';
+    const cfg = { ccy: ccy, unit: $('nU').value.trim() || (cash ? ccy : ''), qd: cash ? 0 : 4, pd: cash ? 0 : 2, manual: cash ? 1 : (p > 0 ? p : '') };
+    if (!cash && g) { if (/^[a-z0-9-]+$/.test(g)) cfg.cg = g; else cfg.gf = g; }
+    if (!cash && !g && !(p > 0) && !A.am[name] && !A.am[name.toUpperCase()]) return toast('請填單價，或填 GOOGLEFINANCE 代碼／CoinGecko ID', true);
+    closeModal();
+    call('api_addPortfolioItem', [A.acct, { name: name, cat: cat, qty: q, cfg: cfg }], () => { toast('已新增'); render(); });
+  });
+  const sync = () => { const cash = ['現金', '負債'].indexOf($('nC').value) >= 0; $('nPL').style.display = cash ? 'none' : ''; $('nGL').style.display = cash ? 'none' : ''; };
+  $('nC').addEventListener('change', sync); sync();
+}
+/** 匯出目前帳戶的資產負債表（Markdown） */
+function buildMd() {
+  const bs = balanceSheet(), c = A.totCcy, d = new Date(), fx = A.raw.fx && A.raw.fx.latest;
+  const pctOf = v => bs.tot ? (v / bs.tot * 100).toFixed(1) + '%' : '';
+  const L = [];
+  L.push(`# 資產負債表｜${A.acct}`, '');
+  L.push(`- 匯出時間：${shortDay(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  L.push(`- 合計幣別：${c}${fx ? `；匯率 1 USD = ` + ['TWD', 'CNY', 'HKD', 'JPY'].filter(k => fx[k]).map(k => `${k} ${nf(fx[k], fx[k] >= 100 ? 1 : 3)}`).join('、') + (fx.date ? `（${fx.date}）` : '') : ''}`);
+  L.push('', '## 摘要', '', `| 項目 | 金額（${c}） |`, '|---|---:|', `| 總資產 | ${fusd(bs.tot)} |`, `| 負債 | ${bs.liab ? '−' + fusd(bs.liab) : fusd(0)} |`, `| **淨資產** | **${fusd(bs.net)}** |`);
+  L.push('', '## 配置', '', `| 類別 | 市值（${c}） | 占總資產 |`, '|---|---:|---:|');
+  bs.cats.filter(x => x.cat !== '負債').forEach(x => L.push(`| ${x.cat} | ${fusd(x.v)} | ${pctOf(x.v)} |`));
+  L.push('', '## 明細');
+  bs.cats.forEach(x => {
+    const liab = x.cat === '負債';
+    L.push('', `### ${x.cat}`, '', `| 項目 | 數量 | 現價／估值 | 市值（原幣） | 市值（${c}） |${liab ? '' : ' 占總資產 |'}`, `|---|---:|---:|---:|---:|${liab ? '' : '---:|'}`);
+    x.rows.forEach(r => {
+      const ra = r.ra, px = cashLike(r.cat) ? '' : ra.price ? fmtC(ra.price, ra.ccy, Math.min(ra.pd, 6)) + (manualish(ra) && ra.mdate ? `（${ra.mdate}）` : '') : '沒有價格';
+      L.push(`| ${r.a.name} | ${fq(r.q, r.a.name)} ${unitOf(r.a.name)} | ${px} | ${fmtC(r.vn, ra.ccy)} | ${r.v === null ? '—' : fusd(r.v)} |${liab ? '' : ' ' + (r.v === null ? '' : pctOf(r.v)) + ' |'}`);
+    });
+  });
+  if (bs.missing.length) L.push('', `> 沒有現價、未計入合計：${bs.missing.map(r => r.a.name).join('、')}`);
+  return L.join('\n') + '\n';
+}
+function exportMd() {
+  const md = buildMd(), fname = `資產負債表_${A.acct}_${shortDay(Date.now())}.md`;
+  modal(`<h3>匯出 md</h3><p class="muted small">帳戶「${esc(A.acct)}」，以 ${esc(A.totCcy)} 合計（可用右上角的幣別切換）。</p>
+    <textarea class="mdbox" id="mdBox" readonly></textarea>
+    <div class="foot"><button class="btn" data-m="copy" style="margin-right:auto">複製</button><button class="btn" data-m="close">關閉</button><button class="btn primary" data-m="dl">下載 .md</button></div>`, act => {
+    if (act === 'copy') { const t = $('mdBox'); t.select(); try { (navigator.clipboard ? navigator.clipboard.writeText(md) : Promise.reject()).then(() => toast('已複製'), () => { document.execCommand('copy'); toast('已複製'); }); } catch (e) { toast('瀏覽器不允許複製，請手動選取文字', true); } return; }
+    if (act !== 'dl') return;
+    try {
+      const url = URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast('已下載 ' + fname);
+    } catch (e) { toast('下載被瀏覽器擋住，請用「複製」', true); }
+  });
+  $('mdBox').value = md;
+}
+
 // ═════════════ 總覽 ═════════════
 function vOverview() {
   const s = A.s;
   const os = s.orders.filter(inAcct);
   const cnt = k => os.filter(o => o.hint === k).length;
   const c1 = cnt('cross'), c2 = cnt('near'), c3 = cnt('wrong');
-  let h = `<h1>總覽 <small>帳戶：${esc(A.acct)}</small></h1><div class="alerts">`;
+  let h = `<h1>資產總覽 <small>帳戶：${esc(A.acct)}</small></h1><div class="alerts">`;
   h += c1 ? `<div class="alert cross" data-act="hintGo" data-h="cross"><b>${c1}</b> 張已掛單的價格被穿越，可能已成交 →</div>` : '';
   h += c2 ? `<div class="alert near" data-act="hintGo" data-h="near"><b>${c2}</b> 張規劃中的單接近現價（±${(s.settings.alertPct * 100).toFixed(0)}%），可以掛了 →</div>` : '';
   h += c3 ? `<div class="alert wrong" data-act="hintGo" data-h="wrong"><b>${c3}</b> 張規劃中的單已在現價另一側 →</div>` : '';
   if (!c1 && !c2 && !c3) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
   h += '</div>';
   // 總計
-  let realized = 0, spent = 0, openSellV = 0, openBuyV = 0, holdV = 0, holdKnown = false;
+  let realized = 0, spent = 0, openSellV = 0, openBuyV = 0;
   s.assets.forEach(a => {
     const sS = sideStats(a.name, '賣'), sB = sideStats(a.name, '買');
     realized += toTot(sS.tV, a.name); spent += toTot(sB.tV, a.name); openSellV += toTot(sS.openV, a.name); openBuyV += toTot(sB.openV, a.name);
-    const hq = holdingOf(a.name); if (hq !== null && a.price) { holdV += toTot(hq * a.price, a.name); holdKnown = true; }
   });
+  const bs = balanceSheet();
   h += `<div class="kpis" style="margin-bottom:12px">
-    ${kpi('持倉總價值', holdKnown ? fusd(holdV) : '—', holdKnown ? '只含已設定持倉的帳戶' : '到「設定 → 持倉」填入持倉量')}
+    ${kpi('淨資產', bs.rows.length ? fusd(bs.net) : '—', bs.rows.length ? (bs.liab ? `總資產 ${fusd(bs.tot)} · 負債 ${fusd(bs.liab)}` : '總資產，沒有負債') : '在下方資產負債表新增持倉')}
     ${kpi('掛單已賣出', fusd(realized), '當前掛單計畫 · 已成交')}
     ${kpi('掛單已買入', fusd(spent), '當前掛單計畫 · 已成交')}
     ${kpi('掛單待賣', fusd(openSellV), '當前掛單計畫 · 已掛單＋規劃')}
     ${kpi('掛單待買', fusd(openBuyV), '當前掛單計畫 · 已掛單＋規劃')}
     ${(() => { const dl = doneList(); if (!dl.length) return ''; const by = doneTotal(dl); let tot = 0, ok = true; Object.keys(by).forEach(c => { const v = fxConv(by[c], c, A.totCcy); if (v === null) ok = false; else tot += v; }); return kpi('歷史已結束項目', ok ? fusd(tot) : esc(doneTotalText(dl)), `${dl.length} 項 · 已實現，不再交易`); })()}</div>`;
-  // 這個帳戶沒有持倉設定、也沒有任何掛單的資產不顯示
-  const shown = s.assets.filter(a => acctUses(a.name));
-  if (!shown.length) h += `<div class="card empty">帳戶「${esc(A.acct)}」還沒有任何資產的持倉或掛單。<br>可以到「掛單簿 → ＋ 新增掛單」、「掛單情境模擬」安排掛單，或到「設定 → 持倉」填入持倉。</div>`;
+  h += bsHtml(bs);
+  // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
+  const shown = s.assets.filter(a => hasOrders(a.name));
+  if (shown.length) h += '<div class="sech">掛單計畫</div>';
   h += '<div class="acards">';
   shown.forEach(a => {
     const sS = sideStats(a.name, '賣'), sB = sideStats(a.name, '買');
@@ -1825,7 +1994,7 @@ function vSettings() {
     <div class="foot">${ai.hasKey ? '<button class="btn danger" data-act="aiClear" style="margin-right:auto">移除 Key</button>' : ''}<button class="btn primary" data-act="aiSave">儲存 AI 設定</button></div></div>`;
   h += `<div class="card mt"><h2>資產與現價<span class="sp"></span><button class="btn sm" data-act="fetchLogos" title="用各公司官網的網站圖示當資產圖示">🏷 抓公司圖示</button><button class="btn sm" data-act="refresh">↻ 更新現價</button></h2>
     <p class="small muted" style="margin-top:0">現價優先順序：手動價格 ＞ CoinGecko（約 3 分鐘更新）＞ GOOGLEFINANCE。CoinGecko ID 例如 bitcoin、ethereum、cardano、solana；美股用 GOOGLEFINANCE 代碼，例如 NASDAQ:MSTR；也可以寫運算式，例如 GOOGLEFINANCE("TPE:2330")*1000（以「張」計價）。<br>計價幣別：每個資產的價格、掛單與成交都以它的「計價幣別」記錄（加密貨幣通常是 USD）。右上角可以切換用 原幣／USD／人民幣／台幣 顯示：現價與掛單用最新匯率換算，成交紀錄用成交日附近的匯率換算（沒有日期的用最新匯率）。${(() => { const fx = A.raw.fx && A.raw.fx.latest; return fx ? `目前匯率：1 USD ＝ ${nf(fx.CNY, 4)} CNY ＝ ${nf(fx.TWD, 3)} TWD ＝ ${nf(fx.HKD, 4)} HKD（${esc(fx.date || '')}${fx.stale ? '，暫時抓不到新資料，使用上次的匯率' : ''}）。` : '<b>目前抓不到匯率</b>，切換幣別會暫時以原幣顯示。'; })()}</p>
-    <div class="tw"><table><thead><tr><th class="l">資產</th><th class="l">GOOGLEFINANCE 代碼</th><th class="l">CoinGecko ID</th><th>手動價格</th><th>數量小數位</th><th>價格小數位</th><th class="l">計價幣別</th><th class="l">數量單位</th><th class="l">圖示（網址或公司網域）</th><th class="l">備註</th><th>目前現價</th><th></th></tr></thead><tbody id="asBody">`;
+    <div class="tw"><table><thead><tr><th class="l">資產</th><th class="l">GOOGLEFINANCE 代碼</th><th class="l">CoinGecko ID</th><th>手動價格</th><th>數量小數位</th><th>價格小數位</th><th class="l">計價幣別</th><th class="l">類別</th><th class="l">數量單位</th><th class="l">圖示（網址或公司網域）</th><th class="l">備註</th><th>目前現價</th><th></th></tr></thead><tbody id="asBody">`;
   A.raw.assets.forEach((a, i) => { h += assetRow(a, i); });
   h += `</tbody></table></div><div class="foot"><button class="btn" data-act="addAsset" style="margin-right:auto">＋ 新增資產</button><button class="btn primary" data-act="saveAssets">儲存資產設定</button></div></div>`;
   view().innerHTML = h;
@@ -1864,7 +2033,8 @@ function assetRow(a, i) {
     <td><input class="in" style="width:100px;border-color:var(--line);background:#fff" data-f="manual" type="number" step="any" value="${a.manual === null || a.manual === undefined ? '' : a.manual}"></td>
     <td><input class="in" style="width:60px;border-color:var(--line);background:#fff" data-f="qd" type="number" step="1" value="${a.qd}"></td>
     <td><input class="in" style="width:60px;border-color:var(--line);background:#fff" data-f="pd" type="number" step="1" value="${a.pd}"></td>
-    <td class="l"><select data-f="ccy" style="height:28px" ${a.name && A.raw && (A.raw.orders.some(o => o.asset === a.name) || A.raw.trades.some(t => t.asset === a.name) || A.raw.real.some(t => t.asset === a.name)) ? 'disabled title="已有掛單或成交紀錄，不能改計價幣別"' : ''}>${['USD', 'CNY', 'TWD', 'HKD'].map(c => `<option value="${c}" ${(a.ccy || 'USD') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></td>
+    <td class="l"><select data-f="ccy" style="height:28px" ${a.name && A.raw && (A.raw.orders.some(o => o.asset === a.name) || A.raw.trades.some(t => t.asset === a.name) || A.raw.real.some(t => t.asset === a.name)) ? 'disabled title="已有掛單或成交紀錄，不能改計價幣別"' : ''}>${['USD', 'CNY', 'TWD', 'HKD', 'JPY'].map(c => `<option value="${c}" ${(a.ccy || 'USD') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></td>
+    <td class="l"><select data-f="cat" style="height:28px">${CATS.map(c => `<option ${catOf(a) === c ? 'selected' : ''}>${c}</option>`).join('')}</select></td>
     <td class="l"><input class="in" style="width:56px;text-align:left;border-color:var(--line);background:#fff" data-f="unit" value="${esc(a.unit || '')}" placeholder="${esc(a.name || '')}"></td>
     <td class="l"><input class="in" style="width:150px;text-align:left;border-color:var(--line);background:#fff" data-f="logo" value="${esc(a.logo || '')}" placeholder="網址或網域（apple.com）"></td>
     <td class="l"><input class="in" style="width:150px;text-align:left;border-color:var(--line);background:#fff" data-f="note" value="${esc(a.note)}"></td>
@@ -3134,6 +3304,44 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 （介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &fresh=1 重新整理）⇒(UI and server versions differ; they usually match within minutes. To update now, add &fresh=1 to the URL and reload)
 （伺服器程式還是舊版，請把「任何人」的部署改成新版本）⇒(server code is outdated; update the "Anyone" deployment to the new version)
 全選⇒Select all
+資產負債表⇒Balance sheet
+淨資產⇒Net worth
+總資產⇒Total assets
+負債⇒Liabilities
+加密貨幣⇒Crypto
+股票⇒Stocks
+基金⇒Funds
+貴金屬⇒Precious metals
+現金⇒Cash
+不動產⇒Real estate
+類別⇒Category
+現價／估值⇒Price / valuation
+占總資產⇒% of assets
+更新日⇒Updated
+張⇒lots
+股⇒sh
+份⇒units
+單位⇒units
+戶⇒unit
+掛單計畫⇒Ladder plans
+⬇ 匯出 md⇒⬇ Export .md
+匯出 md⇒Export .md
+下載 .md⇒Download .md
+總資產，沒有負債⇒Total assets, no liabilities
+在下方資產負債表新增持倉⇒Add holdings in the balance sheet below
+新增到資產負債表⇒Add to balance sheet
+已經存在的資產只會設定這個帳戶的持有數量。⇒If the asset already exists, only this account's quantity is set.
+持有數量⇒Quantity held
+單價／估值⇒Unit price / valuation
+估值日期⇒Valuation date
+數量單位（選填）⇒Unit (optional)
+資產頁 →⇒Asset page →
+已更新⇒Updated
+請填數量⇒Enter a quantity
+請填名稱與數量⇒Enter a name and quantity
+請填單價，或填 GOOGLEFINANCE 代碼／CoinGecko ID⇒Enter a unit price, or a GOOGLEFINANCE ticker / CoinGecko ID
+GOOGLEFINANCE 代碼或 CoinGecko ID（有市價的才填）⇒GOOGLEFINANCE ticker or CoinGecko ID (for market-priced assets)
+這個資產的持倉跟隨真實交易紀錄，要改數量請到「真實交易紀錄」記帳，或到「設定 → 持倉」改成手動。⇒This holding follows the trade ledger. To change it, record a trade in the Trade Ledger, or switch it to manual under Settings → Holdings.
 /張⇒/lot
 🏷 抓公司圖示⇒🏷 Fetch company icons
 用各公司官網的網站圖示當資產圖示⇒Use each company's website icon as the asset icon
@@ -3150,6 +3358,19 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 const I18N_RULES = [
   [/^⚠ (.+) 的現價暫時抓不到（CoinGecko、Kraken、Coinbase、GOOGLEFINANCE 都沒回應），顯示的是(.*) 的舊價$/, '⚠ $1: live price unavailable (CoinGecko, Kraken, Coinbase and GOOGLEFINANCE all failed); showing the price from$2'],
   [/^更新 (\d\d:\d\d)$/, 'Updated $1'],
+  [/^總資產 (.+) · 負債 (.+)$/, 'Total assets $1 · liabilities $2'],
+  [/^以 (.+) 計$/, 'in $1'],
+  [/^(\d+) 項 ([▾▸])$/, '$1 items $2'],
+  [/^· 估值 (.+)$/, '· valued $1'],
+  [/^(\S*) · 估值 (.+)$/, '$1 · valued $2'],
+  [/^沒有現價、未計入合計：(.+)$/, 'No price, excluded from totals: $1'],
+  [/^帳戶「(.+)」，以 (.+) 合計（可用右上角的幣別切換）。$/, 'Account "$1", totals in $2 (change with the currency selector at the top right).'],
+  [/^帳戶「(.+)」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。$/, 'Account "$1" has no holdings yet. Use "＋ Add" to add assets, cash, real estate or liabilities.'],
+  [/^(.+) · 以 (.+) 計價 · 帳戶「(.+)」$/, '$1 · priced in $2 · account "$3"'],
+  [/^持有數量（(.*)）$/, 'Quantity held ($1)'],
+  [/^單價／估值（(.+)）$/, 'Unit price / valuation ($1)'],
+  [/^市值（(.+)）$/, 'Value ($1)'],
+  [/^已下載 (.+)$/, 'Downloaded $1'],
   [/^帳戶：(.+)$/, 'Account: $1'],
   [/^(.+) · 現價 (.+)$/, '$1 · price $2'],
   [/^(.+)｜現價$/, '$1 | price'],
@@ -3456,6 +3677,10 @@ document.addEventListener('click', e => {
       ['cfg', 'base', 'outbox', 'lastOk'].forEach(LS.del); SY.cfg = null; SY.base = null; SY.outbox = []; SY.lastOk = 0; A.s = null; A.raw = null; syncBadge(); renderConnect();
     });
     case 'goAsset': return go('asset', { asset: d.asset });
+    case 'bsCat': return bsToggle(d.cat);
+    case 'bsEdit': return openBsEdit(d.asset);
+    case 'bsAdd': return openBsAdd();
+    case 'exportMd': return exportMd();
     case 'back': return go('overview');
     case 'pickAsset': A.asset = d.asset; return render();
     case 'hintGo': A.of = { asset: '全部', side: '全部', st: { '規劃': 1, '已掛單': 1, '已成交': 1, '暫停': 1 }, hint: d.h, q: '' }; return go('orders');
@@ -3517,7 +3742,7 @@ document.addEventListener('click', e => {
     case 'addAsset': { const tb = $('asBody'); tb.insertAdjacentHTML('beforeend', assetRow({ name: '', gf: '', cg: '', manual: null, qd: 4, pd: 2, ccy: 'USD', unit: '', logo: '', note: '' }, tb.children.length)); return; }
     case 'delAsset': { const tr = el.closest('tr'); const nm = tr.querySelector('[data-f=name]').value; if (A.s.orders.some(o => o.asset === nm)) return toast(`${nm} 還有掛單，不能移除`, true); tr.remove(); return; }
     case 'saveAssets': {
-      const list = [...$('asBody').querySelectorAll('tr')].map(tr => { const g = f => tr.querySelector(`[data-f=${f}]`).value; return { name: g('name'), gf: g('gf'), cg: g('cg'), manual: g('manual'), qd: g('qd'), pd: g('pd'), ccy: g('ccy'), unit: g('unit'), logo: g('logo'), note: g('note') }; }).filter(a => a.name.trim());
+      const list = [...$('asBody').querySelectorAll('tr')].map(tr => { const g = f => tr.querySelector(`[data-f=${f}]`).value; return { name: g('name'), gf: g('gf'), cg: g('cg'), manual: g('manual'), qd: g('qd'), pd: g('pd'), ccy: g('ccy'), cat: g('cat'), unit: g('unit'), logo: g('logo'), note: g('note') }; }).filter(a => a.name.trim());
       return call('api_saveAssets', [list], () => { toast('資產設定已儲存'); render(); });
     }
   }

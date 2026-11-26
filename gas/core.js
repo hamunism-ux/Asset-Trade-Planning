@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.18';
+const APP_VER = '3.19';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -30,7 +30,7 @@ const COLS = {
   DONE: ['ID', '帳戶', '項目', '已實現金額', '幣別', '年份', '備註'],
   HOLD: ['帳戶', '資產', '基準持倉量', '基準時間', '備註', '模式'],
   GRP: ['帳戶', '資產', '方向', '起始價', '價差模式', '價差', '層數', '曲線', '起值', '參數', '目標類型', '目標值', '更新時間', '備註'],
-  ASSET: ['資產', 'GOOGLEFINANCE代碼', 'CoinGecko ID', '手動價格', '數量小數位', '價格小數位', 'GOOGLEFINANCE現價(公式)', '備註', '圖示網址', '計價幣別', '數量單位'],
+  ASSET: ['資產', 'GOOGLEFINANCE代碼', 'CoinGecko ID', '手動價格', '數量小數位', '價格小數位', 'GOOGLEFINANCE現價(公式)', '備註', '圖示網址', '計價幣別', '數量單位', '類別', '手動價格日期'],
   SET: ['項目', '值', '說明']
 };
 const KEYS = {
@@ -40,7 +40,7 @@ const KEYS = {
   DONE: ['id', 'acct', 'name', 'amt', 'ccy', 'year', 'note'],
   HOLD: ['acct', 'asset', 'qty', 'time', 'note', 'mode'],
   GRP: ['acct', 'asset', 'side', 'start', 'stepMode', 'step', 'levels', 'curve', 'startQty', 'param', 'targetType', 'targetVal', 'updated', 'note'],
-  ASSET: ['name', 'gf', 'cg', 'manual', 'qd', 'pd', 'gfPrice', 'note', 'logo', 'ccy', 'unit'],
+  ASSET: ['name', 'gf', 'cg', 'manual', 'qd', 'pd', 'gfPrice', 'note', 'logo', 'ccy', 'unit', 'cat', 'mdate'],
   SET: ['key', 'value', 'desc']
 };
 const SETTING_DEFS = [
@@ -1014,9 +1014,16 @@ function api_deleteAccount(name) {
 function api_saveAssets(list) {
   return mutate_(() => {
     const seen = {};
-    const rows = (list || []).map(a => ({ name: str_(a.name).toUpperCase(), gf: str_(a.gf).replace(/^=+/, '').trim(), cg: str_(a.cg).toLowerCase(),
-      manual: num_(a.manual) === null ? '' : num_(a.manual), qd: intOr_(a.qd, 4), pd: intOr_(a.pd, 2), note: str_(a.note), logo: str_(a.logo), ccy: normCcy_(a.ccy), unit: str_(a.unit).slice(0, 6) }))
-      .filter(a => a.name && !seen[a.name] && (seen[a.name] = 1));
+    const prev = {}; readAssetRows_().forEach(a => prev[a.name] = a);
+    const rows = (list || []).map(a => {
+      const name = assetName_(a.name), o = prev[name] || {};
+      const manual = num_(a.manual) === null ? '' : num_(a.manual);
+      return { name: name, gf: str_(a.gf).replace(/^=+/, '').trim(), cg: str_(a.cg).toLowerCase(),
+        manual: manual, qd: intOr_(a.qd, 4), pd: intOr_(a.pd, 2), note: str_(a.note), logo: str_(a.logo), ccy: normCcy_(a.ccy), unit: str_(a.unit).slice(0, 6),
+        cat: a.cat !== undefined ? normCat_(a.cat, a.cg) : (o.cat || normCat_('', a.cg)),
+        // 手動價格改了就記下日期（沒改就保留原本的日期）
+        mdate: a.mdate !== undefined ? dateStr_(a.mdate) : (manual !== '' && manual === o.manual ? (o.mdate || '') : (manual !== '' ? todayStr_() : '')) };
+    }).filter(a => a.name && !seen[a.name] && (seen[a.name] = 1));
     if (!rows.length) throw new Error('至少要有一個資產');
     // 已有掛單或成交紀錄的資產不能改計價幣別（舊的價格會被誤當成新幣別）
     const old = {}; readAssetRows_().forEach(a => old[a.name] = a.ccy);
@@ -1061,7 +1068,7 @@ function fetchFavicon_(domain) {
 /** 幫沒有圖示的資產抓公司圖示（force=true 則連已經有的也重抓；只處理有網域可查的） */
 function api_fetchLogos(opt) {
   opt = opt || {};
-  const rows = readAssetRows_().map(a => ({ name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit }));
+  const rows = readAssetRows_().map(a => ({ name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit, cat: a.cat, mdate: a.mdate }));
   const done = [], skip = [], fail = [];
   rows.forEach(a => {
     const d = logoDomain_(a);
@@ -1072,6 +1079,73 @@ function api_fetchLogos(opt) {
   });
   if (done.length) mutate_(() => writeAssets_(rows));
   return { done: done, skip: skip, fail: fail };
+}
+
+/** 更新手動價格（基金淨值、不動產估值…）；price 空白 = 取消手動價格。date 預設今天 */
+function api_setManualPrice(name, price, date) {
+  return mutate_(() => {
+    const rows = readAssetRows_();
+    const a = rows.find(x => x.name === name);
+    if (!a) throw new Error('找不到資產 ' + name);
+    const p = num_(price);
+    if (p !== null && !(p > 0)) throw new Error('價格要大於 0');
+    a.manual = p === null ? '' : p;
+    a.mdate = p === null ? '' : (dateStr_(date) || todayStr_());
+    writeAssets_(rows.map(x => Object.assign({}, x, { gfPrice: '' })));
+  });
+}
+function todayStr_() { return Utilities.formatDate(new Date(), ss_().getSpreadsheetTimeZone() || 'Asia/Taipei', 'yyyy-MM-dd'); }
+
+/**
+ * 一次匯入一個帳戶的資產清單（在 Apps Script 編輯器從一次性腳本呼叫，不從網頁呼叫）。
+ * items = [{ name, cat, qty, cfg: { gf, cg, ccy, unit, qd, pd, manual, mdate, note } }]
+ * - 資產不存在 → 依 cfg 新增；已存在 → 只更新類別（cfg.manual 有給時也更新手動價格與日期），其他設定不動
+ * - 持倉：跟隨真實交易紀錄的不動；手動持倉和清單相差 0.1% 以內的不動（避免四捨五入的數字蓋掉精確值）；其餘設成清單的數量、基準時間＝現在
+ */
+function importPortfolio(acct, items, opt) {
+  opt = opt || {};
+  const log = [];
+  mutate_(() => {
+    const st = readSettings_();
+    if (st.accounts.indexOf(acct) < 0) { st.accounts.push(acct); writeSettings_(st); log.push('建立帳戶 ' + acct); }
+    const assets = readAssetRows_().map(a => Object.assign({}, a, { gfPrice: '' }));
+    const byName = {}; assets.forEach(a => byName[a.name.toUpperCase()] = a);
+    const holds = readT_('HOLD');
+    const now = new Date();
+    (items || []).forEach(it => {
+      const name = assetName_(it.name), c = it.cfg || {};
+      let a = byName[name.toUpperCase()];
+      if (!a) {
+        a = { name: name, gf: str_(c.gf), cg: str_(c.cg).toLowerCase(), manual: num_(c.manual) === null ? '' : num_(c.manual), qd: intOr_(c.qd, 4), pd: intOr_(c.pd, 2),
+          gfPrice: '', note: str_(c.note), logo: '', ccy: normCcy_(c.ccy), unit: str_(c.unit).slice(0, 6), cat: normCat_(it.cat, c.cg), mdate: num_(c.manual) > 0 ? (dateStr_(c.mdate) || todayStr_()) : '' };
+        assets.push(a); byName[name.toUpperCase()] = a; log.push('新增資產 ' + name + '（' + a.cat + '，' + a.ccy + '）');
+      } else {
+        if (it.cat) a.cat = normCat_(it.cat, a.cg);
+        if (num_(c.manual) > 0 && num_(c.manual) !== a.manual) { a.manual = num_(c.manual); a.mdate = dateStr_(c.mdate) || todayStr_(); log.push(name + ' 手動價格 → ' + a.manual); }
+      }
+      const q = num_(it.qty);
+      if (q === null) return;
+      let h = holds.find(x => str_(x.acct) === acct && str_(x.asset) === a.name);
+      if (h && str_(h.mode) === '真實交易') { log.push(a.name + '：持倉跟隨真實交易紀錄，沒有改（清單是 ' + q + '）'); return; }
+      if (h && num_(h.qty) !== null && Math.abs(num_(h.qty) - q) <= Math.abs(q) * 0.001 && !opt.force) { log.push(a.name + '：持倉 ' + num_(h.qty) + (num_(h.qty) === q ? ' 不變' : '（和清單 ' + q + ' 幾乎相同，保留原值）')); return; }
+      if (!h) { h = { acct: acct, asset: a.name, note: '', mode: '手動' }; holds.push(h); }
+      log.push(a.name + '：持倉 ' + (num_(h.qty) === null ? '（未設定）' : num_(h.qty)) + ' → ' + q);
+      h.qty = q; h.time = now; h.mode = '手動';
+    });
+    writeAssets_(assets);
+    writeT_('HOLD', holds);
+  });
+  return log.join('\n');
+}
+
+/** 資產總覽「＋ 新增」：新增一個項目（或設定既有資產）並設定這個帳戶的持有數量 */
+function api_addPortfolioItem(acct, item) {
+  if (!item || !str_(item.name)) throw new Error('請填名稱');
+  if (num_(item.qty) === null) throw new Error('請填數量');
+  const st = readSettings_();
+  if (st.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+  importPortfolio(acct, [item], { force: true });
+  return api_load();
 }
 
 function api_refreshPrices() {
@@ -1245,9 +1319,20 @@ function isGfExpr_(g) { return /[()*\/+]/.test(String(g || '')); }
 function readAssetRows_() {
   return readT_('ASSET').map(a => ({
     name: str_(a.name), gf: str_(a.gf), cg: str_(a.cg), manual: num_(a.manual), qd: intOr_(a.qd, 4), pd: intOr_(a.pd, 2),
-    gfPrice: num_(a.gfPrice), note: str_(a.note), logo: str_(a.logo), ccy: normCcy_(a.ccy), unit: str_(a.unit)
+    gfPrice: num_(a.gfPrice), note: str_(a.note), logo: str_(a.logo), ccy: normCcy_(a.ccy), unit: str_(a.unit),
+    cat: normCat_(a.cat, a.cg), mdate: dateStr_(a.mdate)
   })).filter(a => a.name);
 }
+// 資產類別：資產總覽的「資產負債表」依此分組；負債會從總資產扣掉
+const CATS = ['加密貨幣', '股票', 'ETF', '基金', '貴金屬', '現金', '不動產', '負債'];
+function normCat_(c, cg) { c = str_(c); return CATS.indexOf(c) >= 0 ? c : (str_(cg) ? '加密貨幣' : '股票'); }
+function dateStr_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, ss_().getSpreadsheetTimeZone() || 'Asia/Taipei', 'yyyy-MM-dd');
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(str_(v));
+  return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : '';
+}
+/** 名稱：像代號的（BTC、brk.b）一律大寫；其他（台積電、Vanguard Fund）照原樣 */
+function assetName_(n) { n = str_(n); return /^[A-Za-z0-9.\-]{1,12}$/.test(n) ? n.toUpperCase() : n; }
 
 function writeAssets_(rows) {
   const sh = sheet_(SH.ASSET);
@@ -1279,7 +1364,7 @@ function readAssets_() {
     else if (a.cg && alt[a.name] > 0 && toCcy(alt[a.name], a.ccy) > 0) { price = toCcy(alt[a.name], a.ccy); source = (alt.__src && alt.__src[a.name]) || 'Kraken'; }
     else if (a.gfPrice > 0) { price = a.gfPrice; source = 'GOOGLEFINANCE'; }
     else if (c) { price = c; source = 'CoinGecko（舊資料）'; asOf = cg.__meta.at ? new Date(cg.__meta.at).toISOString() : ''; }
-    const o = { name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit, price: price, source: source };
+    const o = { name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit, cat: a.cat, mdate: a.mdate, price: price, source: source };
     if (asOf) o.stale = asOf;
     return o;
   });
@@ -1323,7 +1408,7 @@ function cgPrices_(ids) {
 
 /** CoinGecko 限流時的備援：Kraken（美元現價），再不行用 Coinbase。回 { 資產名: 美元價, __src } */
 function altPrices_(names) {
-  names = names.filter(Boolean);
+  names = names.filter(n => /^[A-Za-z0-9]{2,10}$/.test(String(n || '')));   // 只有像代號的名稱能拿去 Kraken／Coinbase 查
   if (!names.length) return {};
   const cache = CacheService.getScriptCache();
   const key = 'alt:' + names.slice().sort().join(',');
@@ -1359,15 +1444,15 @@ function altPrices_(names) {
 // ───────────────────────── 匯率（美元／人民幣／台幣） ─────────────────────────
 // 來源：fawazahmed0 currency-api（免金鑰，每日匯率，2024-03 起有歷史資料）；
 // 備援網址 currency-api.pages.dev。歷史匯率存在「匯率」工作表，抓過就不再抓。
-const CCYS = ['USD', 'CNY', 'TWD', 'HKD'];
+const CCYS = ['USD', 'CNY', 'TWD', 'HKD', 'JPY'];
 const FX_SHEET = '匯率';
 const FX_FIRST = '2024-03-06';
 // 2024-03 以前沒有每日匯率，用年平均（近似值；1 USD = ?）
 const FX_OLD = {
-  2013: { CNY: 6.15, TWD: 29.8, HKD: 7.76 }, 2014: { CNY: 6.16, TWD: 30.4, HKD: 7.75 }, 2015: { CNY: 6.23, TWD: 31.8, HKD: 7.75 },
-  2016: { CNY: 6.64, TWD: 32.3, HKD: 7.76 }, 2017: { CNY: 6.76, TWD: 30.4, HKD: 7.79 }, 2018: { CNY: 6.62, TWD: 30.2, HKD: 7.84 },
-  2019: { CNY: 6.91, TWD: 30.9, HKD: 7.84 }, 2020: { CNY: 6.90, TWD: 29.5, HKD: 7.76 }, 2021: { CNY: 6.45, TWD: 28.0, HKD: 7.77 },
-  2022: { CNY: 6.73, TWD: 29.8, HKD: 7.83 }, 2023: { CNY: 7.08, TWD: 31.2, HKD: 7.83 }, 2024: { CNY: 7.19, TWD: 31.4, HKD: 7.82 }
+  2013: { CNY: 6.15, TWD: 29.8, HKD: 7.76, JPY: 97.6 }, 2014: { CNY: 6.16, TWD: 30.4, HKD: 7.75, JPY: 105.9 }, 2015: { CNY: 6.23, TWD: 31.8, HKD: 7.75, JPY: 121.0 },
+  2016: { CNY: 6.64, TWD: 32.3, HKD: 7.76, JPY: 108.8 }, 2017: { CNY: 6.76, TWD: 30.4, HKD: 7.79, JPY: 112.2 }, 2018: { CNY: 6.62, TWD: 30.2, HKD: 7.84, JPY: 110.4 },
+  2019: { CNY: 6.91, TWD: 30.9, HKD: 7.84, JPY: 109.0 }, 2020: { CNY: 6.90, TWD: 29.5, HKD: 7.76, JPY: 106.8 }, 2021: { CNY: 6.45, TWD: 28.0, HKD: 7.77, JPY: 109.8 },
+  2022: { CNY: 6.73, TWD: 29.8, HKD: 7.83, JPY: 131.5 }, 2023: { CNY: 7.08, TWD: 31.2, HKD: 7.83, JPY: 140.5 }, 2024: { CNY: 7.19, TWD: 31.4, HKD: 7.82, JPY: 151.4 }
 };
 function normCcy_(c) { c = str_(c).toUpperCase(); if (c === 'RMB') c = 'CNY'; if (c === 'NTD') c = 'TWD'; return CCYS.indexOf(c) >= 0 ? c : 'USD'; }
 function fxUrls_(d) {
@@ -1380,7 +1465,9 @@ function fxParse_(res) {
     const j = JSON.parse(res.getContentText());
     const u = j && j.usd;
     if (!u || !(u.cny > 0) || !(u.twd > 0) || !(u.hkd > 0)) return null;
-    return { CNY: u.cny, TWD: u.twd, HKD: u.hkd, date: str_(j.date) };
+    const o = { CNY: u.cny, TWD: u.twd, HKD: u.hkd, date: str_(j.date) };
+    if (u.jpy > 0) o.JPY = u.jpy;
+    return o;
   } catch (e) { return null; }
 }
 /** 一次抓多個日期（含 'latest'），先主網址、失敗的再用備援 */
@@ -1399,7 +1486,7 @@ function fxFetchMany_(dates) {
 function fxLatest_() {
   const cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
   const hit = cache.get('fx:latest');
-  if (hit) { try { const h = JSON.parse(hit); if (h && h.HKD) return h; } catch (e) { /* 重抓 */ } }
+  if (hit) { try { const h = JSON.parse(hit); if (h && h.HKD && h.JPY) return h; } catch (e) { /* 重抓 */ } }
   const r = fxFetchMany_(['latest']).latest;
   if (r) { r.source = 'currency-api'; cache.put('fx:latest', JSON.stringify(r), 3600); props.setProperty('fxLast', JSON.stringify(r)); return r; }
   try { const last = JSON.parse(props.getProperty('fxLast') || 'null'); if (last) { last.stale = true; return last; } } catch (e) { /* 無 */ }
@@ -1463,11 +1550,11 @@ function fxForLoad_(trades) {
 function syncMutations_() {
   return { api_setStatus, api_recordFills, api_updateOrder, api_addOrder, api_deleteOrders, api_duplicate, api_addOrders,
     api_saveTrade, api_deleteTrade, api_saveReal, api_deleteReal, api_confirmReal, api_importReal, api_saveDone, api_deleteDone,
-    api_saveHolding, api_deleteHolding, api_saveSettings, api_saveNotes, api_addAccount };
+    api_saveHolding, api_deleteHolding, api_saveSettings, api_saveNotes, api_addAccount, api_setManualPrice };
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
-    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos };
+    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem };
 }
 function safeEq_(a, b) {
   if (a.length !== b.length) return false;
@@ -1739,5 +1826,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;
