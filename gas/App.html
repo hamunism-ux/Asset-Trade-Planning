@@ -333,7 +333,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.20';
+const APP_UI_VER = '3.21';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1152,20 +1152,11 @@ function vOverview() {
   h += c3 ? `<div class="alert wrong" data-act="hintGo" data-h="wrong"><b>${c3}</b> 張規劃中的單已在現價另一側 →</div>` : '';
   if (!c1 && !c2 && !c3) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
   h += '</div>';
-  // 總計
-  let realized = 0, spent = 0, openSellV = 0, openBuyV = 0;
-  s.assets.forEach(a => {
-    const sS = sideStats(a.name, '賣'), sB = sideStats(a.name, '買');
-    realized += toTot(sS.tV, a.name); spent += toTot(sB.tV, a.name); openSellV += toTot(sS.openV, a.name); openBuyV += toTot(sB.openV, a.name);
-  });
   const bs = balanceSheet();
-  h += `<div class="kpis" style="margin-bottom:12px">
-    ${kpi('淨資產', bs.rows.length ? fusd(bs.net) : '—', bs.rows.length ? (bs.liab ? `總資產 ${fusd(bs.tot)} · 負債 ${fusd(bs.liab)}` : '總資產，沒有負債') : '在下方資產負債表新增持倉')}
-    ${kpi('掛單已賣出', fusd(realized), '當前掛單計畫 · 已成交')}
-    ${kpi('掛單已買入', fusd(spent), '當前掛單計畫 · 已成交')}
-    ${kpi('掛單待賣', fusd(openSellV), '當前掛單計畫 · 已掛單＋規劃')}
-    ${kpi('掛單待買', fusd(openBuyV), '當前掛單計畫 · 已掛單＋規劃')}
-    ${(() => { const dl = doneList(); if (!dl.length) return ''; const by = doneTotal(dl); let tot = 0, ok = true; Object.keys(by).forEach(c => { const v = fxConv(by[c], c, A.totCcy); if (v === null) ok = false; else tot += v; }); return kpi('歷史已結束項目', ok ? fusd(tot) : esc(doneTotalText(dl)), `${dl.length} 項 · 已實現，不再交易`); })()}</div>`;
+  if (bs.rows.length) h += `<div class="kpis" style="margin-bottom:12px">
+    ${kpi('淨資產', fusd(bs.net), bs.liab ? '總資產 − 負債' : '沒有負債')}
+    ${kpi('總資產', fusd(bs.tot), `${bs.rows.filter(r => !r.liab).length} 項`)}
+    ${bs.liab ? kpi('負債', fusd(bs.liab), `${bs.rows.filter(r => r.liab).length} 項`) : ''}</div>`;
   h += bsHtml(bs);
   // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
   const shown = s.assets.filter(a => hasOrders(a.name));
@@ -1863,6 +1854,17 @@ function vTrades() {
   <p class="small muted" style="margin-top:-6px">掛單簿裡的單登記為「已成交」時的紀錄，用來計算階梯計畫的完成度與兌現。實際的買賣帳請看「真實交易紀錄」。</p>
   <div class="filters"><select data-act="tfAsset"><option value="全部">全部資產</option>${s.assets.map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
   <div class="seg">${['全部', '賣', '買'].map(x => `<button data-act="tfSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x === '賣' ? '賣出' : '買入'}</button>`).join('')}</div></div>`;
+  // 當前掛單計畫的合計（這個帳戶全部資產，不受上面的篩選影響）
+  let realized = 0, spent = 0, openSellV = 0, openBuyV = 0;
+  s.assets.forEach(a => {
+    const sS = sideStats(a.name, '賣'), sB = sideStats(a.name, '買');
+    realized += toTot(sS.tV, a.name); spent += toTot(sB.tV, a.name); openSellV += toTot(sS.openV, a.name); openBuyV += toTot(sB.openV, a.name);
+  });
+  if (realized || spent || openSellV || openBuyV) h += `<div class="kpis" style="margin-bottom:12px">
+    ${kpi('掛單已賣出', fusd(realized), '當前掛單計畫 · 已成交')}
+    ${kpi('掛單已買入', fusd(spent), '當前掛單計畫 · 已成交')}
+    ${kpi('掛單待賣', fusd(openSellV), '當前掛單計畫 · 已掛單＋規劃')}
+    ${kpi('掛單待買', fusd(openBuyV), '當前掛單計畫 · 已掛單＋規劃')}</div>`;
   const assets = s.assets.filter(a => list.some(t => t.asset === a.name));
   if (assets.length) {
     h += '<div class="kpis" style="margin-bottom:12px">';
@@ -3318,6 +3320,8 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價／估值⇒Price / valuation
 占總資產⇒% of assets
 更新日⇒Updated
+總資產 − 負債⇒Total assets − liabilities
+沒有負債⇒No liabilities
 例如 債權人、帳戶、用途⇒e.g. creditor, account, purpose
 名稱不能空白⇒Name cannot be blank
 NASDAQ:AMZN、bitcoin；黃金 CURRENCY:XAUUSD、白銀 CURRENCY:XAGUSD⇒NASDAQ:AMZN, bitcoin; gold CURRENCY:XAUUSD, silver CURRENCY:XAGUSD
@@ -3364,6 +3368,7 @@ const I18N_RULES = [
   [/^總資產 (.+) · 負債 (.+)$/, 'Total assets $1 · liabilities $2'],
   [/^以 (.+) 計$/, 'in $1'],
   [/^(\d+) 項 ([▾▸])$/, '$1 items $2'],
+  [/^(\d+) 項$/, '$1 items'],
   [/^· 估值 (.+)$/, '· valued $1'],
   [/^(\S*) · 估值 (.+)$/, '$1 · valued $2'],
   [/^沒有現價、未計入合計：(.+)$/, 'No price, excluded from totals: $1'],
