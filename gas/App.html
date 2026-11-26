@@ -129,6 +129,7 @@
   .acard .hd b { font-size: 17px; }
   .acard .hd .p { margin-left: auto; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .acard .src { color: var(--muted); font-size: 11px; }
+  .pu { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 2px; }
   .acard .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin: 9px 0 4px; }
 
   /* tables */
@@ -318,7 +319,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.16';
+const APP_UI_VER = '3.17';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -368,6 +369,9 @@ const qdOf = a => (A.am[a] ? A.am[a].qd : 4);
 const pdOf = a => (A.am[a] ? A.am[a].pd : 2);
 const fq = (v, a) => nf(v, qdOf(a));
 const fp = (v, a) => nf(v, pdOf(a));
+// 價格帶幣別符號；以「張」等非一般單位計價的資產，在現價後面標上 /張
+const fpx = (v, a) => { if (v === null || v === undefined || !isFinite(v)) return '—'; const c = ccyFor(a); return (SYM[c] || c + ' ') + fp(v, a); };
+const perUnit = n => { const u = A.am[n] && A.am[n].unit; return u && u !== n && u !== '股' && !/^[A-Z]{2,6}$/.test(u) ? `<small class="pu">/${esc(u)}</small>` : ''; };
 // 金額：第二個參數是資產名稱（用它的顯示幣別）或幣別代碼；省略 = 總計幣別
 const SYM = { USD: '$', CNY: '¥', TWD: 'NT$', HKD: 'HK$' };
 const ccyFor = a => !a ? (A.totCcy || 'USD') : SYM[a] ? a : (A.am[a] ? A.am[a].dccy : (A.totCcy || 'USD'));
@@ -996,13 +1000,13 @@ function vOverview() {
     const tot = sS[ST.FILLED].q + sS[ST.PLACED].q + sS[ST.PLAN].q;
     const w = q => tot ? (q / tot * 100) + '%' : '0';
     h += `<div class="card acard" data-act="goAsset" data-asset="${esc(a.name)}">
-      <div class="hd">${logo(a.name, 26)}<b>${esc(a.name)}</b><span class="src">${a.price ? '' : '沒有價格'}</span><span class="p">${fp(a.price, a.name)}</span></div>
+      <div class="hd">${logo(a.name, 26)}<b>${esc(a.name)}</b><span class="src">${a.price ? '' : '沒有價格'}</span><span class="p">${a.price ? fpx(a.price, a.name) + perUnit(a.name) : ''}</span></div>
       <div class="kv"><span>持倉${hq !== null && hi.missing.length ? `<small class="muted">（只含 ${esc(hi.known.join('、'))}）</small>` : ''}</span><b>${hq === null ? '<span class="muted">未設定</span>' : fq(hq, a.name)}<small>${hq !== null && a.price ? fusd(hq * a.price, a.name) : ''}</small></b></div>
       ${tot ? `<div class="lbl"><span>賣單完成 <b>${fpct(sS[ST.FILLED].q / tot, false)}</b></span><span>${fq(sS[ST.FILLED].q, a.name)} / ${fq(tot, a.name)}</span></div>
       <div class="bar"><i style="width:${w(sS[ST.FILLED].q)};background:var(--filled)"></i><i style="width:${w(sS[ST.PLACED].q)};background:var(--placed)"></i><i style="width:${w(sS[ST.PLAN].q)};background:var(--plan)"></i></div>` : '<div class="lbl"><span class="muted">沒有賣單</span></div>'}
       <div class="kv" style="margin-top:9px">
-        <span>下一個賣價</span><b>${sS.next ? fp(sS.next, a.name) + `<small>${fpct(sS.next / a.price - 1)}</small>` : '—'}</b>
-        <span>下一個買價</span><b>${sB.next ? fp(sB.next, a.name) + `<small>${fpct(sB.next / a.price - 1)}</small>` : '—'}</b>
+        <span>下一個賣價</span><b>${sS.next ? fpx(sS.next, a.name) + `<small>${fpct(sS.next / a.price - 1)}</small>` : '—'}</b>
+        <span>下一個買價</span><b>${sB.next ? fpx(sB.next, a.name) + `<small>${fpct(sB.next / a.price - 1)}</small>` : '—'}</b>
         <span>當前掛單已兌現／未成交賣單</span><b>${fusd(sS.tV, a.name)}<small>${fusd(sS.openV, a.name)}</small></b>
         ${sB.os.length ? `<span>當前買單已成交／未成交</span><b>${fq(sB[ST.FILLED].q, a.name)}<small>${fq(sB.openQ, a.name)}</small></b>` : ''}
       </div></div>`;
@@ -1026,7 +1030,7 @@ function vAsset() {
   const n = a.name, sS = sideStats(n, '賣'), sB = sideStats(n, '買'), hi = holdingInfo(n), hq = hi.q;
   const openK = st => sum(st.os.filter(o => (o.status === ST.PLAN || o.status === ST.PLACED) && hi.known.indexOf(o.acct) >= 0), o => o.qty);
   const sK = openK(sS), bK = openK(sB);
-  let h = `<h1><button class="btn sm" data-act="back">← 總覽</button> ${logo(n, 26)} ${esc(n)} <small>${esc(A.acct)} · 現價 ${a.price ? fp(a.price, n) : '沒有價格'}</small><span class="sp"></span><button class="btn primary" data-act="aiOpen">🤖 AI 診斷${AI.busy[A.acct + '|' + n] ? '（分析中…）' : ''}</button></h1>
+  let h = `<h1><button class="btn sm" data-act="back">← 總覽</button> ${logo(n, 26)} ${esc(n)} <small>${esc(A.acct)} · 現價 ${a.price ? fpx(a.price, n) + perUnit(n) : '沒有價格'}</small><span class="sp"></span><button class="btn primary" data-act="aiOpen">🤖 AI 診斷${AI.busy[A.acct + '|' + n] ? '（分析中…）' : ''}</button></h1>
     <div class="chips" style="margin-bottom:12px">${s.assets.map(x => `<button class="chipbtn ${x.name === n ? 'on' : ''}" data-act="pickAsset" data-asset="${esc(x.name)}">${logo(x.name, 16)}${esc(x.name)}</button>`).join('')}</div>`;
   const kvS = st => `${fq(st.q, n)}<small>${st.n} 張</small>`;
   h += `<div class="grid g3">
@@ -1039,7 +1043,7 @@ function vAsset() {
       ${sS[ST.PAUSED].n ? `<span><i class="sw" style="background:var(--paused)"></i>暫停</span><b>${kvS(sS[ST.PAUSED])}</b>` : ''}
       <span>已兌現</span><b>${fusd(sS.tV, n)}<small>均價 ${sS.tQ ? fp(sS.tV / sS.tQ, n) : '—'}</small></b>
       <span>未成交價值</span><b>${fusd(sS.openV, n)}<small>均價 ${sS.openQ ? fp(sS.openV / sS.openQ, n) : '—'}</small></b>
-      <span>下一個賣價</span><b>${sS.next ? fp(sS.next, n) + `<small>${fpct(sS.next / a.price - 1)}</small>` : '—'}</b></div></div>
+      <span>下一個賣價</span><b>${sS.next ? fpx(sS.next, n) + `<small>${fpct(sS.next / a.price - 1)}</small>` : '—'}</b></div></div>
     <div class="card"><h2>買單（越跌越買）<span class="sp"></span><button class="btn sm" data-act="simGo" data-side="買">情境模擬</button></h2>
       <div class="kv"><span>計畫總量</span><b>${fq(sB.totQ, n)}</b>
       <span>完成度</span><b>${sB.totQ ? fpct(sB[ST.FILLED].q / sB.totQ, false) : '—'}</b>
@@ -1048,7 +1052,7 @@ function vAsset() {
       <span><i class="sw" style="background:var(--plan)"></i>規劃中</span><b>${kvS(sB[ST.PLAN])}</b>
       <span>已花費</span><b>${fusd(sB.tV, n)}<small>均價 ${sB.tQ ? fp(sB.tV / sB.tQ, n) : '—'}</small></b>
       <span>未成交所需資金</span><b>${fusd(sB.openV, n)}<small>均價 ${sB.openQ ? fp(sB.openV / sB.openQ, n) : '—'}</small></b>
-      <span>下一個買價</span><b>${sB.next ? fp(sB.next, n) + `<small>${fpct(sB.next / a.price - 1)}</small>` : '—'}</b></div></div>
+      <span>下一個買價</span><b>${sB.next ? fpx(sB.next, n) + `<small>${fpct(sB.next / a.price - 1)}</small>` : '—'}</b></div></div>
     <div class="card"><h2>持倉</h2>
       <div class="kv"><span>持倉</span><b>${hq === null ? '<span class="muted">未設定</span>' : fq(hq, n)}</b>
       <span>持倉價值</span><b>${hq !== null && a.price ? fusd(hq * a.price, n) : '—'}</b>
@@ -1755,7 +1759,7 @@ function holdSection() {
       <td>${real ? '<span class="muted small">依真實交易</span>' : `<input class="in" style="border-color:var(--line);background:${r.qty === null ? 'var(--plan-bg)' : '#fff'};width:120px" data-act="holdQty" data-acct="${esc(r.acct)}" data-asset="${esc(n)}" type="number" step="any" value="${r.qty === null ? '' : r.qty}" placeholder="填入持倉">`}</td>
       <td class="l">${real ? '' : `<span class="tlink" data-act="holdTime" data-acct="${esc(r.acct)}" data-asset="${esc(n)}">${r.time ? fdate(r.time) : '設定'}</span>`}</td>
       <td>${r.buy ? '+' + fq(r.buy, n) : ''}</td><td>${r.sell ? '−' + fq(r.sell, n) : ''}</td>
-      <td><b>${r.est === null ? '—' : fq(r.est, n)}</b></td><td>${fp(a.price, n)}</td><td>${r.est !== null && a.price ? fusd(r.est * a.price, n) : '—'}</td>
+      <td><b>${r.est === null ? '—' : fq(r.est, n)}</b></td><td>${a.price ? fpx(a.price, n) : '—'}</td><td>${r.est !== null && a.price ? fusd(r.est * a.price, n) : '—'}</td>
       <td>${fq(sS.openQ, n)}</td><td>${fq(sB.openQ, n)}</td><td>${r.est !== null ? fq(r.est - sS.openQ + sB.openQ, n) : '—'}</td>
       <td><button class="ibtn" data-act="holdDel" data-acct="${esc(r.acct)}" data-asset="${esc(n)}" title="移除">✕</button></td></tr>`;
   });
@@ -2090,7 +2094,7 @@ function ordersPdfHtml(list, opt) {
     const qOf = st => sum(all.filter(o => o.status === st), o => o.qty), tot = sum(all, o => o.qty) || 1;
     const open = all.filter(o => o.status === ST.PLAN || o.status === ST.PLACED);
     const hold = holdingInfo(n, g.acct);
-    h += `<div class="pq-g"><div class="pq-gh">${pdfLogo(n, 18)} ${esc(n)} · ${g.side}單<span class="pq-r">現價 ${fp(a.price, n)} · 以 ${ccyFor(n)} 計</span></div>
+    h += `<div class="pq-g"><div class="pq-gh">${pdfLogo(n, 18)} ${esc(n)} · ${g.side}單<span class="pq-r">現價 ${fpx(a.price, n)}${perUnit(n)}</span></div>
       <div class="pq-gs">共 ${all.length} 張：已成交 ${all.filter(o => o.status === ST.FILLED).length}（${fq(qOf(ST.FILLED), n)}）· 已掛單 ${all.filter(o => o.status === ST.PLACED).length}（${fq(qOf(ST.PLACED), n)}）· 規劃 ${all.filter(o => o.status === ST.PLAN).length}（${fq(qOf(ST.PLAN), n)}）${qOf(ST.PAUSED) ? ' · 暫停 ' + all.filter(o => o.status === ST.PAUSED).length : ''}
         　未成交 ${fq(sum(open, o => o.qty), n)} ${esc(unitOf(n))}（${fusd(sum(open, o => o.val), n)}）${hold.q !== null && hold.q !== undefined && isFinite(hold.q) && g.side === '賣' && hold.q > 0 ? `　·　占持倉 ${fpct(sum(open, o => o.qty) / hold.q, false)}` : ''}</div>
       <div class="pq-bar">${[[ST.FILLED, COL.filled], [ST.PLACED, COL.placed], [ST.PLAN, COL.plan], [ST.PAUSED, COL.paused]].map(x => qOf(x[0]) > 0 ? `<i style="display:block;width:${(qOf(x[0]) / tot * 100).toFixed(2)}%;background:${x[1]}"></i>` : '').join('')}</div>
@@ -3121,6 +3125,7 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 （介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &fresh=1 重新整理）⇒(UI and server versions differ; they usually match within minutes. To update now, add &fresh=1 to the URL and reload)
 （伺服器程式還是舊版，請把「任何人」的部署改成新版本）⇒(server code is outdated; update the "Anyone" deployment to the new version)
 全選⇒Select all
+/張⇒/lot
 🏷 抓公司圖示⇒🏷 Fetch company icons
 用各公司官網的網站圖示當資產圖示⇒Use each company's website icon as the asset icon
 網址或網域（apple.com）⇒URL or domain (apple.com)
