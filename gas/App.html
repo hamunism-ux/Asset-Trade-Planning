@@ -139,6 +139,8 @@
   .bs tr.liab td { color: var(--down, #c0392b); }
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #fbfbf9; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
+  .bs .bsnote { color: var(--muted); font-weight: 400; margin-left: 6px; display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .bs tr.liab .bsnote { color: inherit; opacity: .75; }
   .mdbox { width: 100%; height: 52vh; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; box-sizing: border-box; }
   .pu { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 2px; }
   .acard .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin: 9px 0 4px; }
@@ -331,7 +333,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.19';
+const APP_UI_VER = '3.20';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1025,7 +1027,7 @@ function bsHtml(bs) {
     if (!open) return;
     c.rows.forEach(r => {
       const a = r.a, md = manualish(r.ra) && r.ra.mdate;
-      h += `<tr class="it${liab ? ' liab' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}</td>
+      h += `<tr class="it${liab ? ' liab' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}${r.ra.note ? ` <small class="bsnote" title="${esc(r.ra.note)}">${esc(r.ra.note)}</small>` : ''}</td>
         <td>${fq(r.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small></td>
         <td>${cashLike(r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td>
         <td>${r.v === null ? '—' : (liab ? '−' : '') + fusd(r.v)}</td><td>${liab || r.v === null ? '' : pctOf(r.v)}</td>
@@ -1047,7 +1049,8 @@ function openBsEdit(name) {
   const today = shortDay(Date.now());
   modal(`<h3>${logo(name, 20)} ${esc(name)}</h3>
     <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」</p>
-    <div class="fg"><label class="${mp ? '' : 'full'}">持有數量（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value="${q === null ? '' : q}" ${follow ? 'disabled' : ''}></label>
+    <div class="fg"><label>名稱<input type="text" id="bN" value="${esc(name)}"></label><label>備註<input type="text" id="bM" value="${esc(ra.note || '')}" placeholder="例如 債權人、帳戶、用途"></label>
+      <label class="${mp ? '' : 'full'}">持有數量（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value="${q === null ? '' : q}" ${follow ? 'disabled' : ''}></label>
       ${mp ? `<label>單價／估值（${esc(ra.ccy)}）<input type="number" step="any" id="bP" value="${ra.manual > 0 ? ra.manual : ''}"></label><label>估值日期<input type="date" id="bD" value="${esc(ra.mdate || today)}"></label>` : ''}</div>
     ${follow ? '<p class="muted small">這個資產的持倉跟隨真實交易紀錄，要改數量請到「真實交易紀錄」記帳，或到「設定 → 持倉」改成手動。</p>' : ''}
     <div class="foot">${!manualish(ra) && ['現金', '負債'].indexOf(catOf(a)) < 0 ? '<button class="btn" data-m="go" style="margin-right:auto">資產頁 →</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
@@ -1057,9 +1060,12 @@ function openBsEdit(name) {
     if (!follow && nq === null) return toast('請填數量', true);
     const np = mp ? num($('bP').value) : null, nd = mp ? $('bD').value : '';
     if (mp && np !== null && !(np > 0)) return toast('價格要大於 0', true);
-    const steps = [];
-    if (!follow && nq !== q) steps.push(['api_saveHolding', [{ acct: A.acct, asset: name, qty: nq, time: Date.now() }]]);
-    if (mp && (np !== (ra.manual > 0 ? ra.manual : null) || (np !== null && nd !== (ra.mdate || '')))) steps.push(['api_setManualPrice', [name, np === null ? '' : np, nd]]);
+    const nn = $('bN').value.trim(), nm = $('bM').value.trim();
+    if (!nn) return toast('名稱不能空白', true);
+    const steps = [], cur = /^[A-Za-z0-9.\-]{1,12}$/.test(nn) ? nn.toUpperCase() : nn;
+    if (cur !== name || nm !== (ra.note || '')) steps.push(['api_updateAssetInfo', [name, { name: nn, note: nm }]]);
+    if (!follow && nq !== q) steps.push(['api_saveHolding', [{ acct: A.acct, asset: cur, qty: nq, time: Date.now() }]]);
+    if (mp && (np !== (ra.manual > 0 ? ra.manual : null) || (np !== null && nd !== (ra.mdate || '')))) steps.push(['api_setManualPrice', [cur, np === null ? '' : np, nd]]);
     closeModal();
     if (!steps.length) return;
     const run = i => i >= steps.length ? (toast('已更新'), render()) : call(steps[i][0], steps[i][1], () => run(i + 1));
@@ -1076,8 +1082,9 @@ function openBsAdd() {
       <label>計價幣別<select id="nY">${ccys.map(c => `<option>${c}</option>`).join('')}</select></label>
       <label>持有數量<input type="number" step="any" id="nQ"></label>
       <label>數量單位（選填）<input type="text" id="nU" placeholder="股、張、oz…"></label>
+      <label class="full">備註（選填）<input type="text" id="nM"></label>
       <label id="nPL">單價／估值<input type="number" step="any" id="nP" placeholder="有市價的可留空"></label>
-      <label class="full" id="nGL">GOOGLEFINANCE 代碼或 CoinGecko ID（有市價的才填）<input type="text" id="nG" placeholder="NASDAQ:AMZN 或 bitcoin"></label></div>
+      <label class="full" id="nGL">GOOGLEFINANCE 代碼或 CoinGecko ID（有市價的才填）<input type="text" id="nG" placeholder="NASDAQ:AMZN、bitcoin；黃金 CURRENCY:XAUUSD、白銀 CURRENCY:XAGUSD"></label></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">新增</button></div>`, act => {
     if (act !== 'ok') return;
     const name = $('nN').value.trim(), cat = $('nC').value, ccy = $('nY').value, q = num($('nQ').value), p = num($('nP').value), g = $('nG').value.trim();
@@ -1087,7 +1094,8 @@ function openBsAdd() {
     if (!cash && g) { if (/^[a-z0-9-]+$/.test(g)) cfg.cg = g; else cfg.gf = g; }
     if (!cash && !g && !(p > 0) && !A.am[name] && !A.am[name.toUpperCase()]) return toast('請填單價，或填 GOOGLEFINANCE 代碼／CoinGecko ID', true);
     closeModal();
-    call('api_addPortfolioItem', [A.acct, { name: name, cat: cat, qty: q, cfg: cfg }], () => { toast('已新增'); render(); });
+    const note = $('nM').value.trim();
+    call('api_addPortfolioItem', [A.acct, { name: name, cat: cat, qty: q, cfg: cfg, note: note || undefined }], () => { toast('已新增'); render(); });
   });
   const sync = () => { const cash = ['現金', '負債'].indexOf($('nC').value) >= 0; $('nPL').style.display = cash ? 'none' : ''; $('nGL').style.display = cash ? 'none' : ''; };
   $('nC').addEventListener('change', sync); sync();
@@ -1105,11 +1113,11 @@ function buildMd() {
   bs.cats.filter(x => x.cat !== '負債').forEach(x => L.push(`| ${x.cat} | ${fusd(x.v)} | ${pctOf(x.v)} |`));
   L.push('', '## 明細');
   bs.cats.forEach(x => {
-    const liab = x.cat === '負債';
-    L.push('', `### ${x.cat}`, '', `| 項目 | 數量 | 現價／估值 | 市值（原幣） | 市值（${c}） |${liab ? '' : ' 占總資產 |'}`, `|---|---:|---:|---:|---:|${liab ? '' : '---:|'}`);
+    const liab = x.cat === '負債', hasNote = x.rows.some(r => r.ra.note);
+    L.push('', `### ${x.cat}`, '', `| 項目 | 數量 | 現價／估值 | 市值（原幣） | 市值（${c}） |${liab ? '' : ' 占總資產 |'}${hasNote ? ' 備註 |' : ''}`, `|---|---:|---:|---:|---:|${liab ? '' : '---:|'}${hasNote ? '---|' : ''}`);
     x.rows.forEach(r => {
       const ra = r.ra, px = cashLike(r.cat) ? '' : ra.price ? fmtC(ra.price, ra.ccy, Math.min(ra.pd, 6)) + (manualish(ra) && ra.mdate ? `（${ra.mdate}）` : '') : '沒有價格';
-      L.push(`| ${r.a.name} | ${fq(r.q, r.a.name)} ${unitOf(r.a.name)} | ${px} | ${fmtC(r.vn, ra.ccy)} | ${r.v === null ? '—' : fusd(r.v)} |${liab ? '' : ' ' + (r.v === null ? '' : pctOf(r.v)) + ' |'}`);
+      L.push(`| ${r.a.name} | ${fq(r.q, r.a.name)} ${unitOf(r.a.name)} | ${px} | ${fmtC(r.vn, ra.ccy)} | ${r.v === null ? '—' : fusd(r.v)} |${liab ? '' : ' ' + (r.v === null ? '' : pctOf(r.v)) + ' |'}${hasNote ? ' ' + String(r.ra.note || '').replace(/\|/g, '／') + ' |' : ''}`);
     });
   });
   if (bs.missing.length) L.push('', `> 沒有現價、未計入合計：${bs.missing.map(r => r.a.name).join('、')}`);
@@ -3310,6 +3318,9 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價／估值⇒Price / valuation
 占總資產⇒% of assets
 更新日⇒Updated
+例如 債權人、帳戶、用途⇒e.g. creditor, account, purpose
+名稱不能空白⇒Name cannot be blank
+NASDAQ:AMZN、bitcoin；黃金 CURRENCY:XAUUSD、白銀 CURRENCY:XAGUSD⇒NASDAQ:AMZN, bitcoin; gold CURRENCY:XAUUSD, silver CURRENCY:XAGUSD
 張⇒lots
 股⇒sh
 份⇒units
