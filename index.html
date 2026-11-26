@@ -36,11 +36,11 @@
   .brand { font-weight: 750; font-size: 15px; white-space: nowrap; display: flex; align-items: center; gap: 8px; line-height: 1.15; }
   .brand .tt { display: flex; flex-direction: column; }
   .brand i { width: 10px; height: 10px; border-radius: 3px; background: var(--plan); display: inline-block; box-shadow: 12px 0 0 var(--placed); margin-right: 12px; }
-  nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
+  nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; padding: 2px 0; }
   nav::-webkit-scrollbar { display: none; }
-  nav button { border: 0; background: none; padding: 7px 11px; border-radius: 7px; cursor: pointer; color: var(--ink2); white-space: nowrap; }
-  nav button:hover { background: var(--plane); }
-  nav button.on { background: var(--ink); color: #fff; }
+  nav button { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--ink2); white-space: nowrap; font: inherit; box-shadow: 0 1px 0 rgba(0,0,0,.03); }
+  nav button:hover { background: var(--plane); border-color: #c9c8c0; }
+  nav button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .tools { display: flex; gap: 8px; align-items: center; }
   .tools .meta { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
 
@@ -291,11 +291,11 @@
 <header class="top">
   <div class="brand"><i></i><span class="tt">資產買賣紀錄與掛單規劃本<span class="en">Asset Trade &amp; Ladder Planner</span></span></div>
   <nav id="nav">
-    <button data-v="overview" class="on">總覽</button>
+    <button data-v="overview" class="on">資產總覽</button>
+    <button data-v="real">真實交易紀錄</button>
     <button data-v="sim">掛單情境模擬</button>
     <button data-v="orders">掛單簿</button>
     <button data-v="trades">掛單成交狀態</button>
-    <button data-v="real">真實交易紀錄</button>
     <button data-v="settings">設定</button>
   </nav>
   <div class="tools">
@@ -327,7 +327,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.17';
+const APP_UI_VER = '3.18';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1038,7 +1038,7 @@ function vAsset() {
   const n = a.name, sS = sideStats(n, '賣'), sB = sideStats(n, '買'), hi = holdingInfo(n), hq = hi.q;
   const openK = st => sum(st.os.filter(o => (o.status === ST.PLAN || o.status === ST.PLACED) && hi.known.indexOf(o.acct) >= 0), o => o.qty);
   const sK = openK(sS), bK = openK(sB);
-  let h = `<h1><button class="btn sm" data-act="back">← 總覽</button> ${logo(n, 26)} ${esc(n)} <small>${esc(A.acct)} · 現價 ${a.price ? fpx(a.price, n) + perUnit(n) : '沒有價格'}</small><span class="sp"></span><button class="btn primary" data-act="aiOpen">🤖 AI 診斷${AI.busy[A.acct + '|' + n] ? '（分析中…）' : ''}</button></h1>
+  let h = `<h1><button class="btn sm" data-act="back">← 資產總覽</button> ${logo(n, 26)} ${esc(n)} <small>${esc(A.acct)} · 現價 ${a.price ? fpx(a.price, n) + perUnit(n) : '沒有價格'}</small><span class="sp"></span><button class="btn primary" data-act="aiOpen">🤖 AI 診斷${AI.busy[A.acct + '|' + n] ? '（分析中…）' : ''}</button></h1>
     <div class="chips" style="margin-bottom:12px">${s.assets.map(x => `<button class="chipbtn ${x.name === n ? 'on' : ''}" data-act="pickAsset" data-asset="${esc(x.name)}">${logo(x.name, 16)}${esc(x.name)}</button>`).join('')}</div>`;
   const kvS = st => `${fq(st.q, n)}<small>${st.n} 張</small>`;
   h += `<div class="grid g3">
@@ -2609,6 +2609,7 @@ $('nav').addEventListener('click', e => { const b = e.target.closest('button'); 
 // <option> 沒有 value 屬性時會先把原中文寫進 value，確保程式讀到的值不變。
 const I18N_EXACT = {};
 `資產買賣紀錄與掛單規劃本⇒Asset Trade & Ladder Planner
+資產總覽⇒Asset Overview
 總覽⇒Overview
 掛單情境模擬⇒Ladder Simulator
 掛單簿⇒Order Book
@@ -2648,7 +2649,7 @@ const I18N_EXACT = {};
 規劃中⇒Planned
 暫停⇒Paused
 （長條 = 賣單數量占比）⇒(bar = share of sell quantity)
-← 總覽⇒← Overview
+← 資產總覽⇒← Asset Overview
 🤖 AI 診斷⇒🤖 AI Review
 AI 診斷⇒AI Review
 賣單（越漲越賣）⇒Sell orders (sell more as it rises)
