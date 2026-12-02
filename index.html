@@ -46,6 +46,8 @@
   .pxb { font-size: 11.5px; color: var(--ink2); white-space: nowrap; }
   .pxb.old { background: #fff4d6; border-color: #e8c76a; color: #7a5a00; }
   .pxt td.old { color: #9a6b00; font-weight: 600; }
+  .fxl { font-size: 12.5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; line-height: 1.6; }
+  .fxl.old { background: #fff4d6; border-color: #e8c76a; }
 
   main { max-width: 1320px; margin: 0 auto; padding: 16px 16px 90px; }
   h1 { font-size: 19px; margin: 2px 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -345,7 +347,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.23';
+const APP_UI_VER = '3.24';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -916,18 +918,19 @@ function pxAssets() {
   return A.raw.assets.filter(a => !(a.manual > 0) && (acctUses(a.name) || (holdingOf(a.name) || 0) !== 0));
 }
 function pxInfo() {
-  const list = pxAssets(), now = Date.now();
-  const timed = list.filter(a => a.at);
-  const oldest = timed.length ? Math.min.apply(null, timed.map(a => a.at)) : null;
+  const list = pxAssets(), now = Date.now(), fx = A.raw.fx && A.raw.fx.latest;
+  const times = list.filter(a => a.at).map(a => a.at).concat(fx && fx.at ? [fx.at] : []);
+  const oldest = times.length ? Math.min.apply(null, times) : null;
   const old = list.filter(a => a.stale || !a.price || (a.at && now - a.at > PX_OLD_MS));
-  return { list: list, oldest: oldest, old: old };
+  const fxOld = !fx || !!fx.stale || !!(fx.at && now - fx.at > PX_OLD_MS);
+  return { list: list, oldest: oldest, old: old, fx: fx, fxOld: fxOld, nOld: old.length + (fxOld ? 1 : 0) };
 }
 function pxBadge() {
   const b = $('pxB'); if (!b || !A.raw) return;
   const p = pxInfo();
-  b.innerHTML = (p.old.length ? '⚠ ' : '') + '<span class="pxl">現價 </span>' + esc(pxTime(p.oldest));
-  b.classList.toggle('old', !!p.old.length);
-  b.title = p.old.length ? `${p.old.length} 個資產的現價不是最新的，點一下看明細與更新` : `現價取得時間（最舊的一筆）。點一下看各資產的時間或立即更新`;
+  b.innerHTML = (p.nOld ? '⚠ ' : '') + '<span class="pxl">現價 </span>' + esc(pxTime(p.oldest));
+  b.classList.toggle('old', !!p.nOld);
+  b.title = p.nOld ? `${p.nOld} 項價格或匯率不是最新的，點一下看明細與更新` : `現價與匯率的取得時間（最舊的一筆）。點一下看明細或立即更新`;
 }
 function openPxInfo() {
   const p = pxInfo(), now = Date.now();
@@ -937,9 +940,12 @@ function openPxInfo() {
     return `<tr><td class="l">${logo(r.name, 16)} ${esc(r.name)}</td><td>${r.price ? fpx(a.price, r.name) : '<span class="muted">沒有價格</span>'}</td>
       <td class="${isOld ? 'old' : ''}">${esc(pxTime(r.at))}${isOld ? ' ⚠' : ''}</td><td class="l muted small">${esc(src)}${r.stale ? '（暫時抓不到新價格）' : ''}</td></tr>`;
   }).join('');
+  const fx = p.fx;
+  const fxRow = `<div class="fxl${p.fxOld ? ' old' : ''}"><b>💱 匯率</b> <span>1 USD = ${fx ? ['TWD', 'CNY', 'HKD', 'JPY'].filter(k => fx[k]).map(k => `${k} ${nf(fx[k], fx[k] >= 10 ? 2 : 4)}`).join(' · ') : '<span class="muted">抓不到</span>'}</span>
+    <span class="muted">· ${fx && fx.at ? esc(pxTime(fx.at)) : esc(fx && fx.date || '—')}${p.fxOld ? ' ⚠' : ''} · ${esc(fx && fx.source || '')}${fx && fx.stale ? '（暫時抓不到新匯率）' : ''}</span></div>`;
   modal(`<h3>現價資訊</h3>
-    <p class="muted small">${p.old.length ? `<b style="color:#9a6b00">⚠ ${p.old.length} 個資產的現價不是最新的。</b>` : '<span>目前帳戶用到的現價都是最新抓到的。</span>'} <span>畫面開著時每 5 分鐘會自動更新一次；按「立即更新現價」會重新向各來源抓一次（約 5–15 秒）。右上角「✓ 已同步」只代表你的修改都已存回試算表，和價格無關。</span></p>
-    <div class="tw pxt" style="max-height:50vh"><table><thead><tr><th class="l">資產</th><th>現價</th><th>取得時間</th><th class="l">來源</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">這個帳戶沒有用到有市價的資產</td></tr>'}</tbody></table></div>
+    <p class="muted small">${p.nOld ? `<b style="color:#9a6b00">⚠ ${p.nOld} 項價格或匯率不是最新的。</b>` : '<span>目前帳戶用到的現價與匯率都是最新抓到的。</span>'} <span>畫面開著時每 5 分鐘會自動更新一次；按「立即更新現價」會重新抓一次現價和匯率（約 5–15 秒）。右上角「✓ 已同步」只代表你的修改都已存回試算表，和價格無關。</span></p>
+    ${fxRow}<div class="tw pxt" style="max-height:46vh"><table><thead><tr><th class="l">資產</th><th>現價</th><th>取得時間</th><th class="l">來源</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">這個帳戶沒有用到有市價的資產</td></tr>'}</tbody></table></div>
     <p class="muted small" style="margin-top:8px">股票的 GOOGLEFINANCE 報價本身約有 20 分鐘延遲，休市時是收盤價；基金、不動產等手動估值不在這裡，看資產負債表上的估值日期。</p>
     <div class="foot"><button class="btn" data-m="close">關閉</button><button class="btn primary" data-m="ok">↻ 立即更新現價</button></div>`, act => {
     if (act !== 'ok') return;
@@ -2047,7 +2053,7 @@ function vSettings() {
     </div>
     <div class="foot">${ai.hasKey ? '<button class="btn danger" data-act="aiClear" style="margin-right:auto">移除 Key</button>' : ''}<button class="btn primary" data-act="aiSave">儲存 AI 設定</button></div></div>`;
   h += `<div class="card mt"><h2>資產與現價<span class="sp"></span><button class="btn sm" data-act="fetchLogos" title="用各公司官網的網站圖示當資產圖示">🏷 抓公司圖示</button><button class="btn sm" data-act="refresh">↻ 更新現價</button></h2>
-    <p class="small muted" style="margin-top:0">現價優先順序：手動價格 ＞ CoinGecko（約 3 分鐘更新）＞ GOOGLEFINANCE。CoinGecko ID 例如 bitcoin、ethereum、cardano、solana；美股用 GOOGLEFINANCE 代碼，例如 NASDAQ:MSTR；也可以寫運算式，例如 GOOGLEFINANCE("TPE:2330")*1000（以「張」計價）。<br>計價幣別：每個資產的價格、掛單與成交都以它的「計價幣別」記錄（加密貨幣通常是 USD）。右上角可以切換用 原幣／USD／人民幣／台幣 顯示：現價與掛單用最新匯率換算，成交紀錄用成交日附近的匯率換算（沒有日期的用最新匯率）。${(() => { const fx = A.raw.fx && A.raw.fx.latest; return fx ? `目前匯率：1 USD ＝ ${nf(fx.CNY, 4)} CNY ＝ ${nf(fx.TWD, 3)} TWD ＝ ${nf(fx.HKD, 4)} HKD（${esc(fx.date || '')}${fx.stale ? '，暫時抓不到新資料，使用上次的匯率' : ''}）。` : '<b>目前抓不到匯率</b>，切換幣別會暫時以原幣顯示。'; })()}</p>
+    <p class="small muted" style="margin-top:0">現價優先順序：手動價格 ＞ CoinGecko（約 3 分鐘更新）＞ GOOGLEFINANCE。CoinGecko ID 例如 bitcoin、ethereum、cardano、solana；美股用 GOOGLEFINANCE 代碼，例如 NASDAQ:MSTR；也可以寫運算式，例如 GOOGLEFINANCE("TPE:2330")*1000（以「張」計價）。<br>計價幣別：每個資產的價格、掛單與成交都以它的「計價幣別」記錄（加密貨幣通常是 USD）。右上角可以切換用 原幣／USD／人民幣／台幣 顯示：現價與掛單用最新匯率換算，成交紀錄用成交日附近的匯率換算（沒有日期的用最新匯率）。${(() => { const fx = A.raw.fx && A.raw.fx.latest; return fx ? `目前匯率：1 USD ＝ ${nf(fx.CNY, 4)} CNY ＝ ${nf(fx.TWD, 3)} TWD ＝ ${nf(fx.HKD, 4)} HKD${fx.JPY ? ` ＝ ${nf(fx.JPY, 2)} JPY` : ''}（${esc(fx.at ? pxTime(fx.at) : fx.date || '')}${fx.source ? ' · ' + esc(fx.source) : ''}${fx.stale ? '，暫時抓不到新資料，使用上次的匯率' : ''}）。` : '<b>目前抓不到匯率</b>，切換幣別會暫時以原幣顯示。'; })()}</p>
     <div class="tw"><table><thead><tr><th class="l">資產</th><th class="l">GOOGLEFINANCE 代碼</th><th class="l">CoinGecko ID</th><th>手動價格</th><th>數量小數位</th><th>價格小數位</th><th class="l">計價幣別</th><th class="l">類別</th><th class="l">數量單位</th><th class="l">圖示（網址或公司網域）</th><th class="l">備註</th><th>目前現價</th><th></th></tr></thead><tbody id="asBody">`;
   A.raw.assets.forEach((a, i) => { h += assetRow(a, i); });
   h += `</tbody></table></div><div class="foot"><button class="btn" data-act="addAsset" style="margin-right:auto">＋ 新增資產</button><button class="btn primary" data-act="saveAssets">儲存資產設定</button></div></div>`;
@@ -3373,6 +3379,12 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 占總資產⇒% of assets
 更新日⇒Updated
 現價資訊⇒Price info
+💱 匯率⇒💱 FX
+抓不到⇒Unavailable
+（暫時抓不到新匯率）⇒(could not fetch new rates)
+目前帳戶用到的現價與匯率都是最新抓到的。⇒All prices and FX rates used by this account are fresh.
+畫面開著時每 5 分鐘會自動更新一次；按「立即更新現價」會重新抓一次現價和匯率（約 5–15 秒）。右上角「✓ 已同步」只代表你的修改都已存回試算表，和價格無關。⇒Prices refresh automatically every 5 minutes while the page is open; "Refresh prices now" fetches prices and FX rates again (about 5–15 s). The "✓ Synced" badge only means your edits are saved to the spreadsheet; it says nothing about prices.
+現價與匯率的取得時間（最舊的一筆）。點一下看明細或立即更新⇒When prices and FX rates were fetched (oldest one). Click for details or to refresh
 現價取得時間（最舊的一筆）。點一下看各資產的時間或立即更新⇒When prices were fetched (oldest one). Click for each asset's time or to refresh
 取得時間⇒Fetched at
 ↻ 立即更新現價⇒↻ Refresh prices now
@@ -3435,6 +3447,8 @@ const I18N_RULES = [
   [/^⚠ (\d+) 個資產的現價不是最新的。$/, '⚠ $1 asset prices are not current.'],
   [/^(\d+) 個資產的現價不是最新的，點一下看明細與更新$/, '$1 asset prices are not current; click for details or to refresh'],
   [/^已更新現價（(.+)）$/, 'Prices refreshed ($1)'],
+  [/^⚠ (\d+) 項價格或匯率不是最新的。$/, '⚠ $1 prices or FX rates are not current.'],
+  [/^(\d+) 項價格或匯率不是最新的，點一下看明細與更新$/, '$1 prices or FX rates are not current; click for details or to refresh'],
   [/^· 估值 (.+)$/, '· valued $1'],
   [/^(\S*) · 估值 (.+)$/, '$1 · valued $2'],
   [/^沒有現價、未計入合計：(.+)$/, 'No price, excluded from totals: $1'],

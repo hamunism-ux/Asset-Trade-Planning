@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.23';
+const APP_VER = '3.24';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1581,14 +1581,44 @@ function fxFetchMany_(dates) {
   });
   return out;
 }
+/**
+ * 最新匯率（1 USD = ?）：先用 Yahoo 即時匯率（交易時段約每分鐘變動），抓不到再用 currency-api 的每日匯率。
+ * 快取 10 分鐘；「更新現價」會清掉快取一起重抓。
+ */
 function fxLatest_() {
   const cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
   const hit = cache.get('fx:latest');
   if (hit) { try { const h = JSON.parse(hit); if (h && h.HKD && h.JPY) return h; } catch (e) { /* 重抓 */ } }
-  const r = fxFetchMany_(['latest']).latest;
-  if (r) { r.source = 'currency-api'; cache.put('fx:latest', JSON.stringify(r), 3600); props.setProperty('fxLast', JSON.stringify(r)); return r; }
+  let r = fxYahoo_();
+  if (!r) { r = fxFetchMany_(['latest']).latest; if (r) { r.source = 'currency-api（每日）'; r.at = Date.now(); } }
+  if (r) { cache.put('fx:latest', JSON.stringify(r), 600); props.setProperty('fxLast', JSON.stringify(r)); return r; }
   try { const last = JSON.parse(props.getProperty('fxLast') || 'null'); if (last) { last.stale = true; return last; } } catch (e) { /* 無 */ }
   return null;
+}
+const FX_SANE = { CNY: [5, 9], TWD: [24, 40], HKD: [7.6, 8], JPY: [70, 250] };
+function fxYahoo_() {
+  const keys = ['CNY', 'TWD', 'HKD', 'JPY'], out = {};
+  let res = [];
+  try {
+    res = UrlFetchApp.fetchAll(keys.map(k => ({ url: 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(k + '=X') + '?range=1d&interval=1d',
+      muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' } })));
+  } catch (e) { console.warn('fx yahoo', e); return null; }
+  let t = 0;
+  keys.forEach((k, i) => {
+    try {
+      const r = res[i]; if (!r || r.getResponseCode() !== 200) return;
+      const m = JSON.parse(r.getContentText()).chart.result[0].meta, v = +m.regularMarketPrice;
+      if (v >= FX_SANE[k][0] && v <= FX_SANE[k][1]) { out[k] = v; if (m.regularMarketTime) t = Math.max(t, m.regularMarketTime * 1000); }
+    } catch (e) { /* 這個幣別略過 */ }
+  });
+  if (!(out.CNY && out.TWD && out.HKD)) return null;
+  if (!out.JPY) { try { const d = fxFetchMany_(['latest']).latest; if (d && d.JPY) out.JPY = d.JPY; } catch (e) { /* 沒有日圓也可以 */ } }
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  out.date = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  out.source = 'Yahoo（即時）';
+  out.at = Date.now();
+  if (t) out.quoteAt = t;
+  return out;
 }
 /** 取得這些日期（yyyy-MM-dd）的匯率；沒抓過的會去抓（一次最多 25 個）並存到「匯率」工作表 */
 function fxHist_(dates) {
