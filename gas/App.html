@@ -23,16 +23,21 @@
   .num { font-variant-numeric: tabular-nums; }
 
   /* top bar */
-  header.top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 16px;
-    height: 54px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header.top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 16px 0;
+    background: var(--card); border-bottom: 1px solid var(--line); }
+  header.top .tools { margin-left: auto; }
   .brand { font-weight: 750; font-size: 15px; white-space: nowrap; display: flex; align-items: center; gap: 8px; line-height: 1.15; }
   .brand .tt { display: flex; flex-direction: column; }
   .brand i { width: 10px; height: 10px; border-radius: 3px; background: var(--plan); display: inline-block; box-shadow: 12px 0 0 var(--placed); margin-right: 12px; }
-  nav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; padding: 2px 0; }
+  /* 分頁列：第二行，整排顯示 */
+  nav { order: 3; flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 9px; }
   nav::-webkit-scrollbar { display: none; }
   nav button { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--ink2); white-space: nowrap; font: inherit; box-shadow: 0 1px 0 rgba(0,0,0,.03); }
   nav button:hover { background: var(--plane); border-color: #c9c8c0; }
   nav button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  nav button { display: inline-flex; align-items: center; gap: 6px; }
+  nav .ni { font-size: 15px; line-height: 1; }
+  nav .nsep { flex: none; width: 1px; align-self: stretch; margin: 5px 3px; background: var(--line); }
   .tools { display: flex; gap: 8px; align-items: center; }
   .tools .meta { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
   .pxb { font-size: 11.5px; color: var(--ink2); white-space: nowrap; }
@@ -270,7 +275,7 @@
 
   /* simulator */
   .sim { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 12px; align-items: start; }
-  .simp { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow: auto; }
+  .simp { position: sticky; top: 108px; max-height: calc(100vh - 122px); overflow: auto; }
   .simp h3 { margin: 14px 0 8px; font-size: 11.5px; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
   .simp h3:first-child { margin-top: 0; }
   .f { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 6px 8px; margin-bottom: 6px; }
@@ -323,7 +328,7 @@
   .syncb.sb-pend { color: var(--accent-ink); border-color: var(--accent); }
   .syncb.sb-busy { color: var(--muted); }
   .syncb.sb-warn { color: var(--warn); border-color: #e9b46a; background: var(--warn-bg); }
-  .loading { position: fixed; top: 54px; left: 0; right: 0; height: 3px; z-index: 40; display: none; overflow: hidden; }
+  .loading { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 40; display: none; overflow: hidden; }
   .loading::after { content: ""; position: absolute; left: -30%; width: 30%; height: 100%; background: var(--accent); animation: ld 1s linear infinite; }
   @keyframes ld { to { left: 100%; } }
   .empty { padding: 34px; text-align: center; color: var(--muted); }
@@ -340,8 +345,8 @@
     .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
-    header.top { height: auto; flex-wrap: wrap; padding: 8px 12px 6px; gap: 6px; }
-    nav { order: 3; flex-basis: 100%; }
+    header.top { padding: 8px 12px 0; gap: 6px; }
+    nav { padding-bottom: 6px; }
     .tools { margin-left: auto; }
     .tools .meta { display: none; }
     .pxb .pxl { display: none; }
@@ -363,13 +368,15 @@
 <header class="top">
   <div class="brand"><i></i><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
-    <button data-v="overview" class="on">資產總覽</button>
-    <button data-v="real">真實交易紀錄</button>
-    <button data-v="sim">掛單情境模擬</button>
-    <button data-v="orders">掛單簿</button>
-    <button data-v="trades">掛單成交狀態</button>
-    <button data-v="calendar">投資人行事曆</button>
-    <button data-v="settings">設定</button>
+    <button data-v="overview" class="on"><span class="ni">📊</span>資產總覽</button>
+    <button data-v="real"><span class="ni">🧾</span>真實交易紀錄</button>
+    <span class="nsep"></span>
+    <button data-v="sim"><span class="ni">🧪</span>掛單情境模擬</button>
+    <button data-v="orders"><span class="ni">📋</span>掛單簿</button>
+    <button data-v="trades"><span class="ni">✅</span>掛單成交狀態</button>
+    <span class="nsep"></span>
+    <button data-v="calendar"><span class="ni">📅</span>投資人行事曆</button>
+    <button data-v="settings"><span class="ni">⚙️</span>設定</button>
   </nav>
   <div class="tools">
     <button class="btn sm pxb" id="pxB" title="現價取得的時間，點一下看明細與更新">現價 —</button>
@@ -400,7 +407,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.30';
+const APP_UI_VER = '3.31';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
