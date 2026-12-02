@@ -183,6 +183,11 @@
   .ic .ev .m span + span::before { content: " · "; }
   .ic .bdg { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 400; }
   .ic .bdg.new { border-color: #d9534f; color: #c0392b; }
+  .ic .bdg.ai { border-color: #8b7fd6; color: #5b4fb0; }
+  .ic .icai { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 12.5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .ic .icai .ics { color: var(--muted); }
+  .ic .icai .ics.run { color: inherit; }
+  .ic .icai label { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); cursor: pointer; }
   .ic .ev.past { opacity: .55; }
   .ic .cal { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .ic .calh { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--line); }
@@ -403,7 +408,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.29';
+const APP_UI_VER = '3.30';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -522,7 +527,7 @@ function apiPost(body, ms) {
 /** 需要連線的呼叫（先把待同步的變更送完，維持順序） */
 function srv(fn, args) {
   if (GAS) return gasRun(fn, args);
-  return syncFlush().then(() => apiPost({ call: fn, args: args || [] }, fn === 'api_aiStep' ? 300000 : 90000)).then(j => {
+  return syncFlush().then(() => apiPost({ call: fn, args: args || [] }, (fn === 'api_aiStep' || fn === 'api_calAiStep') ? 300000 : 90000)).then(j => {
     if (!j.ok) { const e = new Error(j.error || '伺服器錯誤'); e.auth = !!j.auth; throw e; }
     SY.err = '';
     if (fn !== 'api_aiStep' && fn !== 'api_aiList' && j.result && j.result.orders) { SY.base = j.result; SY.lastOk = Date.now(); saveSync(); }
@@ -1105,7 +1110,8 @@ function renderSetup() {
 const IC_CATS = [{ k: 'macro', name: '總經／央行' }, { k: 'tech', name: '科技大會' }, { k: 'politics', name: '政治／政策' }, { k: 'crypto', name: '幣圈監管／大會' }, { k: 'holiday', name: '休市日' }];
 const IC_WD = ['日', '一', '二', '三', '四', '五', '六'];
 const IC_ALIAS = { '台積電': '2330', '兆豐金': '2886', '騰訊控股': '0700', '易方达沪深300': 'CSI300', '易方達滬深300': 'CSI300' };
-const IC = { data: null, loading: false, err: '', sel: null, month: null, q: '' };
+const IC = { data: null, loading: false, err: '', sel: null, month: null, q: '', run: null };
+const IC_PAL = ['#0d9488', '#9333ea', '#be123c', '#4d7c0f', '#1d4ed8', '#a16207'];
 const icLS = { get(k, d) { try { const v = localStorage.getItem('ladder.ic.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ladder.ic.' + k, JSON.stringify(v)); } catch (e) { /* 記不住也沒關係 */ } } };
 const icFmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const icParse = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
@@ -1113,6 +1119,8 @@ const icEnd = ev => (ev.e && ev.e > ev.d ? ev.e : ev.d);
 const icToday = () => icFmt(new Date());
 const icWithin7 = s => !!s && (icParse(icToday()) - icParse(s)) / 864e5 <= 7;
 function icSymOf(a) {
+  const ai = IC.data && IC.data.ai;
+  if (ai && ai.hold) { const h = ai.hold.find(x => (x.assets || []).indexOf(a.name) >= 0); if (h) return h.sym; }
   if (IC_ALIAS[a.name]) return IC_ALIAS[a.name];
   let m = /(?:TPE|TWO):(\d{4})/.exec(a.gf || ''); if (m) return m[1];
   m = /HKG:(\d+)/.exec(a.gf || ''); if (m) return ('0000' + m[1]).slice(-4);
@@ -1129,19 +1137,43 @@ function icMerge(man, auto) {
   });
   return M.concat(Au).filter(x => x && x.d && x.t).sort((a, b) => a.d.localeCompare(b.d) || (a.sym || '').localeCompare(b.sym || ''));
 }
+/**
+ * 組出要顯示的事件：
+ * - AI 每週整理的重點（src:'ai'）取代原 repo 的人工事件（休市日除外）——只在那組 AI 已整理過的期間內
+ * - AI 事件和每天自動抓到的官方資料重複（同代號、同類型、21 天內）時，以官方資料為準
+ * - 持股開關＝repo 追蹤的持股＋AI 追蹤的持有標的（例如黃金）
+ */
+function icBuild(d) {
+  const ai = d.ai || {}, meta = ai.meta || {}, grp = {};
+  (ai.hold || []).forEach(h => grp[h.sym] = h.grp);
+  const alt = (ai.groups || []).filter(g => /^alt/.test(g.id))[0];
+  const gOf = ev => ev.sym ? grp[ev.sym] : (['macro', 'politics', 'tech'].indexOf(ev.c) >= 0 ? 'macro' : ev.c === 'crypto' ? (alt ? alt.id : 'macro') : null);
+  const isHol = ev => ev.k === 'holiday' || ev.c === 'holiday' || /休市/.test(ev.t || '');
+  const covered = ev => { const m = meta[gOf(ev)]; return !!(m && m.from && ev.d >= m.from && ev.d <= m.to); };
+  const base = icMerge((d.manual || []).filter(m => isHol(m) || !covered(m)), d.auto);
+  const au = base.filter(x => x.src === 'auto');
+  const aiEv = (ai.events || []).filter(a => !(a.sym && a.k && au.some(x => x.sym === a.sym && x.k === a.k && Math.abs(icParse(x.d) - icParse(a.d)) <= 21 * 864e5)))
+    .map(a => Object.assign({}, a, { src: 'ai' }));
+  d.events = base.concat(aiEv).filter(x => x && x.d && x.t).sort((a, b) => a.d.localeCompare(b.d) || (a.sym || '').localeCompare(b.sym || ''));
+  const H = (d.holdings || []).slice(); let pi = 0;
+  (ai.hold || []).forEach(h => { if (!H.some(x => x.sym === h.sym)) H.push({ sym: h.sym, name: h.name, market: h.market, color: h.sym === 'GOLD' ? '#ca8a04' : IC_PAL[pi++ % IC_PAL.length] }); });
+  d.allH = H;
+  return d;
+}
+const icCache = d => icLS.set('cache', Object.assign({}, d, { events: undefined, allH: undefined }));
 /** 目前帳戶持有、且行事曆有追蹤的持股（帶顏色） */
 function icHold() {
-  const all = (IC.data && IC.data.holdings) || [], have = new Set();
+  const all = (IC.data && IC.data.allH) || [], have = new Set();
   A.raw.assets.forEach(a => { const q = holdingOf(a.name); if ((q !== null && q !== 0) || hasOrders(a.name)) have.add(icSymOf(a)); });
   return all.filter(h => have.has(h.sym));
 }
 function icLoad(force) {
   if (IC.loading) return;
-  if (!IC.data && !force) { const c = icLS.get('cache', null); if (c && c.holdings) { IC.data = c; IC.data.events = icMerge(c.manual, c.auto); } }
+  if (!IC.data && !force) { const c = icLS.get('cache', null); if (c && c.holdings) IC.data = icBuild(c); }
   IC.loading = true; IC.err = '';
   call('api_calendar', [!!force], r => {
     IC.loading = false;
-    if (r && r.holdings) { IC.data = r; IC.data.events = icMerge(r.manual, r.auto); icLS.set('cache', Object.assign({}, r, { events: undefined })); if (force) toast('已重新讀取行事曆'); }
+    if (r && r.holdings) { if (!r.ai && IC.data && IC.data.ai) r.ai = IC.data.ai; IC.data = icBuild(r); icCache(r); if (force) toast('已重新讀取行事曆'); }
     if (A.view === 'calendar') render();
   }, { silent: !force && !!IC.data });
   setTimeout(() => { if (IC.loading) { IC.loading = false; if (A.view === 'calendar' && !IC.data) { IC.err = '讀取逾時，請按 ↻ 重試'; render(); } } }, 60000);
@@ -1153,7 +1185,7 @@ function icState() {
     view: icLS.get('view', 'list'), range: icLS.get('range', 'all'), est: icLS.get('est', true), past: icLS.get('past', false) };
 }
 function icVisible(ev, st) {
-  const tracked = ev.sym && IC.data.holdings.some(h => h.sym === ev.sym);
+  const tracked = ev.sym && (IC.data.allH || IC.data.holdings).some(h => h.sym === ev.sym);
   if (tracked) { if (!st.H.some(h => h.sym === ev.sym) || !st.hold.has(ev.sym)) return false; }
   else {
     const c = (ev.c === 'holiday' || /休市/.test(ev.t || '')) ? 'holiday' : (['macro', 'tech', 'politics', 'crypto'].indexOf(ev.c) >= 0 ? ev.c : 'macro');
@@ -1175,7 +1207,7 @@ function icEvHtml(ev, st) {
   if (ev.tm) meta.push(esc(ev.tm)); if (ev.pl) meta.push(esc(ev.pl)); if (ev.n) meta.push(esc(ev.n));
   if (ev.u && /^https?:/.test(ev.u)) meta.push(`<a href="${esc(ev.u)}" target="_blank" rel="noopener">來源</a>`);
   const isNew = icWithin7(ev.added), isChg = !isNew && icWithin7(ev.changed);
-  const b = (ev.st === 'e' ? '<span class="bdg">預估</span>' : '') + (ev.src === 'auto' ? '<span class="bdg">自動</span>' : '') + (isNew ? '<span class="bdg new">新</span>' : '') + (isChg ? '<span class="bdg new">改</span>' : '');
+  const b = (ev.st === 'e' ? '<span class="bdg">預估</span>' : '') + (ev.src === 'auto' ? '<span class="bdg">自動</span>' : '') + (ev.src === 'ai' ? '<span class="bdg ai">AI</span>' : '') + (isNew ? '<span class="bdg new">新</span>' : '') + (isChg ? '<span class="bdg new">改</span>' : '');
   return `<div class="ev ${ev.st === 'e' ? 'est' : ''} ${past ? 'past' : ''}">${lb.color ? `<span class="tag" style="background:${esc(lb.color)}">${esc(lb.text)}</span>` : `<span class="tag cat">${esc(lb.text)}</span>`}<div><div class="t">${esc(ev.t)}${b}</div>${meta.length ? `<div class="m">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}</div></div>`;
 }
 function icMainHtml(st) {
@@ -1225,7 +1257,7 @@ function vCalendar() {
   let h = `<h1>投資人行事曆 <small>帳戶：${esc(A.acct)}${d.autoUpdated ? ' · 自動更新 ' + esc(d.autoUpdated) : ''} · 今天 ${today}（週${IC_WD[new Date().getDay()]}）</small></h1>`;
   if (d.stale) h += '<div class="note-box">⚠ 暫時連不上行事曆資料來源，顯示的是上次抓到的資料。</div>';
   if (bad.length) h += `<div class="note-box">⚠ 上次自動抓取失敗：${esc(bad.join('、'))}（沿用舊資料）</div>`;
-  h += `<div class="ic"><div class="icbar">
+  h += `<div class="ic">${icAiBar()}<div class="icbar">
     <span class="seg">${[['list', '列表'], ['cal', '月曆']].map(v => `<button data-act="icView" data-v2="${v[0]}" class="${st.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</span>
     ${st.view === 'list' ? `<span class="seg">${[['week', '本週'], ['month', '本月'], ['all', '全部']].map(v => `<button data-act="icRange" data-r="${v[0]}" class="${st.range === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</span>` : ''}
     <input type="search" id="icQ" placeholder="搜尋事件…" value="${esc(IC.q)}">
@@ -1233,13 +1265,59 @@ function vCalendar() {
     <div class="chs">${st.H.length ? st.H.map(x => `<span class="chip ${st.hold.has(x.sym) ? 'on' : ''}" data-act="icHold" data-sym="${esc(x.sym)}" style="${st.hold.has(x.sym) ? `background:${esc(x.color)}1f;border-color:${esc(x.color)}` : ''}"><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.sym)} <span class="muted">${esc(x.name)}</span></span>`).join('') : '<span class="muted small">這個帳戶沒有行事曆有追蹤的持股</span>'}</div>
     <div class="chs">${IC_CATS.map(c => `<span class="chip ${st.cats.has(c.k) ? 'on' : ''}" data-act="icCat" data-k="${c.k}">${c.name}</span>`).join('')}</div>
     <div class="ictools"><label><input type="checkbox" data-act="icEst" ${st.est ? 'checked' : ''}> 包含預估日期</label>${st.view === 'list' && st.range === 'all' ? `<label><input type="checkbox" data-act="icPast" ${st.past ? 'checked' : ''}> 顯示已結束</label>` : ''}<a data-act="icAll">全選</a><a data-act="icNone">全不選</a></div>
-    <div class="lgd"><span class="estl">虛線</span> = 推估日期（尚未正式公告）；<span class="bdg">自動</span> = 每天從證交所／Nasdaq 自動抓到的；<span class="bdg new">新</span><span class="bdg new">改</span> = 最近 7 天新增或日期變動</div>
+    <div class="lgd"><span class="estl">虛線</span> = 推估日期（尚未正式公告）；<span class="bdg">自動</span> = 每天從證交所／Nasdaq 自動抓到的；<span class="bdg ai">AI</span> = AI 整理的重點（只列持有標的的重要事件）；<span class="bdg new">新</span><span class="bdg new">改</span> = 最近 7 天新增或日期變動</div>
     <div id="icMain">${icMainHtml(st)}</div></div>`;
   view().innerHTML = h;
   const q = $('icQ');
   q.addEventListener('input', () => { IC.q = q.value.trim().toLowerCase(); $('icMain').innerHTML = icMainHtml(icState()); });
 }
+function icAiBar() {
+  const ai = IC.data && IC.data.ai;
+  if (!ai) return '';
+  const ats = (ai.groups || []).map(g => ai.meta && ai.meta[g.id] && ai.meta[g.id].at).filter(Boolean);
+  const last = ats.length ? Math.min.apply(null, ats) : 0;
+  let st;
+  if (IC.run) st = `<span class="ics run">整理中 ${IC.run.i + 1}/${IC.run.n}：${esc(IC.run.label)}…</span><span class="ics">每組約 30–60 秒，可以先做別的事</span>`;
+  else if (!ai.hasKey) st = '<span class="ics">需要先在「設定 → AI 診斷」填入 Anthropic API Key</span>';
+  else st = `<span class="ics">${last ? '上次整理 ' + fdate(last) + (ats.length < (ai.groups || []).length ? '（部分）' : '') : '尚未整理'}</span>`;
+  return `<div class="icai"><b>🤖 AI 重點日程</b>${st}<span class="sp" style="flex:1"></span>
+    <label title="每天的自動記錄會順便檢查：超過一週沒整理就自動更新"><input type="checkbox" data-act="icAiAuto" ${ai.auto ? 'checked' : ''} ${ai.hasKey ? '' : 'disabled'}> 每週自動更新</label>
+    <button class="btn sm" data-act="icAi" ${IC.run ? 'disabled' : ''} title="用 AI 搜尋持有標的與總經的重要日程（未來 ${ai.days || 120} 天）">🤖 AI 更新</button></div>`;
+}
+/** 逐組呼叫伺服器（每組一次 AI 搜尋），每組完成就更新畫面 */
+function icAiRun() {
+  const ai = IC.data && IC.data.ai;
+  if (IC.run) return;
+  if (!ai) { toast('⚠ 讀不到 AI 資料，請按 ↻ 重新讀取', true); return; }
+  if (!ai.hasKey) { toast('請先到「設定 → AI 診斷」填入 Anthropic API Key', true, 6000); return; }
+  const gs = (ai.groups || []).slice(); if (!gs.length) return;
+  IC.run = { i: 0, n: gs.length, label: gs[0].label, fail: [], added: 0 };
+  const rr = () => { if (A.view === 'calendar' && $('modal').classList.contains('hidden')) render(); };
+  const step = i => {
+    if (i >= gs.length) {
+      const f = IC.run.fail, n = IC.run.added; IC.run = null;
+      if (f.length) toast('⚠ AI 更新有部分失敗：' + f.join('；'), true, 10000); else toast('✅ AI 已整理好行事曆（' + n + ' 筆重點）', false, 5000);
+      rr(); return;
+    }
+    IC.run.i = i; IC.run.label = gs[i].label; rr();
+    srv('api_calAiStep', [gs[i].id]).then(r => {
+      if (r && r.ai) { IC.data.ai = r.ai; icBuild(IC.data); icCache(IC.data); }
+      IC.run.added += (r && r.n) || 0; step(i + 1);
+    }).catch(e => {
+      const m = e && e.message ? e.message : String(e);
+      IC.run.fail.push(gs[i].label + '：' + m);
+      step(/API Key|餘額|401/.test(m) ? gs.length : i + 1);   // Key 或餘額問題：後面的組也會失敗，直接停
+    });
+  };
+  step(0);
+}
 function icAct(act, el) {
+  if (act === 'icAi') { icAiRun(); return; }
+  if (act === 'icAiAuto') {
+    const on = el.checked;
+    call('api_calAiSetAuto', [on], r => { if (r && r.ai && IC.data) { IC.data.ai = r.ai; icBuild(IC.data); icCache(IC.data); } toast(on ? '已開啟：每週自動用 AI 更新行事曆' : '已關閉每週自動更新'); render(); });
+    return;
+  }
   const st = icState();
   if (act === 'icView') icLS.set('view', el.dataset.v2);
   else if (act === 'icRange') icLS.set('range', el.dataset.r);
@@ -3702,6 +3780,26 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 占總資產⇒% of assets
 更新日⇒Updated
 現價資訊⇒Price info
+🤖 AI 重點日程⇒🤖 AI key dates
+🤖 AI 更新⇒🤖 AI update
+虛線⇒Dashed
+= 推估日期（尚未正式公告）；⇒= estimated date (not yet announced);
+= 每天從證交所／Nasdaq 自動抓到的；⇒= fetched daily from TWSE / Nasdaq;
+= 最近 7 天新增或日期變動⇒= added or re-dated in the last 7 days
+總經與大環境⇒Macro & big picture
+美股⇒US stocks
+台港陸股⇒TW / HK / China stocks
+加密貨幣與黃金⇒Crypto & gold
+每週自動更新⇒Auto-update weekly
+尚未整理⇒Not compiled yet
+每組約 30–60 秒，可以先做別的事⇒About 30–60 s per group; feel free to do something else
+需要先在「設定 → AI 診斷」填入 Anthropic API Key⇒Needs an Anthropic API key in Settings → AI analysis
+請先到「設定 → AI 診斷」填入 Anthropic API Key⇒Add an Anthropic API key in Settings → AI analysis first
+= AI 整理的重點（只列持有標的的重要事件）；⇒= key dates compiled by AI (only important events for your holdings);
+每天的自動記錄會順便檢查：超過一週沒整理就自動更新⇒The daily auto-record also checks this: if it's been over a week, AI updates the calendar
+已開啟：每週自動用 AI 更新行事曆⇒On: AI updates the calendar weekly
+已關閉每週自動更新⇒Weekly auto-update off
+⚠ 讀不到 AI 資料，請按 ↻ 重新讀取⇒⚠ AI data unavailable; press ↻ to reload
 投資人行事曆⇒Investor Calendar
 列表⇒List
 月曆⇒Calendar
@@ -3813,6 +3911,12 @@ const I18N_RULES = [
   [/^(\d+) 項$/, '$1 items'],
   [/^現價 (.+)$/, 'Prices $1'],
   [/^(\d+) 天後$/, 'in $1 days'],
+  [/^美股 (\d+)$/, 'US stocks $1'],
+  [/^上次整理 (.+?)(（部分）)?$/, (m, d, p) => 'Last compiled ' + d + (p ? ' (partial)' : '')],
+  [/^整理中 (\d+)\/(\d+)：(.+)…$/, (m, i, n, g) => 'Working ' + i + '/' + n + ': ' + g + '…'],
+  [/^✅ AI 已整理好行事曆（(\d+) 筆重點）$/, '✅ AI updated the calendar ($1 key dates)'],
+  [/^⚠ AI 更新有部分失敗：(.+)$/, (m, x) => '⚠ AI update partly failed: ' + x],
+  [/^用 AI 搜尋持有標的與總經的重要日程（未來 (\d+) 天）$/, 'Use AI to search key dates for your holdings and macro (next $1 days)'],
   [/^(\d+) 天前$/, '$1 days ago'],
   [/^(\d{4}) 週(.)$/, (m, y, w) => y + ' ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']['日一二三四五六'.indexOf(w)]],
   [/^週(.)$/, (m, w) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']['日一二三四五六'.indexOf(w)]],
@@ -4145,7 +4249,7 @@ document.addEventListener('click', e => {
     });
     case 'goAsset': return go('asset', { asset: d.asset });
     case 'bsCat': return bsToggle(d.cat);
-    case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': return icAct(act, el);
+    case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': case 'icAi': case 'icAiAuto': return icAct(act, el);
     case 'nwRange': lsSet(NW_RANGE, d.r); return render();
     case 'nwMode': lsSet(NW_MODE, d.m); return render();
     case 'nwSnap': return call('api_snapshotNow', [A.acct], () => { toast('已記錄今天的淨資產'); render(); });

@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.29';
+const APP_VER = '3.30';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -878,7 +878,7 @@ function claude_(cfg, o) {
       if (!idx[c.url]) { sources.push({ url: c.url, title: c.title || c.url }); idx[c.url] = sources.length; }
       if (refs.indexOf(idx[c.url]) < 0) refs.push(idx[c.url]);
     });
-    if (refs.length) out += refs.map(n => `[${n}]`).join('');
+    if (refs.length && !o.raw) out += refs.map(n => `[${n}]`).join('');
   });
   return { text: out.trim(), sources: sources, usage: usage, stop: data && data.stop_reason };
 }
@@ -1552,7 +1552,8 @@ function api_calendar(force) {
     try { const m = JSON.parse(meta), parts = []; for (let i = 0; i < m.n; i++) { const c = store.get(pre + i); if (c === null) return null; parts.push(c); } return JSON.parse(parts.join('')); } catch (e) { return null; }
   };
   const putBig = (pre, obj, put) => { const t = JSON.stringify(obj), CH = 8000, n = Math.ceil(t.length / CH), kv = {}; for (let i = 0; i < n; i++) kv[pre + i] = t.slice(i * CH, (i + 1) * CH); kv[pre + 'meta'] = JSON.stringify({ n: n }); put(kv); };
-  if (!force) { const hit = getBig('cal:', cache); if (hit) return hit; }
+  const withAi = o => Object.assign({}, o, { ai: calAiSafe_() });
+  if (!force) { const hit = getBig('cal:', cache); if (hit) return withAi(hit); }
   const files = ['holdings.json', 'events_manual.json', 'events_auto.json'];
   let res = [];
   try { res = UrlFetchApp.fetchAll(files.map(f => ({ url: CAL_RAW + f + '?t=' + Date.now(), muteHttpExceptions: true }))); } catch (e) { console.warn('calendar', e); }
@@ -1563,11 +1564,204 @@ function api_calendar(force) {
       auto: auto.events || [], autoUpdated: auto.updated || null, sources: auto.sources || {}, fetchedAt: Date.now() };
     try { putBig('cal:', out, kv => cache.putAll(kv, 1800)); } catch (e) { /* 快取失敗沒關係 */ }
     try { putBig('calLG:', out, kv => props.setProperties(kv)); } catch (e) { /* 存不了就算了 */ }
-    return out;
+    return withAi(out);
   }
   const last = getBig('calLG:', { get: k => props.getProperty(k) });
-  if (last) { last.stale = true; return last; }
+  if (last) { last.stale = true; return withAi(last); }
   throw new Error('抓不到行事曆資料（GitHub 暫時連不上），請稍後再試');
+}
+
+// ── AI 整理重要日程：只針對「目前任何帳戶有持有」的標的＋總經大事，每週自動一次（每日觸發器順便跑），也可手動 ──
+const CALAI_SHEET = '行事曆AI';
+const CALAI_COLS = ['群組', '日期', '結束日', '類別', '代號', '事件', '類型', '時間', '狀態', '來源', '說明', '新增日', '變更日'];
+const CALAI_DAYS = 120;          // 往後看幾天
+const CALAI_EVERY = 6.5 * 864e5; // 自動更新間隔
+const CALAI_ALIAS = { '台積電': '2330', '兆豐金': '2886', '騰訊控股': '0700', '易方达沪深300': 'CSI300', '易方達滬深300': 'CSI300' };
+const CALAI_SKIP = ['現金', '負債', '不動產', '基金'];
+function calSym_(a) {
+  if (CALAI_ALIAS[a.name]) return CALAI_ALIAS[a.name];
+  if (/^(GLD|IAU|GLDM|SGOL)$/i.test(a.name) || (a.cat === '貴金屬' && /XAU|GC=F|gold|黃金|金/i.test((a.gf || '') + a.name))) return 'GOLD';
+  let m = /(?:TPE|TWO):(\d{4})/.exec(a.gf || ''); if (m) return m[1];
+  m = /HKG:(\d+)/.exec(a.gf || ''); if (m) return ('0000' + m[1]).slice(-4);
+  return String(a.name).toUpperCase();
+}
+function calMarket_(a, sym) {
+  if (sym === 'GOLD' || a.cat === '貴金屬') return 'gold';
+  if (a.cat === '加密貨幣') return 'crypto';
+  const g = a.gf || '';
+  if (/TPE:|TWO:/.test(g) || a.ccy === 'TWD') return 'tw';
+  if (/HKG:/.test(g) || a.ccy === 'HKD') return 'hk';
+  if (a.ccy === 'CNY') return 'cn';
+  if (a.ccy === 'USD') return 'us';
+  return null;
+}
+const CALAI_MK = { us: '美股', tw: '台股', hk: '港股', cn: '陸股', crypto: '加密貨幣', gold: '黃金' };
+/** 要追蹤的標的（所有帳戶目前持有的）與分組（每組最多 4 檔，避免單次 AI 呼叫太久） */
+function calAiPlan_() {
+  const assets = {}; readAssets_().forEach(a => assets[a.name] = a);
+  const bySym = {}, ccy = {};
+  readSettings_().accounts.forEach(ac => {
+    const est = holdingsEst_(ac);
+    Object.keys(est).forEach(n => {
+      const a = assets[n]; if (!est[n] || !a) return;
+      ccy[a.ccy] = 1;
+      if (CALAI_SKIP.indexOf(a.cat) >= 0) return;
+      const sym = calSym_(a), mk = calMarket_(a, sym); if (!mk) return;
+      if (!bySym[sym]) bySym[sym] = { sym: sym, name: sym === 'GOLD' ? '黃金' : n, market: mk, assets: [] };
+      if (bySym[sym].assets.indexOf(n) < 0) bySym[sym].assets.push(n);
+    });
+  });
+  const hold = Object.keys(bySym).sort().map(k => bySym[k]);
+  const groups = [{ id: 'macro', label: '總經與大環境', syms: [] }];
+  const chunk = (id, label, list) => {
+    for (let i = 0; i < list.length; i += 4) {
+      const many = list.length > 4, n = i / 4 + 1;
+      groups.push({ id: id + (many ? n : ''), label: label + (many ? ' ' + n : ''), syms: list.slice(i, i + 4).map(h => h.sym) });
+    }
+  };
+  chunk('us', '美股', hold.filter(h => h.market === 'us'));
+  chunk('asia', '台港陸股', hold.filter(h => ['tw', 'hk', 'cn'].indexOf(h.market) >= 0));
+  chunk('alt', '加密貨幣與黃金', hold.filter(h => ['crypto', 'gold'].indexOf(h.market) >= 0));
+  hold.forEach(h => { const g = groups.filter(x => x.syms.indexOf(h.sym) >= 0)[0]; h.grp = g ? g.id : ''; });
+  return { hold: hold, groups: groups, ccys: Object.keys(ccy) };
+}
+function calAiMeta_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CAL_AI_META') || '{}'); } catch (e) { return {}; } }
+function calAiRows_() {
+  const sh = ss_().getSheetByName(CALAI_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const ds = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : str_(v);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, CALAI_COLS.length).getValues().map(r => ({
+    g: str_(r[0]), d: ds(r[1]), e: ds(r[2]) || null, c: str_(r[3]), sym: str_(r[4]) || null, t: str_(r[5]).replace(/^'(?=[=+\-@])/, ''), k: str_(r[6]) || null,
+    tm: str_(r[7]) || null, st: str_(r[8]) === 'e' ? 'e' : 'o', u: str_(r[9]) || null, n: str_(r[10]) || null, added: ds(r[11]) || null, changed: ds(r[12]) || null
+  })).filter(x => /^\d{4}-\d\d-\d\d$/.test(x.d) && x.t);
+}
+/** 給網頁：AI 事件（只留目前還持有的標的）、各組最後更新時間、持有標的清單 */
+function calAiRead_() {
+  const plan = calAiPlan_(), syms = {};
+  plan.hold.forEach(h => syms[h.sym] = 1);
+  const up = PropertiesService.getUserProperties();
+  return { events: calAiRows_().filter(x => !x.sym || syms[x.sym]), meta: calAiMeta_(), hold: plan.hold, groups: plan.groups,
+    days: CALAI_DAYS, auto: up.getProperty('CAL_AI_AUTO') !== '0', hasKey: !!up.getProperty('ANTHROPIC_API_KEY') };
+}
+function calAiSafe_() { try { return calAiRead_(); } catch (e) { console.warn('calAi read', e); return null; } }
+
+const CALAI_JSON = '只輸出一個 JSON 陣列（不要其他文字、不要 markdown）。每筆格式：\n' +
+  '{"d":"YYYY-MM-DD","e":"結束日 YYYY-MM-DD 或 null","sym":"代號或 null","c":"類別","t":"事件名稱（繁體中文，20 字內）","k":"earnings|agm|event|regulation|upgrade|macro|policy|other",' +
+  '"tm":"時間（例：盤後；美東 14:00／台北 03:00）或 null","st":"o（官方已公告）或 e（依往例推估）","u":"查到的來源網址或 null","n":"為什麼重要（25 字內）或 null"}\n' +
+  '日期一定要用網路搜尋確認；查不到官方日期才用往例推估並標 st:"e"。沒有符合標準的事件就輸出 []。';
+function calAiPrompt_(g, plan, from, to) {
+  if (g.id === 'macro') {
+    const mk = {}; plan.hold.forEach(h => mk[CALAI_MK[h.market]] = 1);
+    return '使用者持有：' + (Object.keys(mk).join('、') || '（無）') + '；資產幣別：' + plan.ccys.join('、') + '。\n' +
+      `請整理 ${from} 到 ${to} 之間「最重要、會明顯影響這些資產」的總經與大環境日程。\n` +
+      '必收：聯準會 FOMC 利率決議、美國 CPI、美國非農就業。\n' +
+      '視影響程度收：日本央行與台灣央行利率決議（只在持有日圓／台幣資產時）、中國重要政治經濟會議（如全國人大、政治局經濟會議，只在持有陸港股時）、美國重大政策期限（關稅、債務上限、政府停擺）、重大選舉、與持股高度相關的大型科技展會（如 CES、Computex、NVIDIA GTC 若持有 NVDA）、加密貨幣重大監管期限（只在持有加密貨幣時）。\n' +
+      '不要收：PMI、零售銷售、初領失業金、PPI、GDP 修正值、聯準會官員談話、休市日、一般數據、傳聞。最多 18 筆。\n' +
+      '「c」用 macro（總經／央行）、politics（政治／政策）、tech（科技大會）、crypto（幣圈監管）；「sym」一律 null。\n' + CALAI_JSON;
+  }
+  const list = g.syms.map(s => { const h = plan.hold.filter(x => x.sym === s)[0]; return `- ${s}（${h.name}，${CALAI_MK[h.market]}）`; }).join('\n');
+  return `請為下列持有標的，整理 ${from} 到 ${to} 之間「真正會影響價格的重要日程」：\n${list}\n` +
+    '收錄標準（寧缺勿濫，每檔最多 3 筆，挑最重要的）：\n' +
+    '1. 財報／法說會日期（股票必收）\n2. 公司自辦的重大發表會或開發者大會（如 Apple WWDC、NVIDIA GTC、Tesla 產品發表）\n' +
+    '3. 會直接影響該標的的監管、司法、審批決定或期限；指數納入／剔除生效日\n4. 股東會：只在有重大表決（分拆、併購、董事改選爭議）時才收\n' +
+    '5. 加密貨幣：主網升級／硬分叉、ETF 審批期限、重大監管法案表決、大型代幣解鎖\n6. 黃金：只收專屬黃金的重大事件（總經數據另外處理，這裡不要列）\n' +
+    '不要收：除息日、月營收、例行分析師會議、券商論壇、休市日、價格預測、傳聞、已過去的事件。\n' +
+    '「sym」必須是上面列出的代號之一；「c」用該標的的市場：us、tw、hk、cn、crypto（黃金用 macro）。\n' + CALAI_JSON;
+}
+function calAiParse_(txt) {
+  const a = txt.indexOf('['), b = txt.lastIndexOf(']');
+  if (a < 0 || b < a) throw new Error('AI 沒有回傳可用的日程格式');
+  const arr = JSON.parse(txt.slice(a, b + 1));
+  if (!Array.isArray(arr)) throw new Error('AI 回傳格式不對');
+  return arr;
+}
+/** 跑一組：叫 AI 搜尋 → 驗證 → 取代這組（與這組標的）的舊資料 */
+function calAiRun_(cfg, gid, plan) {
+  plan = plan || calAiPlan_();
+  const g = plan.groups.filter(x => x.id === gid)[0];
+  if (!g) throw new Error('找不到群組 ' + gid + '（持有標的可能已變動，請重新整理）');
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const now = new Date(), from = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), to = Utilities.formatDate(new Date(now.getTime() + CALAI_DAYS * 864e5), tz, 'yyyy-MM-dd');
+  const r = claude_(cfg, {
+    label: 'AI 整理行事曆（' + g.label + '）', model: AI_FAST_MODEL, maxTokens: 4000, search: g.id === 'macro' ? 3 : 4, raw: true,
+    system: `你是嚴謹的投資行事曆編輯。今天是 ${from}（${tz}）。你只挑真正重要的事件，寧可少列也不要列枝微末節。`,
+    prompt: calAiPrompt_(g, plan, from, to)
+  });
+  const okSym = {}; g.syms.forEach(s => okSym[s] = 1);
+  const C = ['us', 'tw', 'hk', 'cn', 'crypto', 'macro', 'politics', 'tech'], K = ['earnings', 'agm', 'event', 'regulation', 'upgrade', 'macro', 'policy', 'other'];
+  const isD = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
+  const nul = v => (v === null || v === undefined || v === 'null' || v === '') ? null : String(v).trim();
+  const per = {};
+  let evs = calAiParse_(r.text).map(x => {
+    if (!x || !isD(x.d) || !nul(x.t)) return null;
+    if (x.d < from || x.d > to) return null;
+    let sym = nul(x.sym); if (sym) sym = sym.toUpperCase();
+    if (g.id === 'macro') sym = null; else if (!sym || !okSym[sym]) return null;
+    let c = C.indexOf(x.c) >= 0 ? x.c : (g.id === 'macro' ? 'macro' : 'macro');
+    if (g.id === 'macro' && ['macro', 'politics', 'tech', 'crypto'].indexOf(c) < 0) c = 'macro';
+    const u = nul(x.u);
+    return { g: g.id, d: x.d, e: isD(x.e) && x.e > x.d ? x.e : null, c: c, sym: sym, t: String(x.t).trim().slice(0, 40), k: K.indexOf(x.k) >= 0 ? x.k : 'other',
+      tm: nul(x.tm), st: x.st === 'e' ? 'e' : 'o', u: u && /^https?:\/\//.test(u) ? u : null, n: nul(x.n) ? String(x.n).slice(0, 60) : null };
+  }).filter(Boolean).filter(x => { const k = x.sym || '_'; per[k] = (per[k] || 0) + 1; return x.sym ? per[k] <= 3 : per[k] <= 18; });
+  const lock = LockService.getDocumentLock(); lock.waitLock(20000);
+  try {
+    const ss = ss_();
+    let sh = ss.getSheetByName(CALAI_SHEET);
+    if (!sh) {
+      sh = ss.insertSheet(CALAI_SHEET);
+      sh.getRange(1, 1, 1, CALAI_COLS.length).setValues([CALAI_COLS]).setFontWeight('bold').setBackground('#22313f').setFontColor('#ffffff');
+      sh.setFrozenRows(1);
+    }
+    const old = calAiRows_(), mine = x => x.g === g.id || (x.sym && okSym[x.sym]);
+    const keep = old.filter(x => !mine(x)), prev = old.filter(mine);
+    const near = (a, b) => Math.abs(new Date(a.d) - new Date(b.d)) <= 21 * 864e5;
+    evs.forEach(x => {
+      // 沿用舊資料的「新增日」，日期改了記「變更日」（網頁上的「新」「改」標記）
+      const o = prev.filter(p => (p.sym || '') === (x.sym || '') && (p.t === x.t || (x.k !== 'other' && x.k !== 'macro' && p.k === x.k && near(p, x))))[0];
+      x.added = o ? (o.added || from) : from;
+      x.changed = o ? (o.d !== x.d ? from : o.changed) : null;
+    });
+    const all = keep.concat(evs).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    const n0 = sh.getLastRow();
+    if (n0 > 1) sh.getRange(2, 1, n0 - 1, CALAI_COLS.length).clearContent();
+    if (all.length) {
+      const rg = sh.getRange(2, 1, all.length, CALAI_COLS.length);
+      rg.setNumberFormat('@');
+      const safe = v => v === null || v === undefined ? '' : (/^[=+\-@]/.test(String(v)) ? "'" + v : String(v));
+      rg.setValues(all.map(x => [x.g, x.d, x.e || '', x.c, x.sym || '', x.t, x.k || '', x.tm || '', x.st, x.u || '', x.n || '', x.added || '', x.changed || ''].map(safe)));
+    }
+    const props = PropertiesService.getScriptProperties(), meta = calAiMeta_();
+    meta[g.id] = { at: Date.now(), from: from, to: to, n: evs.length, searches: r.usage.searches };
+    Object.keys(meta).forEach(k => { if (!plan.groups.some(x => x.id === k)) delete meta[k]; });
+    props.setProperty('CAL_AI_META', JSON.stringify(meta));
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return { n: evs.length, usage: r.usage };
+}
+/** 網頁上的「🤖 AI 更新」逐組呼叫 */
+function api_calAiStep(gid) {
+  const cfg = aiNeedKey_();
+  const r = calAiRun_(cfg, gid);
+  return { gid: gid, n: r.n, usage: r.usage, ai: calAiRead_() };
+}
+function api_calAiSetAuto(on) {
+  PropertiesService.getUserProperties().setProperty('CAL_AI_AUTO', on ? '1' : '0');
+  return { ai: calAiRead_() };
+}
+/** 每日觸發器順便呼叫：超過一週沒更新的組才跑；時間不夠就留到明天 */
+function calAiAuto_(t0) {
+  const up = PropertiesService.getUserProperties(), cfg = aiCfg_();
+  if (!cfg.key || up.getProperty('CAL_AI_AUTO') === '0') return '';
+  const plan = calAiPlan_(), meta = calAiMeta_(), done = [], fail = [];
+  for (let i = 0; i < plan.groups.length; i++) {
+    const g = plan.groups[i];
+    if (meta[g.id] && Date.now() - meta[g.id].at < CALAI_EVERY) continue;
+    if (Date.now() - t0 > 150000) break;   // 觸發器最多跑 6 分鐘，留餘裕
+    try { const r = calAiRun_(cfg, g.id, plan); done.push(g.label + ' ' + r.n + ' 筆'); }
+    catch (e) { fail.push(g.label + '：' + e.message); }
+  }
+  return (done.length ? 'AI 行事曆已更新：' + done.join('、') : '') + (fail.length ? '\nAI 行事曆失敗：' + fail.join('；') : '');
 }
 
 // ───────────────────────── 淨資產快照（資產總覽的走勢圖） ─────────────────────────
@@ -1683,8 +1877,12 @@ function snapshotAll_(src, acct) {
 }
 /** 每日時間觸發器呼叫（載入器的 dailySnapshot） */
 function dailySnapshot() {
-  const m = snapshotAll_('自動');
+  const t0 = Date.now();
+  let m = '', err = null;
+  try { m = snapshotAll_('自動'); } catch (e) { err = e; m = '快照失敗：' + e.message; }
+  try { const a = calAiAuto_(t0); if (a) m += '\n' + a; } catch (e) { console.warn('calAi auto', e); }
   console.log(m);
+  if (err) throw err;
   return m;
 }
 /** 網頁上的「立即記錄」 */
@@ -1836,7 +2034,7 @@ function syncMutations_() {
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
-    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar };
+    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto };
 }
 function safeEq_(a, b) {
   if (a.length !== b.length) return false;
@@ -2109,5 +2307,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;
