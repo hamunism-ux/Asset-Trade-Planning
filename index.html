@@ -306,7 +306,7 @@
     .pxb .pxl { display: none; }
     .tools { gap: 5px; }
     .tools select { max-width: 74px; padding-left: 6px; padding-right: 2px; }
-    .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(6), .bs td:nth-child(6) { display: none; }
+    .bs th:nth-child(3), .bs td:nth-child(3) { display: none; }
     .syncb .sbl { display: none; }
     .brand .en { display: none; }
     main { padding: 12px 10px 100px; }
@@ -358,7 +358,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.27';
+const APP_UI_VER = '3.28';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1181,10 +1181,10 @@ function bsHtml(bs) {
   let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
   if (!bs.rows.length) return h + `<div class="empty small">帳戶「${esc(A.acct)}」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。</div></div>`;
   h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
-  h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th><th class="l">更新日</th></tr></thead><tbody>`;
+  h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   bs.cats.forEach(c => {
     const open = !closed.has(c.cat), liab = c.cat === '負債';
-    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${c.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}</td><td>${liab ? '' : pctOf(c.v)}</td><td></td></tr>`;
+    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${c.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}</td><td>${liab ? '' : pctOf(c.v)}</td></tr>`;
     if (!open) return;
     c.rows.forEach(r => {
       const a = r.a, md = manualish(r.ra) && r.ra.mdate;
@@ -1192,12 +1192,12 @@ function bsHtml(bs) {
         <td>${fq(r.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small></td>
         <td>${cashLike(r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td>
         <td>${r.v === null ? '—' : (liab ? '−' : '') + fusd(r.v)}</td><td>${liab || r.v === null ? '' : pctOf(r.v)}</td>
-        <td class="l upd">${r.follow ? '跟隨真實交易' : esc(shortDay(r.upd))}${md ? ` · 估值 ${esc(md)}` : ''}</td></tr>`;
+        </tr>`;
     });
   });
-  h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td><td></td></tr>`;
-  if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td><td></td></tr>`;
-  h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td><td></td></tr>`;
+  h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td></tr>`;
+  if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td></tr>`;
+  h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td></tr>`;
   h += '</tbody></table></div>';
   if (bs.missing.length) h += `<p class="muted small" style="margin:8px 2px 0">沒有現價、未計入合計：${esc(bs.missing.map(r => r.a.name).join('、'))}</p>`;
   return h + '</div>';
@@ -1209,7 +1209,7 @@ function openBsEdit(name) {
   const follow = !!(h && h.mode === '真實交易'), q = holdingOf(name), mp = manualish(ra);
   const today = shortDay(Date.now());
   modal(`<h3>${logo(name, 20)} ${esc(name)}</h3>
-    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」</p>
+    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」<br>${follow ? '持倉跟隨真實交易紀錄' : `持倉更新日：${esc(h && h.time ? shortDay(h.time) : '—')}`}${mp && ra.mdate ? ` · 估值日期：${esc(ra.mdate)}` : ''}</p>
     <div class="fg"><label>名稱<input type="text" id="bN" value="${esc(name)}"></label><label>備註<input type="text" id="bM" value="${esc(ra.note || '')}" placeholder="例如 債權人、帳戶、用途"></label>
       <label class="${mp ? '' : 'full'}">持有數量（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value="${q === null ? '' : q}" ${follow ? 'disabled' : ''}></label>
       ${mp ? `<label>單價／估值（${esc(ra.ccy)}）<input type="number" step="any" id="bP" value="${ra.manual > 0 ? ra.manual : ''}"></label><label>估值日期<input type="date" id="bD" value="${esc(ra.mdate || today)}"></label>` : ''}</div>
@@ -3584,6 +3584,8 @@ const I18N_RULES = [
   [/^(\d+) 項$/, '$1 items'],
   [/^現價 (.+)$/, 'Prices $1'],
   [/^· 數量變動$/, '· Quantity changes'],
+  [/^持倉更新日：(.+?)(?: · 估值日期：(.+))?$/, (m, d, v) => 'Holding updated: ' + d + (v ? ' · valued ' + v : '')],
+  [/^持倉跟隨真實交易紀錄(?: · 估值日期：(.+))?$/, (m, v) => 'Holding follows the trade ledger' + (v ? ' · valued ' + v : '')],
   [/^· 數量 (.+)$/, '· Quantity $1'],
   [/^⚠ (\d+) 個資產的現價不是最新的。$/, '⚠ $1 asset prices are not current.'],
   [/^(\d+) 個資產的現價不是最新的，點一下看明細與更新$/, '$1 asset prices are not current; click for details or to refresh'],
