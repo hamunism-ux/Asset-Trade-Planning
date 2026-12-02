@@ -149,7 +149,7 @@
   .bs tr.cat td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
   .bs tr.it { cursor: pointer; }
   .bs tr.it td.l:first-child { padding-left: 26px; }
-  .bs tr.liab td { color: var(--down, #c0392b); }
+  .bs tr.liab td { color: var(--ink2); }
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #fbfbf9; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
   .nw .chips { display: inline-flex; gap: 4px; }
@@ -358,7 +358,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.26';
+const APP_UI_VER = '3.27';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1056,7 +1056,7 @@ function renderSetup() {
 }
 
 // ═════════════ 淨資產走勢 ═════════════
-const NW_RANGE = 'ladder.nwRange', NW_MODE = 'ladder.nwMode';
+const NW_RANGE = 'ladder.nwRange2', NW_MODE = 'ladder.nwMode2';
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 記不住也沒關係 */ } };
 /** 這個帳戶的快照，換成目前的合計幣別（用每個點當時的匯率） */
@@ -1072,10 +1072,10 @@ function nwPts() {
 const fcompact = v => { const c = A.totCcy, a = Math.abs(v), sg = v < 0 ? '−' : '', sym = SYM[c] || ''; return sg + sym + (a >= 1e8 ? nf(a / 1e8, 2) + '億' : a >= 1e4 ? nf(a / 1e4, a >= 1e6 ? 0 : 1) + '萬' : nf(a, 0)); };
 const fsign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fusd(Math.abs(v));
 function nwHtml() {
-  const all = nwPts(), range = lsGet(NW_RANGE, '1y'), mode = lsGet(NW_MODE, 'net');
+  const all = nwPts(), range = lsGet(NW_RANGE, 'all'), mode = lsGet(NW_MODE, 'cat');
   const days = { '3m': 92, '1y': 366, all: 1e6 }[range] || 366;
   const pts = all.filter(p => p.t >= Date.now() - days * 864e5);
-  let h = `<div class="card nw" style="margin-bottom:12px"><h2>淨資產走勢 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span>
+  let h = `<div class="card nw mt"><h2>淨資產走勢 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span>
     <span class="chips">${[['3m', '3 個月'], ['1y', '1 年'], ['all', '全部']].map(r => `<button data-act="nwRange" data-r="${r[0]}" class="${range === r[0] ? 'on' : ''}">${r[1]}</button>`).join('')}</span>
     <span class="chips">${[['net', '淨資產'], ['cat', '依類別']].map(r => `<button data-act="nwMode" data-m="${r[0]}" class="${mode === r[0] ? 'on' : ''}">${r[1]}</button>`).join('')}</span>
     <button class="btn sm" data-act="nwSnap" title="現在記一個點（同一天會覆蓋）">📍 立即記錄</button></h2>`;
@@ -1128,7 +1128,7 @@ function nwSvg(pts, mode) {
 /** 滑過圖表：顯示最近的點 */
 function nwWire() {
   const svg = $('nwSvg'), tip = $('nwTip'), box = $('nwBox'); if (!svg) return;
-  const pts = nwPts().filter(p => p.t >= Date.now() - ({ '3m': 92, '1y': 366, all: 1e6 }[lsGet(NW_RANGE, '1y')] || 366) * 864e5);
+  const pts = nwPts().filter(p => p.t >= Date.now() - ({ '3m': 92, '1y': 366, all: 1e6 }[lsGet(NW_RANGE, 'all')] || 1e6) * 864e5);
   const cs = [...svg.querySelectorAll('circle')];
   const show = e => {
     const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000;
@@ -1149,7 +1149,7 @@ function nwWire() {
 
 // ═════════════ 資產負債表 ═════════════
 const CATS = ['加密貨幣', '股票', 'ETF', '基金', '貴金屬', '現金', '不動產', '負債'];
-const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', 'ETF': '#6ea6dc', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#d9534f' };
+const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', 'ETF': '#6ea6dc', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#9aa3b2' };
 const catOf = a => (a && CATS.indexOf(a.cat) >= 0) ? a.cat : (a && a.cg ? '加密貨幣' : '股票');
 const manualish = a => ['基金', '不動產'].indexOf(catOf(a)) >= 0 || (a.manual > 0 && ['現金', '負債'].indexOf(catOf(a)) < 0);
 const fmtC = (v, c, dp) => (v === null || v === undefined || !isFinite(v)) ? '—' : (v < 0 ? '−' : '') + (SYM[c] || c + ' ') + nf(Math.abs(v), dp !== undefined ? dp : (Math.abs(v) >= 100 ? 0 : 2));
@@ -1320,8 +1320,8 @@ function vOverview() {
     ${kpi('淨資產', fusd(bs.net), bs.liab ? '總資產 − 負債' : '沒有負債')}
     ${kpi('總資產', fusd(bs.tot), `${bs.rows.filter(r => !r.liab).length} 項`)}
     ${bs.liab ? kpi('負債', fusd(bs.liab), `${bs.rows.filter(r => r.liab).length} 項`) : ''}</div>`;
-  h += nwHtml();
   h += bsHtml(bs);
+  h += nwHtml();
   // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
   const shown = s.assets.filter(a => hasOrders(a.name));
   if (shown.length) h += '<div class="sech">掛單計畫</div>';
