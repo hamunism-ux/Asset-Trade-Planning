@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.25';
+const APP_VER = '3.26';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -379,6 +379,8 @@ function api_load() {
   return {
     fx: fxForLoad_(trades.concat(real)),
     real: real,
+    snaps: readSnaps_(),
+    snapAuto: !!PropertiesService.getScriptProperties().getProperty('SNAP_AUTO'),
     done: readT_('DONE').map(d => ({ id: str_(d.id), acct: str_(d.acct), name: str_(d.name), amt: num_(d.amt) || 0, ccy: normCcy_(d.ccy || 'TWD'), year: str_(d.year), note: str_(d.note) })).filter(d => d.id && d.name),
     ver: APP_VER, now: Date.now(),
     ai: { hasKey: !!ai.key, hint: ai.key ? 'sk-ant-…' + ai.key.slice(-4) : '', model: ai.model, search: ai.search, models: AI_MODELS },
@@ -1539,6 +1541,129 @@ function altPrices_(names) {
   return out;
 }
 
+// ───────────────────────── 淨資產快照（資產總覽的走勢圖） ─────────────────────────
+// 每天（時間觸發器）或手動記一筆：每個帳戶一天一列，同一天再記會覆蓋。
+// 金額以 USD 存，另存當時匯率，畫圖時換成任何顯示幣別都是「當時的價值」。
+const SNAP_SHEET = '淨資產快照';
+const SNAP_COLS = ['日期', '帳戶', '淨資產 TWD', '總資產 TWD', '負債 TWD', '淨資產 USD', '總資產 USD', '負債 USD',
+  'USD→TWD', 'USD→CNY', 'USD→HKD', 'USD→JPY', '價格與匯率變動', '類別 USD', '明細', '記錄時間', '來源'];
+const SNAP_CCYS = ['USD', 'TWD', 'CNY', 'HKD'];
+function snapSheet_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(SNAP_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SNAP_SHEET);
+    sh.getRange(1, 1, 1, SNAP_COLS.length).setValues([SNAP_COLS]).setFontWeight('bold').setBackground('#22313f').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function snapRows_() {
+  const sh = ss_().getSheetByName(SNAP_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  return sh.getRange(2, 1, sh.getLastRow() - 1, SNAP_COLS.length).getValues().map(r => {
+    const j = v => { try { return JSON.parse(v || 'null'); } catch (e) { return null; } };
+    return { d: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : str_(r[0]), acct: str_(r[1]),
+      net: num_(r[5]), tot: num_(r[6]), liab: num_(r[7]), fx: { USD: 1, TWD: num_(r[8]), CNY: num_(r[9]), HKD: num_(r[10]), JPY: num_(r[11]) },
+      pe: j(r[12]), cats: j(r[13]) || {}, det: j(r[14]) || [], at: ms_(r[15]), src: str_(r[16]) };
+  }).filter(x => x.d && x.acct && x.net !== null);
+}
+/** 給網頁的走勢資料（不含明細，避免太大） */
+function readSnaps_() {
+  try { return snapRows_().map(x => ({ d: x.d, acct: x.acct, net: x.net, tot: x.tot, liab: x.liab, fx: x.fx, pe: x.pe, cats: x.cats, src: x.src })).sort((a, b) => a.d < b.d ? -1 : 1); }
+  catch (e) { console.warn('snaps', e); return []; }
+}
+/** 伺服器端的持倉估計（和網頁同一套算法：手動＝基準＋之後的掛單成交；跟隨＝真實交易買入−賣出） */
+function holdingsEst_(acct) {
+  const logs = readT_('LOG'), real = readT_('REAL'), out = {};
+  readT_('HOLD').filter(h => str_(h.acct) === acct && str_(h.asset)).forEach(h => {
+    const asset = str_(h.asset);
+    if (str_(h.mode) === '真實交易') {
+      let pos = 0; real.forEach(t => { if (str_(t.acct) === acct && str_(t.asset) === asset) pos += (str_(t.side) === '買' ? 1 : -1) * (num_(t.qty) || 0); });
+      out[asset] = pos; return;
+    }
+    const q = num_(h.qty); if (q === null) return;
+    const t0 = h.time instanceof Date ? h.time.getTime() : null;
+    let b = 0, sl = 0;
+    if (t0) logs.forEach(t => { if (str_(t.acct) === acct && str_(t.asset) === asset && t.time instanceof Date && t.time.getTime() > t0) { if (str_(t.side) === '買') b += num_(t.qty) || 0; else sl += num_(t.qty) || 0; } });
+    out[asset] = q + b - sl;
+  });
+  return out;
+}
+/** 記錄快照。acct 空白＝所有帳戶。回傳記錄結果文字 */
+function snapshotAll_(src, acct) {
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const fx = fxLatest_();
+  if (!fx || !fx.TWD) throw new Error('抓不到匯率，這次沒有記錄');
+  const rate = c => c === 'USD' ? 1 : fx[c];
+  const assets = {}; readAssets_().forEach(a => assets[a.name] = a);
+  const accts = acct ? [acct] : readSettings_().accounts;
+  const old = snapRows_();
+  const log = [];
+  const lock = LockService.getDocumentLock(); lock.waitLock(20000);
+  try {
+    const sh = snapSheet_();
+    accts.forEach(ac => {
+      const est = holdingsEst_(ac);
+      let tot = 0, liab = 0, missing = [];
+      const cats = {}, det = [];
+      Object.keys(est).forEach(n => {
+        const q = est[n], a = assets[n];
+        if (!q || !a) return;
+        if (!(a.price > 0) || !(rate(a.ccy) > 0)) { missing.push(n); return; }
+        const unit = a.price / rate(a.ccy), v = q * unit, cat = a.cat || '股票';
+        det.push([n, round_(q, 8), round_(unit, 8)]);
+        if (cat === '負債') liab += v; else tot += v;
+        cats[cat] = round_((cats[cat] || 0) + v, 2);
+      });
+      if (!det.length) return;
+      // 和上一個點比：只因價格與匯率造成的變動（數量用上一個點的數量）
+      const prev = old.filter(x => x.acct === ac && x.d < today).sort((x, y) => x.d < y.d ? 1 : -1)[0];
+      let pe = null;
+      if (prev) {
+        const pm = {}; prev.det.forEach(r => pm[r[0]] = r);
+        pe = {};
+        SNAP_CCYS.forEach(c => {
+          let e = 0;
+          det.forEach(r => {
+            const p0 = pm[r[0]]; if (!p0) return;
+            const sign = (assets[r[0]].cat === '負債') ? -1 : 1;
+            e += sign * p0[1] * (r[2] * rate(c) - p0[2] * (prev.fx[c] || rate(c)));
+          });
+          pe[c] = round_(e, 2);
+        });
+      }
+      const row = [today, ac, round_((tot - liab) * fx.TWD, 0), round_(tot * fx.TWD, 0), round_(liab * fx.TWD, 0), round_(tot - liab, 2), round_(tot, 2), round_(liab, 2),
+        fx.TWD, fx.CNY, fx.HKD, fx.JPY || '', pe ? JSON.stringify(pe) : '', JSON.stringify(cats), JSON.stringify(det), new Date(), src];
+      // 同一天同一帳戶：覆蓋
+      let r0 = -1;
+      if (sh.getLastRow() > 1) {
+        const keys = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+        keys.forEach((k, i) => { const d = k[0] instanceof Date ? Utilities.formatDate(k[0], tz, 'yyyy-MM-dd') : str_(k[0]); if (d === today && str_(k[1]) === ac) r0 = i + 2; });
+      }
+      if (r0 < 0) r0 = sh.getLastRow() + 1;
+      sh.getRange(r0, 1, 1, 1).setNumberFormat('@');
+      sh.getRange(r0, 1, 1, SNAP_COLS.length).setValues([row]);
+      log.push(ac + '：淨資產 NT$' + Math.round((tot - liab) * fx.TWD).toLocaleString('en-US') + (missing.length ? '（沒有價格、未計入：' + missing.join('、') + '）' : ''));
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return log.length ? today + ' 已記錄\n' + log.join('\n') : '沒有任何帳戶有持倉，這次沒有記錄';
+}
+/** 每日時間觸發器呼叫（載入器的 dailySnapshot） */
+function dailySnapshot() {
+  const m = snapshotAll_('自動');
+  console.log(m);
+  return m;
+}
+/** 網頁上的「立即記錄」 */
+function api_snapshotNow(acct) {
+  snapshotAll_('手動', acct || '');
+  return api_load();
+}
+
 // ───────────────────────── 匯率（美元／人民幣／台幣） ─────────────────────────
 // 來源：fawazahmed0 currency-api（免金鑰，每日匯率，2024-03 起有歷史資料）；
 // 備援網址 currency-api.pages.dev。歷史匯率存在「匯率」工作表，抓過就不再抓。
@@ -1682,7 +1807,7 @@ function syncMutations_() {
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
-    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo };
+    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow };
 }
 function safeEq_(a, b) {
   if (a.length !== b.length) return false;
@@ -1955,5 +2080,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;

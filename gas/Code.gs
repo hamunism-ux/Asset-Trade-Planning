@@ -11,7 +11,7 @@
  *  資料、同步金鑰、API Key 都不在 GitHub 上。
  * ============================================================
  */
-const LOADER_VER = '1.0';
+const LOADER_VER = '1.1';
 const CORE_RAW = 'https://raw.githubusercontent.com/hamunism-ux/Asset-Trade-Planning/main/gas/core.js';
 
 /** 取得程式原始碼：快取（10 分鐘）→ GitHub → 上次成功的版本 */
@@ -83,6 +83,7 @@ function onOpen() {
     .addSeparator()
     .addItem('⬆ 更新程式到最新版（GitHub）', 'updateFromGitHub')
     .addItem('介面來源：GitHub ↔ 專案內檔案', 'uiSourceToggle')
+    .addItem('📈 啟用每日自動記錄淨資產', 'enableDailySnapshot')
     .addItem('目前版本', 'showVersion')
     .addSeparator()
     .addItem('初始化（建立資料表＋匯入原 Excel）', 'setup')
@@ -97,6 +98,19 @@ function updateFromGitHub() {
   CacheService.getScriptCache().remove('core:meta');
   CORE_ = null;
   return core_().updateFromGitHub();
+}
+/** 每日時間觸發器呼叫這個（由 enableDailySnapshot 建立） */
+function dailySnapshot() { return core_().dailySnapshot(); }
+/** 啟用每日自動記錄淨資產：每天 23 點左右（試算表時區）記一筆。重複執行不會重複建立。 */
+function enableDailySnapshot() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'dailySnapshot') ScriptApp.deleteTrigger(t); });
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  ScriptApp.newTrigger('dailySnapshot').timeBased().everyDays(1).atHour(23).inTimezone(tz).create();
+  PropertiesService.getScriptProperties().setProperty('SNAP_AUTO', tz);
+  let msg = '已啟用：之後每天 23 點左右會自動記錄一次淨資產（時區 ' + tz + '），網頁不用開著。';
+  try { msg += '\n\n' + core_().dailySnapshot(); } catch (e) { msg += '\n\n今天的點會在晚上自動記錄（' + e.message + '）'; }
+  try { SpreadsheetApp.getUi().alert('每日自動記錄淨資產', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { console.log(msg); }
+  return msg;
 }
 function showVersion() {
   const v = core_().APP_VER;

@@ -144,6 +144,17 @@
   .bs tr.liab td { color: var(--down, #c0392b); }
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #fbfbf9; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
+  .nw .chips { display: inline-flex; gap: 4px; }
+  .nw .chips button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink2); }
+  .nw .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .nw .sum { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; margin: 2px 0 8px; font-size: 13px; }
+  .nw .sum b.big { font-size: 20px; }
+  .nw .up { color: #1f8a4c; } .nw .dn { color: #c0392b; }
+  .nw .box { position: relative; }
+  .nw svg { width: 100%; height: auto; display: block; }
+  .nw .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.55; box-shadow: 0 4px 14px rgba(0,0,0,.08); white-space: nowrap; display: none; z-index: 5; }
+  .nw .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink2); margin-top: 6px; }
+  .nw .lg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
   .bs .bsnote { color: var(--muted); font-weight: 400; margin-left: 6px; display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
   .bs tr.liab .bsnote { color: inherit; opacity: .75; }
   .mdbox { width: 100%; height: 52vh; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; box-sizing: border-box; }
@@ -339,7 +350,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.25';
+const APP_UI_VER = '3.26';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1036,6 +1047,98 @@ function renderSetup() {
     <button class="btn primary" data-act="doSetup">建立並匯入</button></div>`;
 }
 
+// ═════════════ 淨資產走勢 ═════════════
+const NW_RANGE = 'ladder.nwRange', NW_MODE = 'ladder.nwMode';
+const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 記不住也沒關係 */ } };
+/** 這個帳戶的快照，換成目前的合計幣別（用每個點當時的匯率） */
+function nwPts() {
+  const c = A.totCcy, k = x => c === 'USD' ? 1 : (x.fx && x.fx[c]) || null;
+  return (A.raw.snaps || []).filter(x => x.acct === A.acct && k(x)).map(x => {
+    const f = k(x), cats = {};
+    Object.keys(x.cats || {}).forEach(cn => cats[cn] = x.cats[cn] * f);
+    return { d: x.d, t: Date.parse(x.d + 'T12:00:00'), net: x.net * f, tot: x.tot * f, liab: x.liab * f, cats: cats, src: x.src,
+      pe: x.pe ? (x.pe[c] !== undefined ? x.pe[c] : (x.pe.USD || 0) * f) : null };
+  }).sort((a, b) => a.t - b.t);
+}
+const fcompact = v => { const c = A.totCcy, a = Math.abs(v), sg = v < 0 ? '−' : '', sym = SYM[c] || ''; return sg + sym + (a >= 1e8 ? nf(a / 1e8, 2) + '億' : a >= 1e4 ? nf(a / 1e4, a >= 1e6 ? 0 : 1) + '萬' : nf(a, 0)); };
+const fsign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fusd(Math.abs(v));
+function nwHtml() {
+  const all = nwPts(), range = lsGet(NW_RANGE, '1y'), mode = lsGet(NW_MODE, 'net');
+  const days = { '3m': 92, '1y': 366, all: 1e6 }[range] || 366;
+  const pts = all.filter(p => p.t >= Date.now() - days * 864e5);
+  let h = `<div class="card nw" style="margin-bottom:12px"><h2>淨資產走勢 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span>
+    <span class="chips">${[['3m', '3 個月'], ['1y', '1 年'], ['all', '全部']].map(r => `<button data-act="nwRange" data-r="${r[0]}" class="${range === r[0] ? 'on' : ''}">${r[1]}</button>`).join('')}</span>
+    <span class="chips">${[['net', '淨資產'], ['cat', '依類別']].map(r => `<button data-act="nwMode" data-m="${r[0]}" class="${mode === r[0] ? 'on' : ''}">${r[1]}</button>`).join('')}</span>
+    <button class="btn sm" data-act="nwSnap" title="現在記一個點（同一天會覆蓋）">📍 立即記錄</button></h2>`;
+  if (!A.raw.snapAuto) h += `<div class="note-box" style="margin-bottom:8px">還沒啟用每日自動記錄：到試算表選單按「🧭 掛單工具 → 📈 啟用每日自動記錄淨資產」，之後每天晚上會自動記一個點。</div>`;
+  if (!pts.length) return h + `<div class="empty small">${all.length ? '這段期間沒有紀錄，換「全部」看看。' : '還沒有任何紀錄。啟用每日自動記錄後，每天會多一個點；也可以按「📍 立即記錄」先記今天的。'}</div></div>`;
+  const a = pts[0], z = pts[pts.length - 1], dv = z.net - a.net;
+  const pe = pts.slice(1).reduce((x, p) => x + (p.pe || 0), 0), qe = dv - pe;
+  h += `<div class="sum"><span>淨資產 <b class="big">${fusd(z.net)}</b> <small class="muted">${esc(z.d)}</small></span>`;
+  if (pts.length > 1) h += `<span>期間變動 <b class="${dv >= 0 ? 'up' : 'dn'}">${fsign(dv)}${a.net ? `（${dv >= 0 ? '+' : '−'}${nf(Math.abs(dv / a.net) * 100, 1)}%）` : ''}</b></span>
+    <span class="muted">價格與匯率 <b class="${pe >= 0 ? 'up' : 'dn'}">${fsign(pe)}</b> · 數量變動 <b class="${qe >= 0 ? 'up' : 'dn'}">${fsign(qe)}</b></span>`;
+  else h += `<span class="muted">目前只有 1 個點，之後每天會自動多一個。</span>`;
+  h += `</div><div class="box" id="nwBox">${nwSvg(pts, mode)}<div class="tip" id="nwTip"></div></div>`;
+  if (mode === 'cat') { const used = CATS.filter(c => pts.some(p => p.cats[c])); h += '<div class="lg">' + used.map(c => `<span><i style="background:${CAT_COLOR[c]}"></i>${esc(c)}</span>`).join('') + '</div>'; }
+  return h + '</div>';
+}
+function nwSvg(pts, mode) {
+  const W = 1000, H = 230, L = 96, Rm = 14, T = 12, B = 26;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t, span = Math.max(t1 - t0, 864e5);
+  const xs = p => pts.length === 1 ? (L + W - Rm) / 2 : L + (p.t - t0) / span * (W - L - Rm);
+  const cats = CATS.filter(c => c !== '負債' && pts.some(p => p.cats[c]));
+  let lo, hi;
+  if (mode === 'cat') { hi = Math.max.apply(null, pts.map(p => p.tot)); lo = Math.min(0, Math.min.apply(null, pts.map(p => -p.liab))); }
+  else { hi = Math.max.apply(null, pts.map(p => p.net)); lo = Math.min.apply(null, pts.map(p => p.net)); const pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.05 || 1; hi += pad; lo -= pad; }
+  const step = niceStep((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+  const ys = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let g = '';
+  for (let v = lo; v <= hi + step / 2; v += step) g += `<line x1="${L}" x2="${W - Rm}" y1="${ys(v)}" y2="${ys(v)}" stroke="${Math.abs(v) < step / 2 ? '#c9c8c0' : '#efeee9'}"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="#898781">${esc(fcompact(v))}</text>`;
+  // x 軸日期（最多 6 個）
+  const nT = Math.min(6, pts.length), idx = [];
+  for (let i = 0; i < nT; i++) idx.push(Math.round(i * (pts.length - 1) / Math.max(1, nT - 1)));
+  [...new Set(idx)].forEach(i => { const p = pts[i]; g += `<text x="${xs(p)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#898781">${esc(p.d.slice(5).replace('-', '/'))}</text>`; });
+  let body = '';
+  if (mode === 'cat') {
+    const base = pts.map(() => 0);
+    cats.forEach(c => {
+      const top = pts.map((p, i) => base[i] + (p.cats[c] || 0));
+      const up = pts.map((p, i) => `${xs(p)},${ys(top[i])}`), dn = pts.map((p, i) => `${xs(p)},${ys(base[i])}`).reverse();
+      body += pts.length > 1 ? `<polygon points="${up.concat(dn).join(' ')}" fill="${CAT_COLOR[c]}" fill-opacity=".8"/>` : `<rect x="${xs(pts[0]) - 14}" y="${ys(top[0])}" width="28" height="${ys(base[0]) - ys(top[0])}" fill="${CAT_COLOR[c]}"/>`;
+      top.forEach((v, i) => base[i] = v);
+    });
+    if (pts.some(p => p.liab)) body += pts.length > 1 ? `<polygon points="${pts.map(p => `${xs(p)},${ys(0)}`).concat(pts.map(p => `${xs(p)},${ys(-p.liab)}`).reverse()).join(' ')}" fill="${CAT_COLOR['負債']}" fill-opacity=".55"/>` : `<rect x="${xs(pts[0]) - 14}" y="${ys(0)}" width="28" height="${ys(-pts[0].liab) - ys(0)}" fill="${CAT_COLOR['負債']}" fill-opacity=".55"/>`;
+    body += `<polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#1f2328" stroke-width="2" stroke-dasharray="5 3"/>`;
+  } else {
+    if (pts.length > 1) body += `<polygon points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')} ${xs(pts[pts.length - 1])},${ys(lo)} ${xs(pts[0])},${ys(lo)}" fill="#2a78d6" fill-opacity=".08"/>
+      <polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#2a78d6" stroke-width="2.2" stroke-linejoin="round"/>`;
+  }
+  body += pts.map((p, i) => `<circle cx="${xs(p)}" cy="${ys(p.net)}" r="${pts.length > 60 ? 2 : 3.5}" fill="${p.src === '手動' ? '#fff' : '#2a78d6'}" stroke="#2a78d6" stroke-width="1.5" data-i="${i}"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" id="nwSvg" data-l="${L}" data-r="${W - Rm}">${g}${body}<line id="nwCur" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#898781" stroke-dasharray="3 3" style="display:none"/></svg>`;
+}
+/** 滑過圖表：顯示最近的點 */
+function nwWire() {
+  const svg = $('nwSvg'), tip = $('nwTip'), box = $('nwBox'); if (!svg) return;
+  const pts = nwPts().filter(p => p.t >= Date.now() - ({ '3m': 92, '1y': 366, all: 1e6 }[lsGet(NW_RANGE, '1y')] || 366) * 864e5);
+  const cs = [...svg.querySelectorAll('circle')];
+  const show = e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000;
+    let best = 0, bd = 1e9; cs.forEach((c, i) => { const d = Math.abs(+c.getAttribute('cx') - x); if (d < bd) { bd = d; best = i; } });
+    const p = pts[best], prev = pts[best - 1], c = cs[best]; if (!p) return;
+    const cur = $('nwCur'); cur.setAttribute('x1', c.getAttribute('cx')); cur.setAttribute('x2', c.getAttribute('cx')); cur.style.display = '';
+    tip.innerHTML = `<b>${esc(p.d)}</b>${p.src === '手動' ? ' <span class="muted">手動</span>' : ''}<br>淨資產 <b>${fusd(p.net)}</b><br><span class="muted">總資產 ${fusd(p.tot)}${p.liab ? ' · 負債 ' + fusd(p.liab) : ''}</span>` +
+      (prev ? `<br>比前一點 <b class="${p.net - prev.net >= 0 ? 'up' : 'dn'}">${fsign(p.net - prev.net)}</b>${p.pe !== null ? `<br><span class="muted">價格與匯率 ${fsign(p.pe)} · 數量 ${fsign(p.net - prev.net - p.pe)}</span>` : ''}` : '');
+    tip.style.display = 'block';
+    const bx = box.getBoundingClientRect(), cx = +c.getAttribute('cx') / 1000 * r.width;
+    tip.style.left = Math.min(Math.max(cx - tip.offsetWidth / 2, 0), bx.width - tip.offsetWidth) + 'px';
+    tip.style.top = Math.max(0, +c.getAttribute('cy') / 230 * r.height - tip.offsetHeight - 12) + 'px';
+  };
+  svg.addEventListener('mousemove', show);
+  svg.addEventListener('click', show);
+  svg.addEventListener('mouseleave', () => { tip.style.display = 'none'; $('nwCur').style.display = 'none'; });
+}
+
 // ═════════════ 資產負債表 ═════════════
 const CATS = ['加密貨幣', '股票', 'ETF', '基金', '貴金屬', '現金', '不動產', '負債'];
 const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', 'ETF': '#6ea6dc', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#d9534f' };
@@ -1209,6 +1312,7 @@ function vOverview() {
     ${kpi('淨資產', fusd(bs.net), bs.liab ? '總資產 − 負債' : '沒有負債')}
     ${kpi('總資產', fusd(bs.tot), `${bs.rows.filter(r => !r.liab).length} 項`)}
     ${bs.liab ? kpi('負債', fusd(bs.liab), `${bs.rows.filter(r => r.liab).length} 項`) : ''}</div>`;
+  h += nwHtml();
   h += bsHtml(bs);
   // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
   const shown = s.assets.filter(a => hasOrders(a.name));
@@ -1234,6 +1338,7 @@ function vOverview() {
   h += '</div>';
   if (shown.length) h += '<div class="legend mt"><span><i style="background:var(--filled)"></i>已成交</span><span><i style="background:var(--placed)"></i>已掛單</span><span><i style="background:var(--plan)"></i>規劃</span></div>';
   view().innerHTML = h;
+  nwWire();
 }
 /** 目前帳戶是否用到這個資產：有持倉設定，或有任何掛單（含已成交、暫停） */
 function acctUses(name, acct) {
@@ -3389,6 +3494,22 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 占總資產⇒% of assets
 更新日⇒Updated
 現價資訊⇒Price info
+淨資產走勢⇒Net worth trend
+3 個月⇒3M
+1 年⇒1Y
+依類別⇒By category
+📍 立即記錄⇒📍 Record now
+現在記一個點（同一天會覆蓋）⇒Record a point now (replaces today's)
+期間變動⇒Change
+價格與匯率⇒Prices & FX
+數量變動⇒Quantity changes
+比前一點⇒vs. previous
+手動⇒Manual
+已記錄今天的淨資產⇒Recorded today's net worth
+目前只有 1 個點，之後每天會自動多一個。⇒Only 1 point so far; one is added automatically each day.
+這段期間沒有紀錄，換「全部」看看。⇒No records in this period; try "All".
+還沒有任何紀錄。啟用每日自動記錄後，每天會多一個點；也可以按「📍 立即記錄」先記今天的。⇒No records yet. Once daily recording is on, a point is added every day; you can also press "📍 Record now".
+還沒啟用每日自動記錄：到試算表選單按「🧭 掛單工具 → 📈 啟用每日自動記錄淨資產」，之後每天晚上會自動記一個點。⇒Daily recording is off: in the spreadsheet menu choose "🧭 掛單工具 → 📈 啟用每日自動記錄淨資產" to record a point every night.
 💱 匯率⇒💱 FX
 抓不到⇒Unavailable
 （暫時抓不到新匯率）⇒(could not fetch new rates)
@@ -3454,6 +3575,8 @@ const I18N_RULES = [
   [/^(\d+) 項 ([▾▸])$/, '$1 items $2'],
   [/^(\d+) 項$/, '$1 items'],
   [/^現價 (.+)$/, 'Prices $1'],
+  [/^· 數量變動$/, '· Quantity changes'],
+  [/^· 數量 (.+)$/, '· Quantity $1'],
   [/^⚠ (\d+) 個資產的現價不是最新的。$/, '⚠ $1 asset prices are not current.'],
   [/^(\d+) 個資產的現價不是最新的，點一下看明細與更新$/, '$1 asset prices are not current; click for details or to refresh'],
   [/^已更新現價（(.+)）$/, 'Prices refreshed ($1)'],
@@ -3777,6 +3900,9 @@ document.addEventListener('click', e => {
     });
     case 'goAsset': return go('asset', { asset: d.asset });
     case 'bsCat': return bsToggle(d.cat);
+    case 'nwRange': lsSet(NW_RANGE, d.r); return render();
+    case 'nwMode': lsSet(NW_MODE, d.m); return render();
+    case 'nwSnap': return call('api_snapshotNow', [A.acct], () => { toast('已記錄今天的淨資產'); render(); });
     case 'bsEdit': return openBsEdit(d.asset);
     case 'bsAdd': return openBsAdd();
     case 'exportMd': return exportMd();
