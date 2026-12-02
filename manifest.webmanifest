@@ -1,6 +1,6 @@
 {
-  "name": "資產買賣紀錄與掛單規劃本 Asset Trade & Ladder Planner",
-  "short_name": "買賣與掛單",
+  "name": "資產紀錄與交易規劃 Asset Records & Trade Planner",
+  "short_name": "資產與交易",
   "description": "記錄真實買賣、規劃階梯式掛單、追蹤成交；離線也能記，連線後自動同步到自己的 Google 試算表。",
   "lang": "zh-Hant",
   "start_url": "./",

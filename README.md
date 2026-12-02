@@ -1,4 +1,4 @@
-# 資產買賣紀錄與掛單規劃本 Asset Trade & Ladder Planner · 手機離線版
+# 資產紀錄與交易規劃 Asset Records & Trade Planner · 手機離線版
 
 本地優先的 PWA：介面和資料快取存在手機／電腦上，打開就有畫面；記帳、改狀態、登記成交、改單、加單先存在這台裝置，有網路時自動同步到**自己的 Google 試算表**（透過 Apps Script）。
 

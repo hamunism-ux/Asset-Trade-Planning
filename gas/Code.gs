@@ -1,7 +1,7 @@
 /** @OnlyCurrentDoc */
 /**
  * ============================================================
- *  資產買賣紀錄與掛單規劃本 Asset Trade & Ladder Planner｜載入器
+ *  資產紀錄與交易規劃 Asset Records & Trade Planner｜載入器
  *
  *  這個檔案只做一件事：從 GitHub 取得最新的伺服器程式（gas/core.js）與介面（gas/App.html）並執行。
  *  之後程式更新都不用再貼檔、不用重新部署：重新整理網頁就是新版（最多延遲 10 分鐘），
@@ -71,7 +71,7 @@ try { core_(); } catch (e) { CORE_ERR_ = e.message; console.error('載入程式�
 
 // ── 固定入口（Apps Script 需要靜態宣告的函式）──
 function doGet(e) {
-  if (CORE_ERR_ && !CORE_) return HtmlService.createHtmlOutput('<div style="font:15px/1.6 sans-serif;padding:40px;max-width:560px;margin:auto"><h3>載入程式失敗</h3><p>' + CORE_ERR_.replace(/</g, '&lt;') + '</p><p>請稍後重新整理。</p></div>').setTitle('資產買賣紀錄與掛單規劃本');
+  if (CORE_ERR_ && !CORE_) return HtmlService.createHtmlOutput('<div style="font:15px/1.6 sans-serif;padding:40px;max-width:560px;margin:auto"><h3>載入程式失敗</h3><p>' + CORE_ERR_.replace(/</g, '&lt;') + '</p><p>請稍後重新整理。</p></div>').setTitle('資產紀錄與交易規劃');
   return core_().doGet(e);
 }
 function doPost(e) { return core_().doPost(e); }

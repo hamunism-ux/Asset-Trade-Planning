@@ -1,7 +1,7 @@
 /** @OnlyCurrentDoc */
 /**
  * ============================================================
- *  資產買賣紀錄與掛單規劃本 Asset Trade & Ladder Planner｜網頁 App 版（Google Apps Script Web App）
+ *  資產紀錄與交易規劃 Asset Records & Trade Planner｜網頁 App 版（Google Apps Script Web App）
  *  版本 2.0（2026-10）
  *
  *  Google 試算表只當資料庫，所有操作都在網頁介面上做。
@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.22';
+const APP_VER = '3.23';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -66,11 +66,11 @@ function doGet(e) {
   const key = PropertiesService.getScriptProperties().getProperty('SYNC_KEY');
   if (key && !(e && e.parameter && e.parameter.k && safeEq_(String(e.parameter.k), key))) {
     return HtmlService.createHtmlOutput('<div style="font:15px/1.6 sans-serif;padding:40px;max-width:520px;margin:auto">' +
-      '<h3>資產買賣紀錄與掛單規劃本</h3><p>這個網址只提供手機離線版同步用。</p><p>要在這裡打開網頁介面，請在網址後面加上 <code>?k=同步金鑰</code>，或直接使用手機離線版（GitHub Pages 的網址）。</p></div>')
-      .setTitle('資產買賣紀錄與掛單規劃本');
+      '<h3>資產紀錄與交易規劃</h3><p>這個網址只提供手機離線版同步用。</p><p>要在這裡打開網頁介面，請在網址後面加上 <code>?k=同步金鑰</code>，或直接使用手機離線版（GitHub Pages 的網址）。</p></div>')
+      .setTitle('資產紀錄與交易規劃');
   }
   return uiHtml_(e)
-    .setTitle('資產買賣紀錄與掛單規劃本 Asset Trade & Ladder Planner')
+    .setTitle('資產紀錄與交易規劃 Asset Records & Trade Planner')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1');
 }
 
@@ -165,13 +165,13 @@ function showWebAppLink() {
   const html = url
     ? `<div style="font:14px system-ui;padding:8px"><p>網頁介面網址：</p><p><a href="${url}" target="_blank">${url}</a></p><p style="color:#666">建議加入書籤；手機登入同一個 Google 帳號也能開。</p></div>`
     : `<div style="font:14px system-ui;padding:8px"><p>還沒部署成網頁應用程式。</p><p>到 Apps Script 編輯器：部署 → 新增部署作業 → 類型選「網頁應用程式」→ 執行身分「我」→ 存取權「只有我自己」→ 部署。</p></div>`;
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(200), '資產買賣紀錄與掛單規劃本');
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(520).setHeight(200), '資產紀錄與交易規劃');
 }
 
 /** 在編輯器執行一次：建立資料表、匯入原 Excel 資料 */
 function setup() {
   const msg = doSetup_(true, false);
-  try { SpreadsheetApp.getUi().alert('資產買賣紀錄與掛單規劃本', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* 從編輯器執行時沒有 UI */ }
+  try { SpreadsheetApp.getUi().alert('資產紀錄與交易規劃', msg, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { /* 從編輯器執行時沒有 UI */ }
   console.log(msg);
   return msg;
 }
@@ -1408,18 +1408,20 @@ function readAssets_() {
   let fx = null;
   const toCcy = (usd, ccy) => { if (ccy === 'USD') return usd; if (fx === null) fx = fxLatest_() || {}; return fx[ccy] > 0 ? usd * fx[ccy] : null; };
   return rows.map(a => {
-    let price = null, source = '', asOf = '';
+    let price = null, source = '', asOf = '', at = null;
+    const now = Date.now();
     const mc = metalCode_(a), mp = mc && metals[mc];
     const c = !mc && a.cg && cg[a.cg] && cg[a.cg][a.ccy.toLowerCase()] > 0 ? cg[a.cg][a.ccy.toLowerCase()] : null;
     if (a.manual > 0) { price = a.manual; source = '手動'; }
-    else if (mp && !mp.stale && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src; }
-    else if (c && !stale) { price = c; source = 'CoinGecko'; }
-    else if (a.cg && alt[a.name] > 0 && toCcy(alt[a.name], a.ccy) > 0) { price = toCcy(alt[a.name], a.ccy); source = (alt.__src && alt.__src[a.name]) || 'Kraken'; }
-    else if (a.gfPrice > 0) { price = a.gfPrice; source = 'GOOGLEFINANCE'; }
+    else if (mp && !mp.stale && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src; at = mp.at || now; }
+    else if (c && !stale) { price = c; source = 'CoinGecko'; at = (cg.__meta && cg.__meta.at) || now; }
+    else if (a.cg && alt[a.name] > 0 && toCcy(alt[a.name], a.ccy) > 0) { price = toCcy(alt[a.name], a.ccy); source = (alt.__src && alt.__src[a.name]) || 'Kraken'; at = alt.__at || now; }
+    else if (a.gfPrice > 0) { price = a.gfPrice; source = 'GOOGLEFINANCE'; at = now; }
     else if (c) { price = c; source = 'CoinGecko（舊資料）'; asOf = cg.__meta.at ? new Date(cg.__meta.at).toISOString() : ''; }
     else if (mp && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src + '（舊資料）'; asOf = mp.at ? new Date(mp.at).toISOString() : ''; }
     const o = { name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit, cat: a.cat, mdate: a.mdate, price: price, source: source };
-    if (asOf) o.stale = asOf;
+    if (asOf) { o.stale = asOf; at = new Date(asOf).getTime() || null; }
+    o.at = at;   // 這個現價是什麼時候抓到的（毫秒）；手動價格是 null（看 mdate）
     return o;
   });
 }
@@ -1532,6 +1534,7 @@ function altPrices_(names) {
       } catch (e) { /* 放棄 */ }
     });
   }
+  out.__at = Date.now();
   try { cache.put(key, JSON.stringify(out), 120); } catch (e) { /* 無所謂 */ }
   return out;
 }
