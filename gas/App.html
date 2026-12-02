@@ -145,6 +145,50 @@
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #fbfbf9; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
   .nw .chips { display: inline-flex; gap: 4px; }
+  /* 投資人行事曆 */
+  .ic .icbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .ic .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+  .ic .seg button { border: 0; background: transparent; color: var(--ink2); padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .ic .seg button.on { background: var(--ink); color: #fff; }
+  .ic input[type=search] { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; width: 180px; background: var(--card); }
+  .ic .chs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .ic .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 12.5px; cursor: pointer; user-select: none; opacity: .45; }
+  .ic .chip.on { opacity: 1; }
+  .ic .chip .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .ic .ictools { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 12.5px; color: var(--muted); margin: 4px 0; }
+  .ic .ictools label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .ic .ictools a { cursor: pointer; color: var(--accent); }
+  .ic .lgd { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
+  .ic .estl { border-bottom: 2px dashed #a3a3a3; }
+  .ic .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+  .ic .day.today { border-color: #e8c76a; }
+  .ic .dh { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: #fbfbf9; font-size: 13px; }
+  .ic .day.today .dh { background: #fff4d6; }
+  .ic .dh b { font-size: 14px; } .ic .dh .wd { color: var(--muted); } .ic .dh .rel { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .ic .ev { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line2); align-items: start; }
+  .ic .ev:first-of-type { border-top: 0; }
+  .ic .tag { font-size: 11.5px; font-weight: 600; color: #fff; padding: 2px 8px; border-radius: 6px; white-space: nowrap; margin-top: 1px; min-width: 56px; text-align: center; }
+  .ic .tag.cat { background: #eeede8; color: var(--ink2); }
+  .ic .ev .t { font-weight: 500; }
+  .ic .ev.est .t { text-decoration: underline dashed #a3a3a3; text-underline-offset: 3px; }
+  .ic .ev .m { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .ic .ev .m span + span::before { content: " · "; }
+  .ic .bdg { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 400; }
+  .ic .bdg.new { border-color: #d9534f; color: #c0392b; }
+  .ic .ev.past { opacity: .55; }
+  .ic .cal { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .ic .calh { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .ic .calh b { font-size: 16px; }
+  .ic .grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .ic .wdh { text-align: center; font-size: 12px; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .ic .cell { min-width: 0; min-height: 92px; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); padding: 4px; font-size: 12px; cursor: pointer; }
+  .ic .cell:nth-child(7n) { border-right: 0; }
+  .ic .cell.out { opacity: .35; } .ic .cell.today { background: #fff8e1; } .ic .cell.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ic .cell .n { font-weight: 600; margin-bottom: 2px; }
+  .ic .pill { display: block; color: #fff; border-radius: 4px; padding: 1px 4px; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+  .ic .pill.est { opacity: .75; border: 1px dashed rgba(255,255,255,.7); }
+  .ic .pill.cat { background: #eeede8; color: var(--ink2); }
+  .ic .more { color: var(--muted); font-size: 11px; }
   .nw .chips button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink2); }
   .nw .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .nw .sum { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; margin: 2px 0 8px; font-size: 13px; }
@@ -319,6 +363,7 @@
     <button data-v="sim">掛單情境模擬</button>
     <button data-v="orders">掛單簿</button>
     <button data-v="trades">掛單成交狀態</button>
+    <button data-v="calendar">投資人行事曆</button>
     <button data-v="settings">設定</button>
   </nav>
   <div class="tools">
@@ -350,7 +395,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.28';
+const APP_UI_VER = '3.29';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1031,7 +1076,7 @@ function render() {
   if (!A.s) return;
   if (A.s.needsSetup) return renderSetup();
   if (isLocked(A.acct)) { renderLock(); renderBatch(); renderRealBatch(); return; }
-  const f = { overview: vOverview, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, settings: vSettings }[A.view];
+  const f = { overview: vOverview, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, settings: vSettings }[A.view];
   f();
   renderBatch();
   renderRealBatch();
@@ -1045,6 +1090,161 @@ function renderSetup() {
     <p>要在背後的 Google 試算表建立資料表${A.s.hasSeed ? '，並匯入原 Excel 的掛單（362 張）' : ''}。</p>
     <p class="muted small">如果試算表裡有舊版（v1）留下的工作表，會一起清掉重建。</p>
     <button class="btn primary" data-act="doSetup">建立並匯入</button></div>`;
+}
+
+// ═════════════ 投資人行事曆 ═════════════
+// 資料來自 hamunism-ux/investor-calendar（每天自動更新）；持股開關只列出目前帳戶持有的資產。
+const IC_CATS = [{ k: 'macro', name: '總經／央行' }, { k: 'tech', name: '科技大會' }, { k: 'politics', name: '政治／政策' }, { k: 'crypto', name: '幣圈監管／大會' }, { k: 'holiday', name: '休市日' }];
+const IC_WD = ['日', '一', '二', '三', '四', '五', '六'];
+const IC_ALIAS = { '台積電': '2330', '兆豐金': '2886', '騰訊控股': '0700', '易方达沪深300': 'CSI300', '易方達滬深300': 'CSI300' };
+const IC = { data: null, loading: false, err: '', sel: null, month: null, q: '' };
+const icLS = { get(k, d) { try { const v = localStorage.getItem('ladder.ic.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ladder.ic.' + k, JSON.stringify(v)); } catch (e) { /* 記不住也沒關係 */ } } };
+const icFmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const icParse = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const icEnd = ev => (ev.e && ev.e > ev.d ? ev.e : ev.d);
+const icToday = () => icFmt(new Date());
+const icWithin7 = s => !!s && (icParse(icToday()) - icParse(s)) / 864e5 <= 7;
+function icSymOf(a) {
+  if (IC_ALIAS[a.name]) return IC_ALIAS[a.name];
+  let m = /(?:TPE|TWO):(\d{4})/.exec(a.gf || ''); if (m) return m[1];
+  m = /HKG:(\d+)/.exec(a.gf || ''); if (m) return ('0000' + m[1]).slice(-4);
+  return String(a.name).toUpperCase();
+}
+/** 合併人工與自動事件（和原本網頁的規則一樣） */
+function icMerge(man, auto) {
+  const Au = (auto || []).map(x => Object.assign({}, x, { src: 'auto' }));
+  const M = (man || []).filter(m => {
+    if (m.k === 'holiday' && /^台股/.test(m.t || '') && Au.some(a => a.k === 'holiday' && a.d === m.d)) return false;
+    if (!m.sym || !m.k) return true;
+    const win = m.st === 'e' ? 21 : 0;
+    return !Au.some(a => a.sym === m.sym && a.k === m.k && Math.abs(icParse(a.d) - icParse(m.d)) <= win * 864e5);
+  });
+  return M.concat(Au).filter(x => x && x.d && x.t).sort((a, b) => a.d.localeCompare(b.d) || (a.sym || '').localeCompare(b.sym || ''));
+}
+/** 目前帳戶持有、且行事曆有追蹤的持股（帶顏色） */
+function icHold() {
+  const all = (IC.data && IC.data.holdings) || [], have = new Set();
+  A.raw.assets.forEach(a => { const q = holdingOf(a.name); if ((q !== null && q !== 0) || hasOrders(a.name)) have.add(icSymOf(a)); });
+  return all.filter(h => have.has(h.sym));
+}
+function icLoad(force) {
+  if (IC.loading) return;
+  if (!IC.data && !force) { const c = icLS.get('cache', null); if (c && c.holdings) { IC.data = c; IC.data.events = icMerge(c.manual, c.auto); } }
+  IC.loading = true; IC.err = '';
+  call('api_calendar', [!!force], r => {
+    IC.loading = false;
+    if (r && r.holdings) { IC.data = r; IC.data.events = icMerge(r.manual, r.auto); icLS.set('cache', Object.assign({}, r, { events: undefined })); if (force) toast('已重新讀取行事曆'); }
+    if (A.view === 'calendar') render();
+  }, { silent: !force && !!IC.data });
+  setTimeout(() => { if (IC.loading) { IC.loading = false; if (A.view === 'calendar' && !IC.data) { IC.err = '讀取逾時，請按 ↻ 重試'; render(); } } }, 60000);
+}
+function icState() {
+  const H = icHold(), acct = A.acct;
+  const savedH = icLS.get('hold:' + acct, null);
+  return { H: H, hold: new Set(savedH ? savedH.filter(s => H.some(h => h.sym === s)) : H.map(h => h.sym)), cats: new Set(icLS.get('cats', IC_CATS.map(c => c.k))),
+    view: icLS.get('view', 'list'), range: icLS.get('range', 'all'), est: icLS.get('est', true), past: icLS.get('past', false) };
+}
+function icVisible(ev, st) {
+  const tracked = ev.sym && IC.data.holdings.some(h => h.sym === ev.sym);
+  if (tracked) { if (!st.H.some(h => h.sym === ev.sym) || !st.hold.has(ev.sym)) return false; }
+  else {
+    const c = (ev.c === 'holiday' || /休市/.test(ev.t || '')) ? 'holiday' : (['macro', 'tech', 'politics', 'crypto'].indexOf(ev.c) >= 0 ? ev.c : 'macro');
+    if (!st.cats.has(c)) return false;
+  }
+  if (!st.est && ev.st === 'e') return false;
+  if (IC.q) { const h = st.H.find(x => x.sym === ev.sym); if (![ev.t, ev.sym, ev.n, h && h.name].join(' ').toLowerCase().includes(IC.q)) return false; }
+  return true;
+}
+function icLabel(ev, st) {
+  const h = ev.sym && st.H.find(x => x.sym === ev.sym);
+  if (h) return { text: h.sym, color: h.color };
+  const k = (ev.c === 'holiday' || /休市/.test(ev.t || '')) ? 'holiday' : (['macro', 'tech', 'politics', 'crypto'].indexOf(ev.c) >= 0 ? ev.c : 'macro');
+  return { text: (IC_CATS.find(c => c.k === k) || {}).name || '其他', color: null };
+}
+function icEvHtml(ev, st) {
+  const lb = icLabel(ev, st), past = icEnd(ev) < icToday(), meta = [];
+  if (ev.e && ev.e > ev.d) meta.push('至 ' + ev.e.slice(5).replace('-', '/'));
+  if (ev.tm) meta.push(esc(ev.tm)); if (ev.pl) meta.push(esc(ev.pl)); if (ev.n) meta.push(esc(ev.n));
+  if (ev.u && /^https?:/.test(ev.u)) meta.push(`<a href="${esc(ev.u)}" target="_blank" rel="noopener">來源</a>`);
+  const isNew = icWithin7(ev.added), isChg = !isNew && icWithin7(ev.changed);
+  const b = (ev.st === 'e' ? '<span class="bdg">預估</span>' : '') + (ev.src === 'auto' ? '<span class="bdg">自動</span>' : '') + (isNew ? '<span class="bdg new">新</span>' : '') + (isChg ? '<span class="bdg new">改</span>' : '');
+  return `<div class="ev ${ev.st === 'e' ? 'est' : ''} ${past ? 'past' : ''}">${lb.color ? `<span class="tag" style="background:${esc(lb.color)}">${esc(lb.text)}</span>` : `<span class="tag cat">${esc(lb.text)}</span>`}<div><div class="t">${esc(ev.t)}${b}</div>${meta.length ? `<div class="m">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}</div></div>`;
+}
+function icMainHtml(st) {
+  const today = icToday(), evs = IC.data.events.filter(ev => icVisible(ev, st));
+  if (st.view === 'cal') {
+    const ym = IC.month || today.slice(0, 7), y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    const first = new Date(y, m - 1, 1), start = new Date(first); start.setDate(1 - first.getDay());
+    const byDay = new Map();
+    evs.forEach(ev => { const d = icParse(ev.d), end = icParse(icEnd(ev)); while (d <= end) { const k = icFmt(d); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(ev); d.setDate(d.getDate() + 1); } });
+    let cells = '';
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i); const k = icFmt(d);
+      if (i === 35 && d.getMonth() !== m - 1) break;
+      const list = byDay.get(k) || [];
+      const pills = list.slice(0, 4).map(ev => { const lb = icLabel(ev, st); return `<span class="pill ${ev.st === 'e' ? 'est' : ''} ${lb.color ? '' : 'cat'}" style="${lb.color ? 'background:' + esc(lb.color) : ''}" title="${esc(ev.t)}">${lb.color ? esc(lb.text) + ' ' : ''}${esc(ev.t)}</span>`; }).join('');
+      cells += `<div class="cell ${d.getMonth() !== m - 1 ? 'out' : ''} ${k === today ? 'today' : ''} ${k === IC.sel ? 'sel' : ''}" data-act="icDay" data-d="${k}"><div class="n">${d.getDate()}</div>${pills}${list.length > 4 ? `<span class="more">+${list.length - 4}</span>` : ''}</div>`;
+    }
+    let h = `<div class="cal"><div class="calh"><button class="btn sm" data-act="icMonth" data-n="-1">‹</button><b>${y} 年 ${m} 月</b><span><button class="btn sm" data-act="icMonth" data-n="0">今天</button> <button class="btn sm" data-act="icMonth" data-n="1">›</button></span></div>
+      <div class="grid7">${IC_WD.map(w => `<div class="wdh">${w}</div>`).join('')}${cells}</div></div>`;
+    if (IC.sel) { const dt = icParse(IC.sel), list = byDay.get(IC.sel) || []; h += `<div class="day"><div class="dh"><b>${IC.sel.slice(5).replace('-', '/')}</b><span class="wd">週${IC_WD[dt.getDay()]}</span></div>${list.length ? list.map(ev => icEvHtml(ev, st)).join('') : '<div class="empty small" style="padding:14px">沒有事件</div>'}</div>`; }
+    else h += '<div class="empty small" style="padding:14px">點一天看當天事件</div>';
+    return h;
+  }
+  let list = evs;
+  const t = icParse(today);
+  if (st.range === 'week') { const s0 = new Date(t); s0.setDate(t.getDate() - ((t.getDay() + 6) % 7)); const e0 = new Date(s0); e0.setDate(s0.getDate() + 6); const a = icFmt(s0), b = icFmt(e0); list = list.filter(ev => icEnd(ev) >= a && ev.d <= b); }
+  else if (st.range === 'month') { const a = icFmt(new Date(t.getFullYear(), t.getMonth(), 1)), b = icFmt(new Date(t.getFullYear(), t.getMonth() + 1, 0)); list = list.filter(ev => icEnd(ev) >= a && ev.d <= b); }
+  else if (!st.past) list = list.filter(ev => icEnd(ev) >= today);
+  if (!list.length) return '<div class="empty">這個範圍沒有事件。試試打開「顯示已結束」或切到「全部」。</div>';
+  const groups = new Map(); list.forEach(ev => { if (!groups.has(ev.d)) groups.set(ev.d, []); groups.get(ev.d).push(ev); });
+  let h = '';
+  groups.forEach((g, d) => {
+    const dt = icParse(d), diff = Math.round((dt - t) / 864e5);
+    const rel = diff === 0 ? '今天' : diff === 1 ? '明天' : diff > 0 ? `${diff} 天後` : `${-diff} 天前`;
+    h += `<div class="day ${d === today ? 'today' : ''}"><div class="dh"><b>${d.slice(5).replace('-', '/')}</b><span class="wd">${dt.getFullYear()} 週${IC_WD[dt.getDay()]}</span><span class="rel">${rel}</span></div>${g.map(ev => icEvHtml(ev, st)).join('')}</div>`;
+  });
+  return h;
+}
+function vCalendar() {
+  if (!IC.data) {
+    view().innerHTML = `<h1>投資人行事曆</h1><div class="card empty">${IC.err ? '⚠ ' + esc(IC.err) + ` <button class="btn sm" data-act="icReload">↻ 重試</button>` : '行事曆資料載入中…'}</div>`;
+    icLoad(false); return;
+  }
+  if (!IC.fresh) { IC.fresh = true; icLoad(false); }
+  const st = icState(), d = IC.data, today = icToday();
+  const bad = Object.keys(d.sources || {}).filter(k => d.sources[k] && !d.sources[k].ok);
+  let h = `<h1>投資人行事曆 <small>帳戶：${esc(A.acct)}${d.autoUpdated ? ' · 自動更新 ' + esc(d.autoUpdated) : ''} · 今天 ${today}（週${IC_WD[new Date().getDay()]}）</small></h1>`;
+  if (d.stale) h += '<div class="note-box">⚠ 暫時連不上行事曆資料來源，顯示的是上次抓到的資料。</div>';
+  if (bad.length) h += `<div class="note-box">⚠ 上次自動抓取失敗：${esc(bad.join('、'))}（沿用舊資料）</div>`;
+  h += `<div class="ic"><div class="icbar">
+    <span class="seg">${[['list', '列表'], ['cal', '月曆']].map(v => `<button data-act="icView" data-v2="${v[0]}" class="${st.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</span>
+    ${st.view === 'list' ? `<span class="seg">${[['week', '本週'], ['month', '本月'], ['all', '全部']].map(v => `<button data-act="icRange" data-r="${v[0]}" class="${st.range === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</span>` : ''}
+    <input type="search" id="icQ" placeholder="搜尋事件…" value="${esc(IC.q)}">
+    <span class="sp" style="flex:1"></span><button class="btn sm" data-act="icReload" title="重新讀取行事曆資料">↻</button></div>
+    <div class="chs">${st.H.length ? st.H.map(x => `<span class="chip ${st.hold.has(x.sym) ? 'on' : ''}" data-act="icHold" data-sym="${esc(x.sym)}" style="${st.hold.has(x.sym) ? `background:${esc(x.color)}1f;border-color:${esc(x.color)}` : ''}"><span class="dot" style="background:${esc(x.color)}"></span>${esc(x.sym)} <span class="muted">${esc(x.name)}</span></span>`).join('') : '<span class="muted small">這個帳戶沒有行事曆有追蹤的持股</span>'}</div>
+    <div class="chs">${IC_CATS.map(c => `<span class="chip ${st.cats.has(c.k) ? 'on' : ''}" data-act="icCat" data-k="${c.k}">${c.name}</span>`).join('')}</div>
+    <div class="ictools"><label><input type="checkbox" data-act="icEst" ${st.est ? 'checked' : ''}> 包含預估日期</label>${st.view === 'list' && st.range === 'all' ? `<label><input type="checkbox" data-act="icPast" ${st.past ? 'checked' : ''}> 顯示已結束</label>` : ''}<a data-act="icAll">全選</a><a data-act="icNone">全不選</a></div>
+    <div class="lgd"><span class="estl">虛線</span> = 推估日期（尚未正式公告）；<span class="bdg">自動</span> = 每天從證交所／Nasdaq 自動抓到的；<span class="bdg new">新</span><span class="bdg new">改</span> = 最近 7 天新增或日期變動</div>
+    <div id="icMain">${icMainHtml(st)}</div></div>`;
+  view().innerHTML = h;
+  const q = $('icQ');
+  q.addEventListener('input', () => { IC.q = q.value.trim().toLowerCase(); $('icMain').innerHTML = icMainHtml(icState()); });
+}
+function icAct(act, el) {
+  const st = icState();
+  if (act === 'icView') icLS.set('view', el.dataset.v2);
+  else if (act === 'icRange') icLS.set('range', el.dataset.r);
+  else if (act === 'icHold') { const s = el.dataset.sym; st.hold.has(s) ? st.hold.delete(s) : st.hold.add(s); icLS.set('hold:' + A.acct, [...st.hold]); }
+  else if (act === 'icCat') { const k = el.dataset.k; st.cats.has(k) ? st.cats.delete(k) : st.cats.add(k); icLS.set('cats', [...st.cats]); }
+  else if (act === 'icAll') { icLS.set('hold:' + A.acct, st.H.map(h => h.sym)); icLS.set('cats', IC_CATS.map(c => c.k)); }
+  else if (act === 'icNone') { icLS.set('hold:' + A.acct, []); icLS.set('cats', []); }
+  else if (act === 'icEst') icLS.set('est', el.checked);
+  else if (act === 'icPast') icLS.set('past', el.checked);
+  else if (act === 'icMonth') { const n = +el.dataset.n, ym = IC.month || icToday().slice(0, 7); if (n === 0) { IC.month = icToday().slice(0, 7); IC.sel = icToday(); } else { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); IC.month = icFmt(d).slice(0, 7); } }
+  else if (act === 'icDay') { IC.sel = el.dataset.d; $('icMain').innerHTML = icMainHtml(st); return; }
+  else if (act === 'icReload') { icLoad(true); return; }
+  render();
 }
 
 // ═════════════ 淨資產走勢 ═════════════
@@ -3494,6 +3694,35 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 占總資產⇒% of assets
 更新日⇒Updated
 現價資訊⇒Price info
+投資人行事曆⇒Investor Calendar
+列表⇒List
+月曆⇒Calendar
+本週⇒This week
+本月⇒This month
+搜尋事件…⇒Search events…
+總經／央行⇒Macro / central banks
+科技大會⇒Tech events
+政治／政策⇒Politics / policy
+幣圈監管／大會⇒Crypto policy / events
+休市日⇒Market holidays
+包含預估日期⇒Include estimated dates
+顯示已結束⇒Show past
+全不選⇒Select none
+今天⇒Today
+明天⇒Tomorrow
+預估⇒Est.
+自動⇒Auto
+新⇒New
+改⇒Changed
+來源⇒Source
+沒有事件⇒No events
+點一天看當天事件⇒Click a day to see its events
+行事曆資料載入中…⇒Loading calendar…
+已重新讀取行事曆⇒Calendar reloaded
+重新讀取行事曆資料⇒Reload calendar data
+這個帳戶沒有行事曆有追蹤的持股⇒This account holds none of the tracked stocks
+這個範圍沒有事件。試試打開「顯示已結束」或切到「全部」。⇒No events in this range. Try "Show past" or "All".
+⚠ 暫時連不上行事曆資料來源，顯示的是上次抓到的資料。⇒⚠ Calendar source unreachable; showing the last data fetched.
 淨資產走勢⇒Net worth trend
 3 個月⇒3M
 1 年⇒1Y
@@ -3575,6 +3804,12 @@ const I18N_RULES = [
   [/^(\d+) 項 ([▾▸])$/, '$1 items $2'],
   [/^(\d+) 項$/, '$1 items'],
   [/^現價 (.+)$/, 'Prices $1'],
+  [/^(\d+) 天後$/, 'in $1 days'],
+  [/^(\d+) 天前$/, '$1 days ago'],
+  [/^(\d{4}) 週(.)$/, (m, y, w) => y + ' ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']['日一二三四五六'.indexOf(w)]],
+  [/^週(.)$/, (m, w) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']['日一二三四五六'.indexOf(w)]],
+  [/^(\d{4}) 年 (\d+) 月$/, '$1-$2'],
+  [/^帳戶：(.+?)( · 自動更新 .+)? · 今天 (.+)（週(.)）$/, (m, a, u, d, w) => 'Account: ' + a + (u ? ' · auto-updated ' + u.replace(' · 自動更新 ', '') : '') + ' · today ' + d],
   [/^· 數量變動$/, '· Quantity changes'],
   [/^持倉更新日：(.+?)(?: · 估值日期：(.+))?$/, (m, d, v) => 'Holding updated: ' + d + (v ? ' · valued ' + v : '')],
   [/^持倉跟隨真實交易紀錄(?: · 估值日期：(.+))?$/, (m, v) => 'Holding follows the trade ledger' + (v ? ' · valued ' + v : '')],
@@ -3902,6 +4137,7 @@ document.addEventListener('click', e => {
     });
     case 'goAsset': return go('asset', { asset: d.asset });
     case 'bsCat': return bsToggle(d.cat);
+    case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': return icAct(act, el);
     case 'nwRange': lsSet(NW_RANGE, d.r); return render();
     case 'nwMode': lsSet(NW_MODE, d.m); return render();
     case 'nwSnap': return call('api_snapshotNow', [A.acct], () => { toast('已記錄今天的淨資產'); render(); });
