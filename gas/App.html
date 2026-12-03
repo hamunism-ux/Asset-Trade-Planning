@@ -412,7 +412,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.33';
+const APP_UI_VER = '3.34';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -959,10 +959,34 @@ function verBanner() {
   b.innerHTML = `介面有新版（伺服器 v${esc(sv)}，目前介面 v${APP_UI_VER}）　<a href="${esc(SELF_URL)}" target="_top" style="color:#ffd166;font-weight:600">重新載入</a>　<span style="cursor:pointer;opacity:.7;margin-left:6px" onclick="this.parentNode.remove()">✕</span>`;
   document.body.appendChild(b);
 }
+/**
+ * 帳戶隔離：畫面只拿得到目前帳戶的資料。
+ * 掛單、成交、真實交易、已結束項目、持倉只留目前帳戶的；
+ * 資產清單只留「目前帳戶有用到」或「還沒有任何帳戶用到」的（其他帳戶專屬的資產不顯示）。
+ */
+function assetOwners(raw) {
+  const own = {};
+  ['holdings', 'orders', 'trades', 'real'].forEach(k => (raw[k] || []).forEach(x => { if (x.asset && x.acct) (own[x.asset] = own[x.asset] || new Set()).add(x.acct); }));
+  return own;
+}
+const assetVisible = (name, own) => !own[name] || own[name].has(A.acct);
+function scopeAcct(s, raw) {
+  const own = assetOwners(raw), mine = x => x.acct === A.acct;
+  s.assets = s.assets.filter(a => assetVisible(a.name, own));
+  ['orders', 'trades', 'real', 'done', 'holdings'].forEach(k => { if (s[k]) s[k] = s[k].filter(mine); });
+  if (s.snaps) s.snaps = s.snaps.filter(mine);
+  const st = s.settings || {};
+  ['notes', 'gifts'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
+  // 原幣模式的合計幣別只看這個帳戶的資產
+  if (A.ccy === '原幣' || A.noFx) { const cs = [...new Set(s.assets.map(a => a.dccy))]; A.totCcy = cs.length === 1 ? cs[0] : 'USD'; }
+  return s;
+}
 function setState(s) {
   A.raw = s;
   verBanner();
+  if (s && s.settings && s.settings.accounts && s.settings.accounts.indexOf(A.acct) < 0) A.acct = s.settings.accounts[0];
   A.s = toDisplay(s);
+  if (A.s && !A.s.needsSetup) scopeAcct(A.s, s);
   s = A.s;
   derive();
   // 清掉已不存在的選取
@@ -2010,7 +2034,7 @@ function openOrderEdit(id) {
 function openAddOrder() {
   const s = A.s, acct = A.acct;
   modal(`<h3>新增掛單</h3><div class="fg">
-    <label>帳戶<select id="nAc">${s.settings.accounts.map(a => `<option ${a === acct ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+    <label>帳戶<select id="nAc"><option selected>${esc(A.acct)}</option></select></label>
     <label>資產<select id="nAs">${s.assets.map(a => `<option ${a.name === (A.of.asset !== '全部' ? A.of.asset : A.asset) ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
     <label>方向<select id="nSd"><option>賣</option><option>買</option></select></label>
     <label>狀態<select id="nSt"><option>規劃</option><option>已掛單</option></select></label>
@@ -2354,7 +2378,7 @@ function openTrade(id) {
   const asset = t ? t.asset : (A.tf.asset !== '全部' ? A.tf.asset : A.asset);
   modal(`<h3>${t ? '編輯掛單成交 ' + esc(t.id) : '新增掛單成交'}</h3>
     ${t && t.oid ? `<p class="muted small">對應掛單 ${esc(t.oid)}</p>` : '<p class="muted small">這裡只記掛單計畫的成交。不在掛單簿裡的實際交易（市價單、定投…）請記在「真實交易紀錄」。</p>'}
-    <div class="fg"><label>帳戶<select id="tA">${s.settings.accounts.map(a => `<option ${a === acct ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+    <div class="fg"><label>帳戶<select id="tA"><option selected>${esc(A.acct)}</option></select></label>
       <label>資產<select id="tS">${s.assets.map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>方向<select id="tD"><option ${t && t.side === '買' ? 'selected' : ''}>買</option><option ${t && t.side === '賣' ? 'selected' : ''}>賣</option></select></label>
       <label>成交時間${t && !t.time ? '<span class="muted">（空白 = 2026 以前）</span>' : ''}<input type="datetime-local" id="tT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
@@ -2406,7 +2430,7 @@ function holdSection() {
   });
   h += '</tbody></table></div>';
   h += `<div class="card mt"><h2>新增持倉列</h2><div class="row">
-    <select id="hA">${s.settings.accounts.map(a => `<option>${esc(a)}</option>`).join('')}</select>
+    <select id="hA"><option>${esc(A.acct)}</option></select>
     <select id="hS">${s.assets.map(a => `<option>${esc(a.name)}</option>`).join('')}</select>
     <input type="number" step="any" id="hQ" placeholder="持倉量（跟隨模式可留空）" style="width:180px"><select id="hM"><option value="手動">手動</option><option value="真實交易">跟隨真實交易</option></select><button class="btn" data-act="holdAdd">新增</button></div>
     ${missing.length ? `<p class="small muted" style="margin-bottom:0">有掛單但還沒有持倉列：${missing.map(k => esc(k.replace('|', ' '))).join('、')}</p>` : ''}</div>`;
@@ -2432,7 +2456,7 @@ function vSettings() {
   <div class="card"><h2>帳戶</h2>
     <div class="tw"><table><thead><tr><th class="l">名稱</th><th>掛單</th><th>掛單成交</th><th>真實交易</th><th>持倉列</th><th class="l">密碼</th><th></th></tr></thead><tbody>
     ${st.accounts.map(a => `<tr><td class="l"><b>${esc(a)}</b>${a === A.acct ? ' <span class="pending" style="background:var(--accent-wash);color:var(--accent-ink)">目前</span>' : ''}</td>
-      <td>${cnt(s.orders, a)}</td><td>${cnt(s.trades, a)}</td><td>${cnt(s.real, a)}</td><td>${cnt(s.holdings, a)}</td>
+      ${a === A.acct ? `<td>${cnt(s.orders, a)}</td><td>${cnt(s.trades, a)}</td><td>${cnt(s.real, a)}</td><td>${cnt(s.holdings, a)}</td>` : '<td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td>'}
       <td class="l">${hasPw(a) ? (UNLOCK.set.has(a) ? '🔓 已解鎖' : '🔒') : '<span class="muted">無</span>'}</td>
       <td style="white-space:nowrap">${a === A.acct ? '' : `<button class="btn sm" data-act="acctUse" data-a="${esc(a)}">切換</button> `}${isLocked(a) ? '' : `<button class="btn sm" data-act="acctPw" data-a="${esc(a)}">${hasPw(a) ? '密碼' : '設密碼'}</button> `}${hasPw(a) && UNLOCK.set.has(a) ? `<button class="btn sm" data-act="acctLock" data-a="${esc(a)}">鎖上</button> ` : ''}<button class="btn sm" data-act="acctRen" data-a="${esc(a)}">改名</button> <button class="btn sm danger" data-act="acctDel" data-a="${esc(a)}" ${st.accounts.length <= 1 ? 'disabled' : ''}>刪除</button></td></tr>`).join('')}
     </tbody></table></div>
@@ -2459,7 +2483,7 @@ function vSettings() {
   h += `<div class="card mt"><h2>資產與現價<span class="sp"></span><button class="btn sm" data-act="fetchLogos" title="用各公司官網的網站圖示當資產圖示">🏷 抓公司圖示</button><button class="btn sm" data-act="refresh">↻ 更新現價</button></h2>
     <p class="small muted" style="margin-top:0">現價優先順序：手動價格 ＞ CoinGecko（約 3 分鐘更新）＞ GOOGLEFINANCE。CoinGecko ID 例如 bitcoin、ethereum、cardano、solana；美股用 GOOGLEFINANCE 代碼，例如 NASDAQ:MSTR；也可以寫運算式，例如 GOOGLEFINANCE("TPE:2330")*1000（以「張」計價）。<br>計價幣別：每個資產的價格、掛單與成交都以它的「計價幣別」記錄（加密貨幣通常是 USD）。右上角可以切換用 原幣／USD／人民幣／台幣 顯示：現價與掛單用最新匯率換算，成交紀錄用成交日附近的匯率換算（沒有日期的用最新匯率）。${(() => { const fx = A.raw.fx && A.raw.fx.latest; return fx ? `目前匯率：1 USD ＝ ${nf(fx.CNY, 4)} CNY ＝ ${nf(fx.TWD, 3)} TWD ＝ ${nf(fx.HKD, 4)} HKD${fx.JPY ? ` ＝ ${nf(fx.JPY, 2)} JPY` : ''}（${esc(fx.at ? pxTime(fx.at) : fx.date || '')}${fx.source ? ' · ' + esc(fx.source) : ''}${fx.stale ? '，暫時抓不到新資料，使用上次的匯率' : ''}）。` : '<b>目前抓不到匯率</b>，切換幣別會暫時以原幣顯示。'; })()}</p>
     <div class="tw"><table><thead><tr><th class="l">資產</th><th class="l">GOOGLEFINANCE 代碼</th><th class="l">CoinGecko ID</th><th>手動價格</th><th>數量小數位</th><th>價格小數位</th><th class="l">計價幣別</th><th class="l">類別</th><th class="l">數量單位</th><th class="l">圖示（網址或公司網域）</th><th class="l">備註</th><th>目前現價</th><th></th></tr></thead><tbody id="asBody">`;
-  A.raw.assets.forEach((a, i) => { h += assetRow(a, i); });
+  { const own = assetOwners(A.raw); A.raw.assets.filter(a => assetVisible(a.name, own)).forEach((a, i) => { h += assetRow(a, i); }); }
   const __sync = syncCard();
   h += `</tbody></table></div><div class="foot"><button class="btn" data-act="addAsset" style="margin-right:auto">＋ 新增資產</button><button class="btn primary" data-act="saveAssets">儲存資產設定</button></div></div>`;
   h += __sync;
@@ -2949,7 +2973,7 @@ function openReal(id) {
   const asset = t ? t.asset : (A.rf.asset !== '全部' ? A.rf.asset : A.asset);
   modal(`<h3>${t ? '編輯交易 ' + esc(t.id) : '新增真實交易'}</h3>
     ${t && t.source === '掛單成交' ? `<p class="muted small">由掛單成交自動寫入${t.logId ? '（掛單成交狀態 ' + esc(t.logId) + '）' : ''}${t.confirmed ? '' : '，儲存後視同已確認'}。</p>` : '<p class="muted small">實際在交易所或券商成交的買賣。價格與手續費用該資產的計價幣別。</p>'}
-    <div class="fg"><label>帳戶<select id="rA">${s.settings.accounts.map(a => `<option ${a === (t ? t.acct : A.acct) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+    <div class="fg"><label>帳戶<select id="rA"><option selected>${esc(A.acct)}</option></select></label>
       <label>資產<select id="rS">${s.assets.map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>方向<select id="rD"><option ${t && t.side === '賣' ? 'selected' : ''}>買</option><option ${t && t.side === '賣' ? 'selected' : ''}>賣</option></select></label>
       <label>時間<input type="datetime-local" id="rT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
@@ -3123,7 +3147,8 @@ function fetchLogos() {
 }
 // 更新現價後的提示：有資產拿不到即時價時要講清楚，不要只說「已更新」
 function priceToast(okMsg) {
-  const st = (A.raw && A.raw.assets || []).filter(a => a.stale);
+  const mineA = new Set(((A.s && A.s.assets) || []).map(a => a.name));
+  const st = (A.raw && A.raw.assets || []).filter(a => a.stale && mineA.has(a.name));
   if (!st.length) { toast(okMsg); return; }
   const d = st[0].stale ? new Date(st[0].stale) : null;
   const when = d && !isNaN(d) ? ' ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
@@ -4254,7 +4279,7 @@ $('gCcy').addEventListener('change', e => {
   if (A.sim) simLoad();
   render();
 });
-$('gAcct').addEventListener('change', e => { A.acct = e.target.value; A.sel.clear(); if (A.sim) { A.sim.acct = A.acct; simLoad(); } render(); });
+$('gAcct').addEventListener('change', e => { A.acct = e.target.value; A.sel.clear(); A.rsel.clear(); setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } render(); });
 $('pxB').addEventListener('click', () => { if (A.raw) openPxInfo(); });
 $('btnRefresh').addEventListener('click', () => { if (!GAS && !SY.cfg) return; call('api_refreshPrices', [], () => { render(); priceToast('已更新資料與現價'); }); });
 function manualSync() {
@@ -4347,6 +4372,12 @@ document.addEventListener('click', e => {
     case 'delAsset': { const tr = el.closest('tr'); const nm = tr.querySelector('[data-f=name]').value; if (A.s.orders.some(o => o.asset === nm)) return toast(`${nm} 還有掛單，不能移除`, true); tr.remove(); return; }
     case 'saveAssets': {
       const list = [...$('asBody').querySelectorAll('tr')].map(tr => { const g = f => tr.querySelector(`[data-f=${f}]`).value; return { name: g('name'), gf: g('gf'), cg: g('cg'), manual: g('manual'), qd: g('qd'), pd: g('pd'), ccy: g('ccy'), cat: g('cat'), unit: g('unit'), logo: g('logo'), note: g('note') }; }).filter(a => a.name.trim());
+      // 其他帳戶專屬的資產沒有顯示在這裡，存檔時原樣保留
+      const own = assetOwners(A.raw), hidden = A.raw.assets.filter(a => !assetVisible(a.name, own));
+      const taken = new Set(hidden.map(a => a.name.trim().toUpperCase()));
+      const clash = list.find(a => taken.has(a.name.trim().toUpperCase()));
+      if (clash) return toast(`「${clash.name.trim()}」這個名稱已被使用，請換一個`, true);
+      hidden.forEach(a => list.push({ name: a.name, gf: a.gf, cg: a.cg, manual: a.manual === null || a.manual === undefined ? '' : a.manual, qd: a.qd, pd: a.pd, ccy: a.ccy, cat: a.cat, unit: a.unit, logo: a.logo, note: a.note, mdate: a.mdate }));
       return call('api_saveAssets', [list], () => { toast('資產設定已儲存'); render(); });
     }
   }
