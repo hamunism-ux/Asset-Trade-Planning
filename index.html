@@ -420,7 +420,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.32';
+const APP_UI_VER = '3.33';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2348,11 +2348,11 @@ function vTrades() {
     h += '</div>';
   }
   if (!list.length) { view().innerHTML = h + '<div class="card empty">還沒有掛單成交紀錄</div>'; return; }
-  h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="l">ID</th><th class="l">成交時間</th><th class="l">帳戶</th><th class="l">資產</th><th class="c">方向</th><th>成交價</th><th>數量</th><th>金額</th><th>手續費</th><th class="l">交易所</th><th class="l">對應掛單</th><th class="l">備註</th></tr></thead><tbody>`;
+  h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="l">ID</th><th class="l">成交日</th><th class="l">帳戶</th><th class="l">資產</th><th class="c">方向</th><th>成交價</th><th>數量</th><th>金額</th><th class="l">對應掛單</th><th class="l">備註</th></tr></thead><tbody>`;
   list.forEach(t => {
-    h += `<tr style="cursor:pointer" data-act="editTrade" data-id="${esc(t.id)}"><td class="l tlink">${esc(t.id)}</td><td class="l">${t.time ? fdate(t.time) : '<span class="muted">2026 以前</span>'}</td>
+    h += `<tr style="cursor:pointer" data-act="editTrade" data-id="${esc(t.id)}"><td class="l tlink">${esc(t.id)}</td><td class="l">${t.time ? fdate(t.time).slice(0, 10) : '<span class="muted">2026 以前</span>'}</td>
       <td class="l">${esc(t.acct)}</td><td class="l">${logo(t.asset, 16)} ${esc(t.asset)}</td><td class="c">${esc(t.side)}</td><td>${fp(t.price, t.asset)}</td><td>${fq(t.qty, t.asset)}</td>
-      <td>${fusd(t.amt, t.asset)}</td><td>${t.fee === null ? '' : fusd(t.fee, t.asset)}</td><td class="l">${esc(t.exch)}</td><td class="l">${esc(t.oid)}</td><td class="l muted" style="max-width:240px;overflow:hidden;text-overflow:ellipsis">${esc(t.note)}</td></tr>`;
+      <td>${fusd(t.amt, t.asset)}</td><td class="l">${esc(t.oid)}</td><td class="l muted" style="max-width:240px;overflow:hidden;text-overflow:ellipsis">${esc(t.note)}</td></tr>`;
   });
   view().innerHTML = h + '</tbody></table></div>';
 }
@@ -3809,6 +3809,7 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+成交日⇒Fill date
 ▸ 🎁 獲贈紀錄⇒▸ 🎁 Gifts received
 ▾ 🎁 獲贈紀錄⇒▾ 🎁 Gifts received
 備忘用，不計入資產⇒Memo only — not counted in assets
