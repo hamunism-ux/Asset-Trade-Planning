@@ -188,6 +188,11 @@
   .ic .ev .m span + span::before { content: " · "; }
   .ic .bdg { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 400; }
   .ic .bdg.new { border-color: #d9534f; color: #c0392b; }
+  .gift:not(.card) { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .gift .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--ink2); cursor: pointer; }
+  .gift .lnk:hover { color: var(--ink); text-decoration: underline; }
+  .gift h2 .lnk { font-weight: inherit; font-size: inherit; color: inherit; }
+  .gift textarea { width: 100%; }
   .ic .bdg.ai { border-color: #8b7fd6; color: #5b4fb0; }
   .ic .icai { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 12.5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
   .ic .icai .ics { color: var(--muted); }
@@ -415,7 +420,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.31';
+const APP_UI_VER = '3.32';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -680,6 +685,11 @@ const LOCAL = {
   api_saveSettings(s, x) {
     ['alertPct', 'feeRate'].forEach(k => { if (x[k] !== undefined && nv(x[k]) !== null) s.settings[k] = nv(x[k]); });
     if (x.defExch !== undefined) s.settings.defExch = String(x.defExch);
+  },
+  api_saveGifts(s, acct, text) {
+    if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+    s.settings.gifts = s.settings.gifts || {};
+    s.settings.gifts[acct] = String(text || '').slice(0, 20000);
   },
   api_saveNotes(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
@@ -1630,8 +1640,18 @@ function vOverview() {
   });
   h += '</div>';
   if (shown.length) h += '<div class="legend mt"><span><i style="background:var(--filled)"></i>已成交</span><span><i style="background:var(--placed)"></i>已掛單</span><span><i style="background:var(--plan)"></i>規劃</span></div>';
+  h += giftHtml();
   view().innerHTML = h;
   nwWire();
+}
+/** 🎁 獲贈紀錄：資產總覽最下面、預設收合的純文字備忘（不計入資產） */
+function giftHtml() {
+  const txt = ((A.raw.settings.gifts || {})[A.acct] || '');
+  const n = txt.split('\n').filter(x => x.trim()).length;
+  if (!A.giftOpen) return `<div class="gift mt"><button class="lnk" data-act="giftToggle">▸ 🎁 獲贈紀錄</button><small class="muted">${n ? n + ' 行' : '尚無'}</small></div>`;
+  return `<div class="card mt gift" id="giftCard"><h2><button class="lnk" data-act="giftToggle">▾ 🎁 獲贈紀錄</button><small class="muted" style="font-weight:400">備忘用，不計入資產</small></h2>
+    <textarea id="giftTxt" rows="6" placeholder="一行一筆，例如：2026-11-20　媽媽送　金條 1 oz">${esc(txt)}</textarea>
+    <div class="row mt" style="justify-content:flex-end"><button class="btn sm primary" data-act="giftSave">儲存</button></div></div>`;
 }
 /** 目前帳戶是否用到這個資產：有持倉設定，或有任何掛單（含已成交、暫停） */
 function acctUses(name, acct) {
@@ -3789,6 +3809,12 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+▸ 🎁 獲贈紀錄⇒▸ 🎁 Gifts received
+▾ 🎁 獲贈紀錄⇒▾ 🎁 Gifts received
+備忘用，不計入資產⇒Memo only — not counted in assets
+獲贈紀錄已儲存⇒Gift notes saved
+尚無⇒None yet
+一行一筆，例如：2026-11-20　媽媽送　金條 1 oz⇒One per line, e.g. 2026-11-20  from Mom  1 oz gold bar
 虛線⇒Dashed
 = 推估日期（尚未正式公告）；⇒= estimated date (not yet announced);
 = 每天從證交所／Nasdaq 自動抓到的；⇒= fetched daily from TWSE / Nasdaq;
@@ -3918,6 +3944,7 @@ const I18N_RULES = [
   [/^(\d+) 項$/, '$1 items'],
   [/^現價 (.+)$/, 'Prices $1'],
   [/^(\d+) 天後$/, 'in $1 days'],
+  [/^(\d+) 行$/, '$1 lines'],
   [/^美股 (\d+)$/, 'US stocks $1'],
   [/^上次整理 (.+?)(（部分）)?$/, (m, d, p) => 'Last compiled ' + d + (p ? ' (partial)' : '')],
   [/^整理中 (\d+)\/(\d+)：(.+)…$/, (m, i, n, g) => 'Working ' + i + '/' + n + ': ' + g + '…'],
@@ -4311,6 +4338,8 @@ document.addEventListener('click', e => {
       return call('api_saveHolding', [{ acct: $('hA').value, asset: $('hS').value, qty: q, time: q === null ? null : Date.now(), mode: $('hM').value }], () => { toast('已新增'); render(); });
     }
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
+    case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('giftTxt'); if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } } return;
+    case 'giftSave': return call('api_saveGifts', [A.acct, $('giftTxt').value], () => toast('獲贈紀錄已儲存'));
     case 'saveNotes': return call('api_saveNotes', [A.acct, $('sNotes').value], () => toast(`「${A.acct}」的筆記已儲存`));
     case 'acctAdd': { const n = $('newAcct').value.trim(); if (!n) return toast('請輸入帳戶名稱', true); return call('api_addAccount', [n], () => { toast(`已新增帳戶「${n}」`); render(); }); }
     case 'acctUse': A.acct = d.a; setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } return render();
