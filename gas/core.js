@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.45';
+const APP_VER = '3.46';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -834,7 +834,8 @@ function aiContext_(acct, asset) {
   } else if (hold && num_(hold.qty) !== null) {
     let b = 0, s2 = 0;
     const t0 = hold.time instanceof Date ? hold.time.getTime() : null;
-    if (t0) logs.forEach(l => { if (l.time instanceof Date && l.time.getTime() > t0) { if (str_(l.side) === '買') b += num_(l.qty) || 0; else s2 += num_(l.qty) || 0; } });
+    // v3.46：手動持倉＝基準＋之後的真實交易（掛單成交也會自動寫進真實交易，不會重複算）
+    if (t0) readT_('REAL').forEach(l => { if (str_(l.acct) === acct && str_(l.asset) === asset && l.time instanceof Date && l.time.getTime() > t0) { if (str_(l.side) === '買') b += num_(l.qty) || 0; else s2 += num_(l.qty) || 0; } });
     const est = num_(hold.qty) + b - s2;
     L.push(`估計目前持倉：${round_(est, a.qd)} ${asset}（基準 ${num_(hold.qty)} @ ${fmtD(hold.time) || '未填日期'}，之後買入 ${round_(b, a.qd)}、賣出 ${round_(s2, a.qd)}）${cur ? '，市值約 ' + Math.round(est * cur) + ' ' + a.ccy : ''}`);
   } else L.push('持倉：使用者尚未設定');
@@ -1919,7 +1920,7 @@ function readSnaps_() {
   try { return snapRows_().map(x => ({ d: x.d, acct: x.acct, net: x.net, tot: x.tot, liab: x.liab, fx: x.fx, pe: x.pe, cats: x.cats, src: x.src })).sort((a, b) => a.d < b.d ? -1 : 1); }
   catch (e) { console.warn('snaps', e); return []; }
 }
-/** 伺服器端的持倉估計（和網頁同一套算法：手動＝基準＋之後的掛單成交；跟隨＝真實交易買入−賣出） */
+/** 伺服器端的持倉估計（和網頁同一套算法：手動＝基準＋之後的真實交易；跟隨＝真實交易買入−賣出） */
 function holdingsEst_(acct) {
   const logs = readT_('LOG'), real = readT_('REAL'), out = {};
   readT_('HOLD').filter(h => str_(h.acct) === acct && str_(h.asset)).forEach(h => {
@@ -1931,7 +1932,7 @@ function holdingsEst_(acct) {
     const q = num_(h.qty); if (q === null) return;
     const t0 = h.time instanceof Date ? h.time.getTime() : null;
     let b = 0, sl = 0;
-    if (t0) logs.forEach(t => { if (str_(t.acct) === acct && str_(t.asset) === asset && t.time instanceof Date && t.time.getTime() > t0) { if (str_(t.side) === '買') b += num_(t.qty) || 0; else sl += num_(t.qty) || 0; } });
+    if (t0) real.forEach(t => { if (str_(t.acct) === acct && str_(t.asset) === asset && t.time instanceof Date && t.time.getTime() > t0) { if (str_(t.side) === '買') b += num_(t.qty) || 0; else sl += num_(t.qty) || 0; } });
     out[asset] = q + b - sl;
   });
   return out;

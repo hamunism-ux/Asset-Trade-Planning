@@ -481,7 +481,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.45';
+const APP_UI_VER = '3.46';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1174,7 +1174,8 @@ function derive() {
       let pos = 0; s.real.forEach(t => { if (t.acct === h.acct && t.asset === h.asset) pos += (t.side === '買' ? 1 : -1) * (t.qty || 0); });
       h.buy = 0; h.sell = 0; h.est = roundTo(pos, qdOf(h.asset)); return;
     }
-    if (h.qty !== null && h.time) s.trades.forEach(t => {
+    // 手動：基準持倉量＋基準時間之後的真實交易（掛單成交會自動寫進真實交易，所以不另外算掛單成交）
+    if (h.qty !== null && h.time) s.real.forEach(t => {
       if (t.acct === h.acct && t.asset === h.asset && t.time && t.time > h.time) { if (t.side === '買') b += t.qty || 0; else sl += t.qty || 0; }
     });
     h.buy = b; h.sell = sl; h.est = h.qty === null ? null : h.qty + b - sl;
@@ -2624,7 +2625,7 @@ function holdSection() {
   const missing = [];
   s.orders.forEach(o => { const k = o.acct + '|' + o.asset; if (!have.has(k) && missing.indexOf(k) < 0) missing.push(k); });
   let h = `<h2 style="margin-top:4px">持倉 <small class="muted" style="font-weight:400">每個資產可選「手動」或「跟隨真實交易紀錄」</small></h2>
-  <div class="small muted" style="margin-bottom:8px"><b>手動</b>：在「基準持倉量」填你在交易所看到的實際數量（按 Enter 或離開欄位就會儲存，基準時間＝現在），之後登記的掛單成交買入會加、賣出會減。<b>跟隨真實交易紀錄</b>：持倉 = 真實交易紀錄的買入總量 − 賣出總量，不用手動維護。2026 以前的原表成交（沒有日期）不會影響持倉。</div>`;
+  <div class="small muted" style="margin-bottom:8px"><b>手動</b>：在「基準持倉量」填你在交易所看到的實際數量（按 Enter 或離開欄位就會儲存，基準時間＝現在），之後「真實交易紀錄」裡的買入會加、賣出會減（掛單成交也會自動寫進真實交易）。<b>跟隨真實交易紀錄</b>：持倉 = 真實交易紀錄的買入總量 − 賣出總量，不用手動維護。2026 以前的原表成交（沒有日期）不會影響持倉。</div>`;
   h += `<div class="tw"><table><thead><tr><th class="l">帳戶</th><th class="l">資產</th><th class="l">模式</th><th>基準持倉量</th><th class="l">基準時間</th><th>之後買入</th><th>之後賣出</th><th>持倉</th><th>現價</th><th>持倉價值</th><th>未成交賣單</th><th>未成交買單</th><th>全部成交後</th><th></th></tr></thead><tbody>`;
   if (!rows.length) h += '<tr><td colspan="13" class="empty">還沒有持倉資料</td></tr>';
   rows.forEach(r => {
@@ -3885,7 +3886,7 @@ AI 診斷⇒AI Review
 手動⇒Manual
 跟隨真實交易紀錄⇒Follow trade ledger
 跟隨真實交易⇒Follow ledger
-：在「基準持倉量」填你在交易所看到的實際數量（按 Enter 或離開欄位就會儲存，基準時間＝現在），之後登記的掛單成交買入會加、賣出會減。⇒: enter the actual quantity you see at the exchange in "Base quantity" (saved on Enter or when leaving the field; base time = now). Ladder fills recorded afterwards add (buys) or subtract (sells).
+：在「基準持倉量」填你在交易所看到的實際數量（按 Enter 或離開欄位就會儲存，基準時間＝現在），之後「真實交易紀錄」裡的買入會加、賣出會減（掛單成交也會自動寫進真實交易）。⇒: enter the actual quantity you see at the exchange in "Base quantity" (saved on Enter or when leaving the field; base time = now). Trades in the Trade Ledger after that add (buys) or subtract (sells); ladder fills are written there automatically.
 ：持倉 = 真實交易紀錄的買入總量 − 賣出總量，不用手動維護。2026 以前的原表成交（沒有日期）不會影響持倉。⇒: holdings = total bought − total sold in the trade ledger, no manual upkeep. Undated fills imported from the old sheet (before 2026) do not affect holdings.
 模式⇒Mode
 基準持倉量⇒Base quantity
