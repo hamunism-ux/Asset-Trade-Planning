@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.42';
+const APP_VER = '3.43';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -852,11 +852,11 @@ function claude_(cfg, o) {
   if (th.output_config) base.output_config = th.output_config;
   let fellBack = false;
   if (o.search) base.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: o.search, user_location: { type: 'approximate', timezone: tz } }];
-  const user = { role: 'user', content: o.prompt };
+  const first = o.messages || [{ role: 'user', content: o.prompt }];
   let all = [], data = null;
   const usage = { input: 0, output: 0, searches: 0 };
   for (let round = 0; round < 4; round++) {
-    const msgs = all.length ? [user, { role: 'assistant', content: all }] : [user];
+    const msgs = all.length ? first.concat([{ role: 'assistant', content: all }]) : first;
     let res;
     try {
       res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
@@ -905,6 +905,58 @@ function claude_(cfg, o) {
   return { text: out.trim(), sources: sources, usage: usage, stop: data && data.stop_reason };
 }
 
+// ───────────────────────── 各分頁的 AI 診斷（可以接著聊） ─────────────────────────
+// 網頁把「目前畫面上看到的內容」整理成文字送來；第一次先用 Haiku 搜尋相關資產的近期消息（可關），
+// 再用你選的模型分析；之後每一句追問都帶著同一份畫面內容與對話紀錄。對話紀錄只存在你的瀏覽器。
+const PAGE_AI = {
+  overview: ['資產總覽', '整體資產配置診斷：集中度與單一資產風險、各類別與幣別曝險、流動性（現金與可變現資產）、負債與槓桿、近期淨資產走勢；結合市場情況，給出 3–6 點具體、可執行的配置或再平衡建議（附優先順序 高／中／低）。'],
+  real: ['真實交易紀錄', '交易行為檢討：持倉成本與法幣淨投入、買賣時機與價格分布、加減碼節奏、幣幣與轉帳的影響、目前部位相對市況的風險；給出 3–6 點具體建議（何時、什麼價位、多少數量，附優先順序）。'],
+  sim: ['掛單情境模擬', '評估畫面上這組階梯掛單參數：價格區間是否合理（相對現價、波動與關鍵價位）、張數與間距、數量分配曲線、總量占持倉的比例，以及上漲／盤整／下跌各情境下的結果；給出具體的參數調整建議（區間、張數、倍數、總量）。'],
+  orders: ['掛單簿', '掛單結構評估：各資產買賣掛單的價格分布與密度、距現價、已掛單與規劃單是否合理、有沒有該掛未掛／該撤的單、賣超過持倉或買單資金不足、太集中或斷層；給出具體要新增、撤掉或調整的價位與數量（附優先順序）。'],
+  trades: ['掛單成交狀態', '掛單計畫的執行回顧：已成交的賣出與買入（數量、均價、兌現金額）、待賣待買的規模、完成度與節奏；結合市況判斷接下來可能先成交哪一側，並給出後續調整建議。']
+};
+function api_pageAi(acct, page, ctx, news, history) {
+  const cfg = aiNeedKey_(), pg = PAGE_AI[page];
+  if (!pg) throw new Error('這個分頁沒有 AI 診斷');
+  const st = readSettings_();
+  if (st.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const note = (st.notes[acct] || '').trim();
+  const first = `今天：${today}（${tz}）　帳戶：${acct}　分頁：${pg[0]}\n\n=== 使用者目前畫面上的內容 ===\n${String(ctx || '').slice(0, 30000)}\n\n` +
+    `=== 使用者的策略筆記 ===\n${note ? note.slice(0, 2000) : '（無）'}\n\n` +
+    `=== 近期市場消息（已搜尋整理）===\n${news && news.text ? news.text : (cfg.search ? '（這次沒有找到消息）' : '（使用者關閉了網路搜尋）')}\n\n` +
+    `請做：${pg[1]}\n先用一到兩句話給結論，再分段說明。約 600–900 字。引用消息時保留原本的 [數字] 標記。最後單獨一行：「以上為 AI 依資料產生的參考意見，不構成投資建議。」`;
+  const hist = (Array.isArray(history) ? history : []).filter(m => m && (m.role === 'user' || m.role === 'assistant') && str_(m.content))
+    .map(m => ({ role: m.role, content: String(m.content).slice(0, 12000) }));
+  // 對話太長就只留最近的部分（第一則畫面內容永遠保留）
+  while (hist.length > 2 && hist.reduce((n, m) => n + m.content.length, 0) > 50000) hist.splice(0, 2);
+  if (hist.length && hist[0].role !== 'assistant') hist.unshift({ role: 'assistant', content: '（前面的對話已省略）' });
+  const followUp = hist.length > 0;
+  const r = claude_(cfg, {
+    label: 'AI 診斷（' + pg[0] + '）', maxTokens: followUp ? 2500 : 4000, raw: false,
+    search: followUp && cfg.search ? 2 : 0, sources: (news && news.sources) || [],
+    system: AI_BASE_RULES.replace('協助使用者檢視「階梯式限價掛單」計畫（賣單越漲越賣、買單越跌越買）。', '協助使用者管理個人資產與「階梯式限價掛單」計畫（賣單越漲越賣、買單越跌越買）。') +
+      '\n使用者正在看「' + pg[0] + '」分頁，畫面內容在第一則訊息裡。使用者的持倉、價格、金額只用畫面上的數字；市場、產業、總經與資產本身的背景可以用你的知識，並和最新消息互相印證。之後的追問請直接回答、精簡具體；需要最新市場資訊時才用網路搜尋。',
+    messages: [{ role: 'user', content: first }].concat(hist)
+  });
+  if (!r.text) throw new Error('AI 沒有回傳內容（' + r.stop + '），請再試一次');
+  return { text: r.text + (r.stop === 'max_tokens' ? '\n\n（內容過長被截斷）' : ''), sources: r.sources, usage: r.usage, model: cfg.model };
+}
+/** 分頁 AI 的第一步：搜尋畫面上這些資產的近期消息（Haiku，較快） */
+function api_pageAiNews(assets) {
+  const cfg = aiNeedKey_();
+  if (!cfg.search) return { text: '', sources: [] };
+  const list = (Array.isArray(assets) ? assets : []).map(str_).filter(Boolean).slice(0, 12);
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const r = claude_(cfg, {
+    label: '搜尋市場消息', model: AI_FAST_MODEL, maxTokens: 2500, search: 3,
+    system: '你是金融研究助理。用網路搜尋找出資料，整理成精簡的繁體中文重點，每點都附日期。不要給投資建議。',
+    prompt: `今天是 ${Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')}。請搜尋最近 1–4 週和這些資產最相關的重要資訊：${list.join('、') || '全球市場'}。` +
+      '整理成 8–12 條重點（每條一行，開頭寫日期），涵蓋：價格與資金流、總體經濟（利率、通膨、美元、流動性、監管）、個別資產的重大消息。最後一行寫「整體氛圍：偏多／中性／偏空」並用一句話說明。總長 600 字以內。'
+  });
+  return { text: r.text, sources: r.sources, usage: r.usage };
+}
 function aiNeedKey_() {
   const cfg = aiCfg_();
   if (!cfg.key) throw new Error('請先到「設定 → AI 診斷」填入 Anthropic API Key');
@@ -2062,7 +2114,7 @@ function syncMutations_() {
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
-    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto };
+    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto, api_pageAi, api_pageAiNews };
 }
 function safeEq_(a, b) {
   if (a.length !== b.length) return false;
@@ -2335,5 +2387,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;
