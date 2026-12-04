@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta name="theme-color" content="#1f2328">
+<meta name="theme-color" content="#17212b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,16 +13,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>資產紀錄與交易規劃 Asset Records & Trade Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --plane: #f4f3ef; --card: #ffffff; --surface: #fcfcfb;
-    --ink: #1f2328; --ink2: #52514e; --muted: #898781; --line: #e1e0d9; --line2: #efeee9;
-    --accent: #2a78d6; --accent-ink: #1c5cab; --accent-wash: #eaf2fc;
-    --filled: #898781; --placed: #1baf7a; --plan: #eda100; --paused: #d4d2ca;
-    --filled-bg: #ecebe7; --placed-bg: #dcf3ea; --plan-bg: #fff6d9;
+    --plane: #edf0f3; --card: #ffffff; --surface: #fbfcfd;
+    --ink: #17212b; --ink2: #4b5866; --muted: #8a95a1; --line: #dce1e7; --line2: #ebeef2;
+    --accent: #2f6aa3; --accent-ink: #1f4f7d; --accent-wash: #e8eff7;
+    --filled: #8a95a1; --placed: #1baf7a; --plan: #eda100; --paused: #cfd6de;
+    --filled-bg: #eef1f4; --placed-bg: #dcf3ea; --plan-bg: #fff6d9;
     --good: #006300; --bad: #b3261e; --bad-bg: #fdecea; --warn: #9a5b00; --warn-bg: #fff4e5;
     --r: 10px;
-    --font: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --font: "IBM Plex Sans", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--plane); color: var(--ink); font: 13.5px/1.5 var(--font); -webkit-text-size-adjust: 100%; }
@@ -41,7 +43,7 @@
   nav { order: 3; flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 9px; }
   nav::-webkit-scrollbar { display: none; }
   nav button { border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--ink2); white-space: nowrap; font: inherit; box-shadow: 0 1px 0 rgba(0,0,0,.03); }
-  nav button:hover { background: var(--plane); border-color: #c9c8c0; }
+  nav button:hover { background: var(--plane); border-color: #c5cdd6; }
   nav button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   nav button { display: inline-flex; align-items: center; gap: 6px; }
   nav .ni { font-size: 15px; line-height: 1; }
@@ -51,7 +53,7 @@
   .pxb { font-size: 11.5px; color: var(--ink2); white-space: nowrap; }
   .pxb.old { background: #fff4d6; border-color: #e8c76a; color: #7a5a00; }
   .pxt td.old { color: #9a6b00; font-weight: 600; }
-  .fxl { font-size: 12.5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; line-height: 1.6; }
+  .fxl { font-size: 12.5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafb; line-height: 1.6; }
   .fxl.old { background: #fff4d6; border-color: #e8c76a; }
 
   main { max-width: 1320px; margin: 0 auto; padding: 16px 16px 90px; }
@@ -103,7 +105,7 @@
   .st.s-plan { background: #ffe9a8; color: #7a5300; }
   .st.s-placed { background: #c4ecdc; color: #0d6b4a; }
   .st.s-filled { background: #dddcd6; color: #5d5c57; }
-  .st.s-paused { background: #f1f0ec; color: #8a8984; }
+  .st.s-paused { background: #f1f0ec; color: #8a95a1; }
   .st.s-new { background: #ffe9a8; color: #7a5300; cursor: default; }
   .hint { font-size: 12px; white-space: nowrap; }
   .hint.cross { color: var(--bad); font-weight: 650; }
@@ -150,12 +152,12 @@
   .sech { font-size: 13px; font-weight: 650; color: var(--ink2); margin: 16px 2px 8px; }
   .bs .bar2 { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line2); margin: 2px 0 10px; }
   .bs .bar2 i { display: block; height: 100%; }
-  .bs tr.cat td { background: #f7f6f2; font-weight: 650; cursor: pointer; }
+  .bs tr.cat td { background: #f3f5f8; font-weight: 650; cursor: pointer; }
   .bs tr.cat td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
   .bs tr.it { cursor: pointer; }
   .bs tr.it td.l:first-child { padding-left: 26px; }
   .bs tr.liab td { color: var(--ink2); }
-  .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #fbfbf9; }
+  .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #f8fafb; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
   .nw .chips { display: inline-flex; gap: 4px; }
   /* 投資人行事曆 */
@@ -175,7 +177,7 @@
   .ic .estl { border-bottom: 2px dashed #a3a3a3; }
   .ic .day { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; overflow: hidden; }
   .ic .day.today { border-color: #e8c76a; }
-  .ic .dh { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: #fbfbf9; font-size: 13px; }
+  .ic .dh { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--line); background: #f8fafb; font-size: 13px; }
   .ic .day.today .dh { background: #fff4d6; }
   .ic .dh b { font-size: 14px; } .ic .dh .wd { color: var(--muted); } .ic .dh .rel { margin-left: auto; color: var(--muted); font-size: 12px; }
   .ic .ev { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line2); align-items: start; }
@@ -231,14 +233,14 @@
   /* tables */
   .tw { overflow: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
   table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-  th { position: sticky; top: 0; background: #f3f2ee; color: var(--ink2); font-weight: 600; text-align: right; padding: 7px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2; font-size: 12.5px; }
+  th { position: sticky; top: 0; background: #f5f7f9; color: var(--ink2); font-weight: 600; text-align: right; padding: 7px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2; font-size: 12.5px; }
   td { padding: 5px 9px; text-align: right; border-bottom: 1px solid var(--line2); white-space: nowrap; }
   th.l, td.l { text-align: left; } th.c, td.c { text-align: center; }
-  tbody tr:hover td { background: #fafaf7; }
-  tr.r-filled td { background: var(--filled-bg) !important; color: #8a8984; }
+  tbody tr:hover td { background: #f7f9fb; }
+  tr.r-filled td { background: var(--filled-bg) !important; color: #8a95a1; }
   tr.r-filled td.px, tr.r-filled td.q { text-decoration: line-through; }
   tr.r-placed td { background: #f1fbf6; }
-  tr.r-paused td { color: #a9a7a0; font-style: italic; }
+  tr.r-paused td { color: #a3adb8; font-style: italic; }
   tr.r-pend td { background: var(--warn-bg) !important; }
   .kind { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 5px; font-size: 10.5px; line-height: 16px; vertical-align: 1px; background: var(--plane); color: var(--muted); border: 1px solid var(--line); }
   .kind.k-swap { color: #4b3fa0; background: #eeebfb; border-color: #d6d0f3; }
@@ -246,7 +248,7 @@
   tr.sel td { background: var(--accent-wash) !important; }
   tr.r-hl td { animation: rhl 2.4s ease-out; }
   @keyframes rhl { 0%, 55% { background: #ffe9a8; } 100% { background: transparent; } }
-  tr.grp td { background: #f7f6f2 !important; font-weight: 600; text-align: left; border-bottom: 1px solid var(--line); padding: 8px 9px; position: sticky; top: 33px; z-index: 1; }
+  tr.grp td { background: #f3f5f8 !important; font-weight: 600; text-align: left; border-bottom: 1px solid var(--line); padding: 8px 9px; position: sticky; top: 33px; z-index: 1; }
   tr.grp .gs { font-weight: 400; color: var(--ink2); font-size: 12px; margin-left: 10px; }
   td input.in { height: 26px; width: 92px; text-align: right; padding: 0 6px; border: 1px solid transparent; background: transparent; border-radius: 5px; font-variant-numeric: tabular-nums; }
   td input.in:hover { border-color: var(--line); background: #fff; }
@@ -266,7 +268,7 @@
   .batch .bsum { font-size: 12.5px; opacity: .85; margin: 0 6px 0 2px; font-variant-numeric: tabular-nums; }
   td.qs { cursor: cell; user-select: none; -webkit-user-select: none; }
   td.qs:hover { box-shadow: inset 0 0 0 1px var(--line); }
-  td.qs.on { background: rgba(59, 130, 246, .14); box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, .65); }
+  td.qs.on { background: rgba(47, 106, 163, .12); box-shadow: inset 0 0 0 1.5px rgba(47, 106, 163, .7); }
   #qsum { position: fixed; right: 18px; bottom: 18px; z-index: 26; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 14px;
     background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); font-size: 13.5px; font-variant-numeric: tabular-nums; }
   .batch .btn:hover { background: rgba(255,255,255,.12); }
@@ -294,7 +296,7 @@
 
   /* simulator */
   .sim { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 12px; align-items: start; }
-  .simp { position: sticky; top: 108px; max-height: calc(100vh - 122px); overflow: auto; }
+  .simp { position: sticky; top: 120px; max-height: calc(100vh - 134px); overflow: auto; }
   .simp h3 { margin: 14px 0 8px; font-size: 11.5px; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
   .simp h3:first-child { margin-top: 0; }
   .f { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 6px 8px; margin-bottom: 6px; }
@@ -381,21 +383,48 @@
     .fg { grid-template-columns: 1fr; }
     .loading { top: 0; }
   }
+
+  /* ═══ 質感版面（v3.39）：冷灰帳本色、IBM Plex Sans 數字、分組分頁 ═══ */
+  html, body { font-size: 13.5px; letter-spacing: .005em; font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+  header.top { padding: 12px max(24px, calc((100% - 1320px) / 2 + 24px)) 0; gap: 10px 16px; box-shadow: 0 1px 0 var(--line); border-bottom: 0; }
+  tr.grp td.c { text-align: center; }
+  .brand { font-size: 15.5px; font-weight: 600; letter-spacing: .01em; gap: 10px; }
+  .brand .mark { width: 22px; height: 22px; flex: none; }
+  .brand i { display: none; }
+  nav { gap: 12px; padding: 4px 0 12px; }
+  nav .ngrp { display: inline-flex; flex: none; gap: 2px; padding: 3px; background: #e6eaef; border-radius: 10px; }
+  nav button, nav button:hover { border: 0; box-shadow: none; background: transparent; }
+  nav button { padding: 6px 14px; border-radius: 7px; color: var(--ink2); font-weight: 500; transition: background .12s, color .12s; }
+  nav button:hover { color: var(--ink); background: rgba(255,255,255,.55); }
+  nav button.on, nav button.on:hover { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(23,33,43,.14), 0 0 0 .5px rgba(23,33,43,.06); }
+  nav button:focus-visible, .btn:focus-visible, .chipbtn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { padding: 22px 24px 96px; }
+  h1 { font-size: 21px; font-weight: 600; letter-spacing: -.005em; margin: 0 0 14px; }
+  h1 small { font-size: 12.5px; }
+  h2 { font-size: 14px; font-weight: 600; }
+  .card { border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(23,33,43,.035); }
+  .kpi { border-radius: 10px; padding: 10px 12px; }
+  .kpi .v { font-weight: 600; letter-spacing: -.01em; }
+  .tw { border-radius: 12px; box-shadow: 0 1px 2px rgba(23,33,43,.035); }
+  th { background: #f5f7f9; color: #5b6774; font-size: 12px; font-weight: 600; padding: 8px 10px; }
+  td { padding: 6px 10px; }
+  tr.grp td { background: #f3f5f8 !important; }
+  .btn { border-radius: 8px; font-weight: 500; }
+  .btn.primary { background: var(--ink); border-color: var(--ink); }
+  .btn.primary:hover { background: #0e161e; }
+  .seg { border-radius: 8px; }
+  .seg button.on, .chipbtn.on { background: var(--ink); border-color: var(--ink); }
+  .chipbtn { border-radius: 999px; }
+  select, input[type=number], input[type=text], input[type=datetime-local], textarea { border-radius: 8px; }
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><i></i><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
+  <div class="brand"><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.2" fill="#d99a00"/><rect x="7.5" y="7" width="5" height="12" rx="1.2" fill="#1e9e6e"/><rect x="14" y="1.5" width="5" height="17.5" rx="1.2" fill="#17212b"/></svg><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
-    <button data-v="overview" class="on"><span class="ni">📊</span>資產總覽</button>
-    <button data-v="real"><span class="ni">🧾</span>真實交易紀錄</button>
-    <span class="nsep"></span>
-    <button data-v="sim"><span class="ni">🧪</span>掛單情境模擬</button>
-    <button data-v="orders"><span class="ni">📋</span>掛單簿</button>
-    <button data-v="trades"><span class="ni">✅</span>掛單成交狀態</button>
-    <span class="nsep"></span>
-    <button data-v="calendar"><span class="ni">📅</span>投資人行事曆</button>
-    <button data-v="settings"><span class="ni">⚙️</span>設定</button>
+    <span class="ngrp"><button data-v="overview" class="on">資產總覽</button><button data-v="real">真實交易紀錄</button></span>
+    <span class="ngrp"><button data-v="sim">掛單情境模擬</button><button data-v="orders">掛單簿</button><button data-v="trades">掛單成交狀態</button></span>
+    <span class="ngrp"><button data-v="calendar">投資人行事曆</button><button data-v="settings">設定</button></span>
   </nav>
   <div class="tools">
     <button class="btn sm pxb" id="pxB" title="現價取得的時間，點一下看明細與更新">現價 —</button>
@@ -426,13 +455,13 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.38';
+const APP_UI_VER = '3.39';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
 const SCLS = { '規劃': 's-plan', '已掛單': 's-placed', '已成交': 's-filled', '暫停': 's-paused' };
 const RCLS = { '規劃': '', '已掛單': 'r-placed', '已成交': 'r-filled', '暫停': 'r-paused' };
-const COL = { filled: '#898781', placed: '#1baf7a', plan: '#eda100', paused: '#d4d2ca', accent: '#2a78d6', ink: '#1f2328' };
+const COL = { filled: '#8a95a1', placed: '#1baf7a', plan: '#eda100', paused: '#cfd6de', accent: '#2f6aa3', ink: '#17212b' };
 const HINT = { cross: '❗ 已穿越，確認成交', wrong: '⚠ 在現價另一側', near: '⚡ 接近現價，可掛' };
 
 const ICONS = {BTC:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj48Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIxNiIgZmlsbD0iI0Y3OTMxQSIvPjxwYXRoIGZpbGw9IiNGRkYiIGZpbGwtcnVsZT0ibm9uemVybyIgZD0iTTIzLjE4OSAxNC4wMmMuMzE0LTIuMDk2LTEuMjgzLTMuMjIzLTMuNDY1LTMuOTc1bC43MDgtMi44NC0xLjcyOC0uNDMtLjY5IDIuNzY1Yy0uNDU0LS4xMTQtLjkyLS4yMi0xLjM4NS0uMzI2bC42OTUtMi43ODNMMTUuNTk2IDZsLS43MDggMi44MzljLS4zNzYtLjA4Ni0uNzQ2LS4xNy0xLjEwNC0uMjZsLjAwMi0uMDA5LTIuMzg0LS41OTUtLjQ2IDEuODQ2czEuMjgzLjI5NCAxLjI1Ni4zMTJjLjcuMTc1LjgyNi42MzguODA1IDEuMDA2bC0uODA2IDMuMjM1Yy4wNDguMDEyLjExLjAzLjE4LjA1N2wtLjE4My0uMDQ1LTEuMTMgNC41MzJjLS4wODYuMjEyLS4zMDMuNTMxLS43OTMuNDEuMDE4LjAyNS0xLjI1Ni0uMzEzLTEuMjU2LS4zMTNsLS44NTggMS45NzggMi4yNS41NjFjLjQxOC4xMDUuODI4LjIxNSAxLjIzMS4zMThsLS43MTUgMi44NzIgMS43MjcuNDMuNzA4LTIuODRjLjQ3Mi4xMjcuOTMuMjQ1IDEuMzc4LjM1N2wtLjcwNiAyLjgyOCAxLjcyOC40My43MTUtMi44NjZjMi45NDguNTU4IDUuMTY0LjMzMyA2LjA5Ny0yLjMzMy43NTItMi4xNDYtLjAzNy0zLjM4NS0xLjU4OC00LjE5MiAxLjEzLS4yNiAxLjk4LTEuMDAzIDIuMjA3LTIuNTM4em0tMy45NSA1LjUzOGMtLjUzMyAyLjE0Ny00LjE0OC45ODYtNS4zMi42OTVsLjk1LTMuODA1YzEuMTcyLjI5MyA0LjkyOS44NzIgNC4zNyAzLjExem0uNTM1LTUuNTY5Yy0uNDg3IDEuOTUzLTMuNDk1Ljk2LTQuNDcuNzE3bC44Ni0zLjQ1Yy45NzUuMjQzIDQuMTE4LjY5NiAzLjYxIDIuNzMzeiIvPjwvZz48L3N2Zz4=',
@@ -1448,11 +1477,11 @@ function nwSvg(pts, mode) {
   const step = niceStep((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
   const ys = v => T + (hi - v) / (hi - lo) * (H - T - B);
   let g = '';
-  for (let v = lo; v <= hi + step / 2; v += step) g += `<line x1="${L}" x2="${W - Rm}" y1="${ys(v)}" y2="${ys(v)}" stroke="${Math.abs(v) < step / 2 ? '#c9c8c0' : '#efeee9'}"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="#898781">${esc(fcompact(v))}</text>`;
+  for (let v = lo; v <= hi + step / 2; v += step) g += `<line x1="${L}" x2="${W - Rm}" y1="${ys(v)}" y2="${ys(v)}" stroke="${Math.abs(v) < step / 2 ? '#c5cdd6' : '#ebeef2'}"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="#8a95a1">${esc(fcompact(v))}</text>`;
   // x 軸日期（最多 6 個）
   const nT = Math.min(6, pts.length), idx = [];
   for (let i = 0; i < nT; i++) idx.push(Math.round(i * (pts.length - 1) / Math.max(1, nT - 1)));
-  [...new Set(idx)].forEach(i => { const p = pts[i]; g += `<text x="${xs(p)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#898781">${esc(p.d.slice(5).replace('-', '/'))}</text>`; });
+  [...new Set(idx)].forEach(i => { const p = pts[i]; g += `<text x="${xs(p)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#8a95a1">${esc(p.d.slice(5).replace('-', '/'))}</text>`; });
   let body = '';
   if (mode === 'cat') {
     const base = pts.map(() => 0);
@@ -1463,13 +1492,13 @@ function nwSvg(pts, mode) {
       top.forEach((v, i) => base[i] = v);
     });
     if (pts.some(p => p.liab)) body += pts.length > 1 ? `<polygon points="${pts.map(p => `${xs(p)},${ys(0)}`).concat(pts.map(p => `${xs(p)},${ys(-p.liab)}`).reverse()).join(' ')}" fill="${CAT_COLOR['負債']}" fill-opacity=".55"/>` : `<rect x="${xs(pts[0]) - 14}" y="${ys(0)}" width="28" height="${ys(-pts[0].liab) - ys(0)}" fill="${CAT_COLOR['負債']}" fill-opacity=".55"/>`;
-    body += `<polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#1f2328" stroke-width="2" stroke-dasharray="5 3"/>`;
+    body += `<polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#17212b" stroke-width="2" stroke-dasharray="5 3"/>`;
   } else {
-    if (pts.length > 1) body += `<polygon points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')} ${xs(pts[pts.length - 1])},${ys(lo)} ${xs(pts[0])},${ys(lo)}" fill="#2a78d6" fill-opacity=".08"/>
-      <polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#2a78d6" stroke-width="2.2" stroke-linejoin="round"/>`;
+    if (pts.length > 1) body += `<polygon points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')} ${xs(pts[pts.length - 1])},${ys(lo)} ${xs(pts[0])},${ys(lo)}" fill="#2f6aa3" fill-opacity=".08"/>
+      <polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#2f6aa3" stroke-width="2.2" stroke-linejoin="round"/>`;
   }
-  body += pts.map((p, i) => `<circle cx="${xs(p)}" cy="${ys(p.net)}" r="${pts.length > 60 ? 2 : 3.5}" fill="${p.src === '手動' ? '#fff' : '#2a78d6'}" stroke="#2a78d6" stroke-width="1.5" data-i="${i}"/>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" id="nwSvg" data-l="${L}" data-r="${W - Rm}">${g}${body}<line id="nwCur" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#898781" stroke-dasharray="3 3" style="display:none"/></svg>`;
+  body += pts.map((p, i) => `<circle cx="${xs(p)}" cy="${ys(p.net)}" r="${pts.length > 60 ? 2 : 3.5}" fill="${p.src === '手動' ? '#fff' : '#2f6aa3'}" stroke="#2f6aa3" stroke-width="1.5" data-i="${i}"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" id="nwSvg" data-l="${L}" data-r="${W - Rm}">${g}${body}<line id="nwCur" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#8a95a1" stroke-dasharray="3 3" style="display:none"/></svg>`;
 }
 /** 滑過圖表：顯示最近的點 */
 function nwWire() {
@@ -1827,8 +1856,8 @@ function donut(st, n) {
   });
   const fp0 = st[ST.FILLED].q / (tot - st[ST.PAUSED].q || 1);
   return `<div class="donut"><svg viewBox="0 0 120 120" width="120" height="120">${arcs}
-    <text x="60" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">${fpct(fp0, false)}</text>
-    <text x="60" y="75" text-anchor="middle" font-size="10" fill="#898781">已成交</text></svg>
+    <text x="60" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="#17212b">${fpct(fp0, false)}</text>
+    <text x="60" y="75" text-anchor="middle" font-size="10" fill="#8a95a1">已成交</text></svg>
     <div class="lg">${parts.map(p => `<div><span><i class="sw" style="background:${p.c}"></i>${p.l}</span><b>${fq(p.v, n)} <span class="muted" style="font-weight:400">${fpct(p.v / tot, false)}</span></b></div>`).join('')}</div></div>`;
 }
 function ladderTable(os, side) {
@@ -1870,10 +1899,10 @@ function ladderChart(host, buckets, o) {
   const y1 = q => padT + H1 - q / qMax * H1, top2 = padT + H1 + GAP, y2 = c => top2 + H2 - c / cMax * H2;
   const u = esc(unitOf(o.asset)), sell = o.side === '賣';
   let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" font-size="11" font-family="inherit">`;
-  for (let i = 0; i <= 4; i++) { const y = y1(qMax * i / 4); s += `<line x1="${x0}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${i ? '#e1e0d9' : '#c3c2b7'}"/><text x="${x0 - 7}" y="${y + 4}" text-anchor="end" fill="#898781">${i ? compact(qMax * i / 4) : '0'}</text>`; }
-  for (let i = 0; i <= 2; i++) { const y = y2(cMax * i / 2); s += `<line x1="${x0}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${i ? '#e1e0d9' : '#c3c2b7'}"/><text x="${x0 - 7}" y="${y + 4}" text-anchor="end" fill="#898781">${i ? (SYM[ccyFor(o.asset)] || '$') + compact(cMax * i / 2) : '0'}</text>`; }
-  s += `<text x="${x0 - padL + 4}" y="${padT - 12}" fill="#52514e" font-weight="600">每層數量（${u}）</text>`;
-  s += `<text x="${x0 - padL + 4}" y="${top2 - 12}" fill="#52514e" font-weight="600">${sell ? '累計兌現' : '累計花費'}（${ccyFor(o.asset)}，不含暫停）</text>`;
+  for (let i = 0; i <= 4; i++) { const y = y1(qMax * i / 4); s += `<line x1="${x0}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${i ? '#dce1e7' : '#c3c2b7'}"/><text x="${x0 - 7}" y="${y + 4}" text-anchor="end" fill="#8a95a1">${i ? compact(qMax * i / 4) : '0'}</text>`; }
+  for (let i = 0; i <= 2; i++) { const y = y2(cMax * i / 2); s += `<line x1="${x0}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${i ? '#dce1e7' : '#c3c2b7'}"/><text x="${x0 - 7}" y="${y + 4}" text-anchor="end" fill="#8a95a1">${i ? (SYM[ccyFor(o.asset)] || '$') + compact(cMax * i / 2) : '0'}</text>`; }
+  s += `<text x="${x0 - padL + 4}" y="${padT - 12}" fill="#4b5866" font-weight="600">每層數量（${u}）</text>`;
+  s += `<text x="${x0 - padL + 4}" y="${top2 - 12}" fill="#4b5866" font-weight="600">${sell ? '累計兌現' : '累計花費'}（${ccyFor(o.asset)}，不含暫停）</text>`;
   const segs = [['f', COL.filled], ['p', COL.placed], ['n', COL.plan], ['z', COL.paused]];
   buckets.forEach((b, i) => {
     const cx = x0 + band * (i + 0.5), x = cx - bw / 2;
@@ -1888,16 +1917,16 @@ function ladderChart(host, buckets, o) {
     });
     if (b.ghost !== undefined && b.ghost !== null && Math.abs(b.ghost - b.tot) > 1e-9) {
       const gy = y1(b.ghost);
-      s += `<line x1="${x - 1}" x2="${x + bw + 1}" y1="${gy}" y2="${gy}" stroke="#1f2328" stroke-width="2" stroke-linecap="round"/>`;
+      s += `<line x1="${x - 1}" x2="${x + bw + 1}" y1="${gy}" y2="${gy}" stroke="#17212b" stroke-width="2" stroke-linecap="round"/>`;
     }
   });
   let path = '';
   buckets.forEach((b, i) => { path += (i ? 'L' : 'M') + (x0 + band * (i + 0.5)).toFixed(1) + ',' + y2(b.cv).toFixed(1); });
   const fx = x0 + band * 0.5, lx = x0 + band * (n - 0.5);
-  s += `<path d="${path}L${lx.toFixed(1)},${top2 + H2}L${fx.toFixed(1)},${top2 + H2}Z" fill="#2a78d6" opacity=".1"/><path d="${path}" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>`;
-  s += `<text x="${lx}" y="${y2(cv) - 7}" text-anchor="end" fill="#1c5cab" font-weight="600">${fusd(cv, o.asset)}</text>`;
+  s += `<path d="${path}L${lx.toFixed(1)},${top2 + H2}L${fx.toFixed(1)},${top2 + H2}Z" fill="#2f6aa3" opacity=".1"/><path d="${path}" fill="none" stroke="#2f6aa3" stroke-width="2" stroke-linejoin="round"/>`;
+  s += `<text x="${lx}" y="${y2(cv) - 7}" text-anchor="end" fill="#1f4f7d" font-weight="600">${fusd(cv, o.asset)}</text>`;
   const every = Math.max(1, Math.ceil(n / Math.max(1, pw / (small ? 46 : 58))));
-  buckets.forEach((b, i) => { if (i % every) return; s += `<text x="${x0 + band * (i + 0.5)}" y="${top2 + H2 + 16}" text-anchor="middle" fill="#898781">${compact(b.price)}</text>`; });
+  buckets.forEach((b, i) => { if (i % every) return; s += `<text x="${x0 + band * (i + 0.5)}" y="${top2 + H2 + 16}" text-anchor="middle" fill="#8a95a1">${compact(b.price)}</text>`; });
   const posOf = price => {
     if (!price) return null;
     const ps = buckets.map(b => b.price), asc = o.side !== '買';
@@ -1920,10 +1949,10 @@ function ladderChart(host, buckets, o) {
       `<rect x="${bx}" y="${yl - 11}" width="${bwid}" height="16" rx="3" fill="#fff" opacity=".92"/>` +
       `<text x="${tx}" y="${yl + 1}" text-anchor="${anc}" fill="${color}" font-weight="600">${txt}</text>`;
   };
-  s += mark(o.cur, '#1f2328', '現價', padT + 8);
-  if (o.scen) s += mark(o.scen, '#1c5cab', '情境', padT + 26);
+  s += mark(o.cur, '#17212b', '現價', padT + 8);
+  if (o.scen) s += mark(o.scen, '#1f4f7d', '情境', padT + 26);
   buckets.forEach((b, i) => { s += `<rect class="hit" data-i="${i}" x="${x0 + band * i}" y="${padT}" width="${band}" height="${top2 + H2 - padT}" fill="transparent"/>`; });
-  s += `<rect class="hb" x="0" y="${padT}" width="${band}" height="${top2 + H2 - padT}" fill="#2a78d6" opacity="0" pointer-events="none"/><circle class="hd" r="4" fill="#2a78d6" stroke="#fff" stroke-width="2" opacity="0" pointer-events="none"/></svg>`;
+  s += `<rect class="hb" x="0" y="${padT}" width="${band}" height="${top2 + H2 - padT}" fill="#2f6aa3" opacity="0" pointer-events="none"/><circle class="hd" r="4" fill="#2f6aa3" stroke="#fff" stroke-width="2" opacity="0" pointer-events="none"/></svg>`;
   host.innerHTML = s + '<div class="tip"></div>';
   const svg = host.querySelector('svg'), tip = host.querySelector('.tip'), hb = svg.querySelector('.hb'), hd = svg.querySelector('.hd');
   const show = i => {
@@ -2803,12 +2832,12 @@ function loadPdfLib() {
   return loadPdfLib._p;
 }
 const PDF_CSS = `
-  .pdoc { box-sizing: border-box; width: 100%; padding: 2px 4px; background: #fff; color: #1f2328; font: 12px/1.5 -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+  .pdoc { box-sizing: border-box; width: 100%; padding: 2px 4px; background: #fff; color: #17212b; font: 12px/1.5 -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
   .pdoc * { box-sizing: border-box; }
   .pdoc .pq-h1 { font-size: 19px; font-weight: 700; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
   .pdoc .pq-sub { color: #6b6e74; font-size: 11px; margin-bottom: 10px; }
   .pdoc .pq-g { margin: 14px 0 6px; }
-  .pdoc .pq-gh { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; border-bottom: 2px solid #1f2328; padding-bottom: 4px; }
+  .pdoc .pq-gh { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; border-bottom: 2px solid #17212b; padding-bottom: 4px; }
   .pdoc .pq-gh span.pq-r { font-weight: 400; color: #6b6e74; font-size: 11px; margin-left: auto; }
   .pdoc .pq-gs { color: #3d4046; font-size: 11px; margin: 5px 0 5px; }
   .pdoc .pq-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #ecebe6; margin: 3px 0 8px; }
@@ -2818,22 +2847,22 @@ const PDF_CSS = `
   .pdoc td { text-align: right; padding: 3px 6px; border-bottom: 1px solid #ecebe6; white-space: nowrap; background: #fff; }
   .pdoc th.pq-l, .pdoc td.pq-l { text-align: left; }
   .pdoc td.pq-nt { white-space: normal; color: #3d4046; }
-  .pdoc tr.pq-f td { color: #8a8984; background: #f3f2ee; }
+  .pdoc tr.pq-f td { color: #8a95a1; background: #f5f7f9; }
   .pdoc tr.pq-f td.pq-x { text-decoration: line-through; }
-  .pdoc tr.pq-pz td { color: #a9a7a0; font-style: italic; }
+  .pdoc tr.pq-pz td { color: #a3adb8; font-style: italic; }
   .pdoc .pq-st { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 10px; font-weight: 600; line-height: 17px; }
   .pdoc .pq-lg { border-radius: 50%; vertical-align: middle; display: inline-block; }
   .pdoc .pq-lgb { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 700; vertical-align: middle; }
-  .pdoc .pq-ft { margin-top: 14px; color: #8a8984; font-size: 10px; text-align: center; }
+  .pdoc .pq-ft { margin-top: 14px; color: #8a95a1; font-size: 10px; text-align: center; }
   .pdoc .md { font-size: 12.5px; line-height: 1.65; }
   .pdoc .md h2 { font-size: 15px; margin: 14px 0 6px; } .pdoc .md h3 { font-size: 13.5px; margin: 12px 0 4px; }
   .pdoc .md table td, .pdoc .md table th { white-space: normal; text-align: left; }
   .pdoc .md .tw { overflow: visible; max-height: none; border: 0; }
   .pdoc .srcs { font-size: 10px; color: #3d4046; margin-top: 12px; border-top: 1px solid #d9d7cf; padding-top: 6px; }
-  .pdoc .srcs a { color: #2a78d6; text-decoration: none; word-break: break-all; }
-  .pdoc .cite { color: #2a78d6; font-size: 9px; }
+  .pdoc .srcs a { color: #2f6aa3; text-decoration: none; word-break: break-all; }
+  .pdoc .cite { color: #2f6aa3; font-size: 9px; }
 `;
-const PST = { '規劃': ['#7a5300', '#ffe9a8'], '已掛單': ['#0d6b4a', '#c4ecdc'], '已成交': ['#5d5c57', '#dddcd6'], '暫停': ['#8a8984', '#f1f0ec'] };
+const PST = { '規劃': ['#7a5300', '#ffe9a8'], '已掛單': ['#0d6b4a', '#c4ecdc'], '已成交': ['#5d5c57', '#dddcd6'], '暫停': ['#8a95a1', '#f1f0ec'] };
 // 圖示先轉成 PNG（SVG 圖示在 PDF 畫布裡常常畫不出來；外部網址的圖片也會讓畫布無法輸出）
 const PNG_ICON = {};
 function prepIcons(names) {
@@ -3198,13 +3227,13 @@ function realChart() {
   if (logY) { const lo = Math.exp(yMin), hi = Math.exp(yMax); let p = Math.pow(10, Math.floor(Math.log10(lo))); while (p <= hi) { [1, 2, 5].forEach(m => { if (p * m >= lo && p * m <= hi) ticks.push(p * m); }); p *= 10; } }
   else { const step = niceStep((yMax - yMin) / 5); for (let v = Math.ceil(yMin / step) * step; v <= yMax; v += step) ticks.push(v); }
   const sym = SYM[dccy] || '';
-  ticks.forEach(v => { const y = Y(v); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#e8e7e1"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#898781">${sym}${compact(v)}</text>`; });
+  ticks.forEach(v => { const y = Y(v); svg += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#e8e7e1"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8a95a1">${sym}${compact(v)}</text>`; });
   // x ticks: years
   const d0 = new Date(x0), d1 = new Date(x1); const span = (x1 - x0) / 864e5;
-  if (span > 500) { for (let y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) { const t = new Date(y, 0, 1).getTime(); const x = X(t); svg += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#f0efe9"/><text x="${x}" y="${H - 8}" text-anchor="middle" fill="#898781">${y}</text>`; } }
-  else { const n = 6; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n, x = X(t), d = new Date(t); svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#898781">${d.getFullYear()}-${pad(d.getMonth() + 1)}${span < 120 ? '-' + pad(d.getDate()) : ''}</text>`; } }
+  if (span > 500) { for (let y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) { const t = new Date(y, 0, 1).getTime(); const x = X(t); svg += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#f0efe9"/><text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${y}</text>`; } }
+  else { const n = 6; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n, x = X(t), d = new Date(t); svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${d.getFullYear()}-${pad(d.getMonth() + 1)}${span < 120 ? '-' + pad(d.getDate()) : ''}</text>`; } }
   // price line
-  if (line.length > 1) svg += `<path d="${line.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#2a78d6" stroke-width="1.6"/>`;
+  if (line.length > 1) svg += `<path d="${line.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#2f6aa3" stroke-width="1.6"/>`;
   // trade dots
   const qmax = Math.max.apply(null, pts.map(p => p.t.qty).concat([1e-12]));
   pts.forEach((p, i) => {
