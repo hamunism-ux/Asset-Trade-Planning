@@ -412,6 +412,16 @@
   .kpis.fog .kpi .v { filter: blur(9px); transition: filter .18s ease; user-select: none; -webkit-user-select: none; }
   .kpis.fog.open .kpi .v { filter: none; user-select: auto; -webkit-user-select: auto; }
   @media (prefers-reduced-motion: reduce) { .kpis.fog .kpi .v { transition: none; } }
+  .acctPick { display: inline-flex; align-items: center; gap: 6px; }
+  .ava { display: block; flex: none; border-radius: 50%; }
+  #gAva .ava { box-shadow: 0 0 0 1px var(--line); }
+  .avaname { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+  .avabtn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; line-height: 0; }
+  .avabtn:hover .ava { box-shadow: 0 0 0 2px var(--accent); }
+  .avagrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 6px; }
+  .avaopt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; font-size: 12.5px; color: var(--ink2); }
+  .avaopt:hover { border-color: #c5cdd6; background: var(--surface); }
+  .avaopt.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); color: var(--ink); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -425,7 +435,7 @@
   <div class="tools">
     <button class="btn sm pxb" id="pxB" title="現價取得的時間，點一下看明細與更新">現價 —</button>
     <select id="gCcy" title="計價幣別"><option value="原幣">原幣</option><option value="USD">USD</option><option value="CNY">人民幣</option><option value="TWD">台幣</option></select>
-    <select id="gAcct" title="帳戶"></select>
+    <span class="acctPick"><span id="gAva"></span><select id="gAcct" title="帳戶"></select></span>
     <button class="btn sm syncb" id="syncB" style="display:none" title=""></button>
     <button class="btn sm" id="btnRefresh" title="重新讀取資料與現價">↻</button>
     <button class="btn sm" id="gLang" title="Switch to English" data-no-i18n>EN</button>
@@ -451,7 +461,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.40';
+const APP_UI_VER = '3.41';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -735,6 +745,12 @@ const LOCAL = {
   api_saveSettings(s, x) {
     ['alertPct', 'feeRate'].forEach(k => { if (x[k] !== undefined && nv(x[k]) !== null) s.settings[k] = nv(x[k]); });
     if (x.defExch !== undefined) s.settings.defExch = String(x.defExch);
+  },
+  api_setAvatar(s, acct, key) {
+    if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+    if (!AVA[key]) throw new Error('沒有這個頭像');
+    s.settings.avatars = s.settings.avatars || {};
+    s.settings.avatars[acct] = key;
   },
   api_saveGifts(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
@@ -1055,6 +1071,7 @@ function setState(s) {
   const accts = s.settings.accounts;
   if (accts.indexOf(A.acct) < 0) A.acct = accts[0];
   $('gAcct').innerHTML = accts.map(a => `<option ${a === A.acct ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  $('gAva').innerHTML = avaHtml(A.acct, 24);
   if (!A.asset || !A.am[A.asset]) A.asset = s.assets.length ? s.assets[0].name : null;
   if (A.sim) A.sim.acct = A.acct;
   if (A.sim && A.am[A.sim.asset]) {
@@ -2582,7 +2599,7 @@ function vSettings() {
   let h = `<h1>設定 <small>網頁 v${esc(APP_UI_VER)}${A.raw && A.raw.ver ? ' · 伺服器 v' + esc(A.raw.ver) : ''}${A.raw && A.raw.ver && A.raw.ver !== APP_UI_VER ? ' <span class="muted">（介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &amp;fresh=1 重新整理）</span>' : ''}</small></h1><div class="grid g2">
   <div class="card"><h2>帳戶</h2>
     <div class="tw"><table><thead><tr><th class="l">名稱</th><th>掛單</th><th>掛單成交</th><th>真實交易</th><th>持倉列</th><th class="l">密碼</th><th></th></tr></thead><tbody>
-    ${st.accounts.map(a => `<tr><td class="l"><b>${esc(a)}</b>${a === A.acct ? ' <span class="pending" style="background:var(--accent-wash);color:var(--accent-ink)">目前</span>' : ''}</td>
+    ${st.accounts.map(a => `<tr><td class="l"><span class="avaname"><button class="avabtn" data-act="avaPick" data-a="${esc(a)}" title="${isLocked(a) ? '請先切換到該帳戶並輸入密碼' : '換頭像'}">${avaHtml(a, 26)}</button><b>${esc(a)}</b></span>${a === A.acct ? ' <span class="pending" style="background:var(--accent-wash);color:var(--accent-ink)">目前</span>' : ''}</td>
       ${a === A.acct ? `<td>${cnt(s.orders, a)}</td><td>${cnt(s.trades, a)}</td><td>${cnt(s.real, a)}</td><td>${cnt(s.holdings, a)}</td>` : '<td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td>'}
       <td class="l">${hasPw(a) ? (UNLOCK.set.has(a) ? '🔓 已解鎖' : '🔒') : '<span class="muted">無</span>'}</td>
       <td style="white-space:nowrap">${a === A.acct ? '' : `<button class="btn sm" data-act="acctUse" data-a="${esc(a)}">切換</button> `}${isLocked(a) ? '' : `<button class="btn sm" data-act="acctPw" data-a="${esc(a)}">${hasPw(a) ? '密碼' : '設密碼'}</button> `}${hasPw(a) && UNLOCK.set.has(a) ? `<button class="btn sm" data-act="acctLock" data-a="${esc(a)}">鎖上</button> ` : ''}<button class="btn sm" data-act="acctRen" data-a="${esc(a)}">改名</button> <button class="btn sm danger" data-act="acctDel" data-a="${esc(a)}" ${st.accounts.length <= 1 ? 'disabled' : ''}>刪除</button></td></tr>`).join('')}
@@ -3309,6 +3326,46 @@ function sha256hex(str) {
 const pwHashOf = (acct, pw) => sha256hex(acct + ':' + pw);
 const UNLOCK = { set: new Set((() => { try { return JSON.parse(sessionStorage.getItem('alp.unlocked') || '[]'); } catch (e) { return []; } })()) };
 function unlockSave() { try { sessionStorage.setItem('alp.unlocked', JSON.stringify([...UNLOCK.set])); } catch (e) { /* 無 */ } }
+// ── 帳戶頭像：動物（簡單的幾何插圖，不用 emoji）──
+const AVA = {
+  fox: ['狐狸', '#fbe3cf', '<path d="M9 7.5 16.5 14 8.5 18Z M31 7.5 23.5 14 31.5 18Z" fill="#e8762b"/><path d="M10.6 10.5 14.4 14 10.4 15.8Z M29.4 10.5 25.6 14 29.6 15.8Z" fill="#9c4614"/><path d="M8 16Q20 8 32 16L28.5 27Q20 34.5 11.5 27Z" fill="#e8762b"/><path d="M9.6 19.5Q14 24.5 20 25Q26 24.5 30.4 19.5L26 28.5Q20 33.5 14 28.5Z" fill="#fff"/><circle cx="15" cy="19" r="1.6" fill="#2b2b2b"/><circle cx="25" cy="19" r="1.6" fill="#2b2b2b"/><circle cx="20" cy="27" r="1.8" fill="#2b2b2b"/>'],
+  panda: ['熊貓', '#e3e9ee', '<circle cx="11" cy="11.5" r="4.6" fill="#24282d"/><circle cx="29" cy="11.5" r="4.6" fill="#24282d"/><circle cx="20" cy="22" r="12" fill="#fff"/><ellipse cx="15" cy="21.5" rx="3.3" ry="4.3" transform="rotate(-25 15 21.5)" fill="#24282d"/><ellipse cx="25" cy="21.5" rx="3.3" ry="4.3" transform="rotate(25 25 21.5)" fill="#24282d"/><circle cx="15.5" cy="21" r="1.2" fill="#fff"/><circle cx="24.5" cy="21" r="1.2" fill="#fff"/><ellipse cx="20" cy="27.3" rx="2" ry="1.4" fill="#24282d"/>'],
+  cat: ['貓', '#ece6f6', '<path d="M10 7 17.5 13.5 9 17.5Z M30 7 22.5 13.5 31 17.5Z" fill="#8e8aa0"/><path d="M11.2 10.2 15.2 13.4 10.8 15.2Z M28.8 10.2 24.8 13.4 29.2 15.2Z" fill="#f2b8c6"/><ellipse cx="20" cy="23" rx="12" ry="10.5" fill="#8e8aa0"/><ellipse cx="15.5" cy="21.8" rx="1.4" ry="2" fill="#2b2b2b"/><ellipse cx="24.5" cy="21.8" rx="1.4" ry="2" fill="#2b2b2b"/><path d="M18.5 25.8h3L20 27.6Z" fill="#f28ca8"/><path d="M16 27 8.5 26M16 28.6 8.5 29.8M24 27 31.5 26M24 28.6 31.5 29.8" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>'],
+  bear: ['熊', '#f2e5d8', '<circle cx="11" cy="12" r="4.6" fill="#9a6b47"/><circle cx="29" cy="12" r="4.6" fill="#9a6b47"/><circle cx="11" cy="12" r="2.2" fill="#c79a72"/><circle cx="29" cy="12" r="2.2" fill="#c79a72"/><circle cx="20" cy="22" r="11.5" fill="#9a6b47"/><ellipse cx="20" cy="26" rx="5.4" ry="4.1" fill="#e3c29f"/><circle cx="15.4" cy="20" r="1.4" fill="#2b2b2b"/><circle cx="24.6" cy="20" r="1.4" fill="#2b2b2b"/><ellipse cx="20" cy="24.6" rx="1.9" ry="1.3" fill="#2b2b2b"/>'],
+  rabbit: ['兔子', '#fce6ee', '<ellipse cx="15" cy="10.5" rx="3.1" ry="8" fill="#fff"/><ellipse cx="25" cy="10.5" rx="3.1" ry="8" fill="#fff"/><ellipse cx="15" cy="10.5" rx="1.4" ry="5.5" fill="#f4afc4"/><ellipse cx="25" cy="10.5" rx="1.4" ry="5.5" fill="#f4afc4"/><circle cx="20" cy="24" r="10" fill="#fff"/><circle cx="16.5" cy="23" r="1.3" fill="#2b2b2b"/><circle cx="23.5" cy="23" r="1.3" fill="#2b2b2b"/><ellipse cx="20" cy="26.4" rx="1.4" ry="1" fill="#f28ca8"/><circle cx="14.4" cy="27" r="1.8" fill="#f9c9d7"/><circle cx="25.6" cy="27" r="1.8" fill="#f9c9d7"/>'],
+  owl: ['貓頭鷹', '#e2eee7', '<path d="M9 11.5 14.5 15h11L31 11.5l-.8 18.5Q20 36.5 9.8 30Z" fill="#8a6a4f"/><ellipse cx="20" cy="30" rx="6" ry="3.4" fill="#b4967a"/><circle cx="15" cy="20.5" r="5" fill="#fff"/><circle cx="25" cy="20.5" r="5" fill="#fff"/><circle cx="15" cy="20.5" r="2.3" fill="#2b2b2b"/><circle cx="25" cy="20.5" r="2.3" fill="#2b2b2b"/><path d="M18.4 24.4h3.2L20 27.8Z" fill="#e8a33a"/>'],
+  penguin: ['企鵝', '#e0eaf5', '<circle cx="20" cy="21.5" r="12" fill="#26313d"/><ellipse cx="16" cy="23.5" rx="5" ry="6.2" fill="#fff"/><ellipse cx="24" cy="23.5" rx="5" ry="6.2" fill="#fff"/><circle cx="16.6" cy="21.6" r="1.3" fill="#26313d"/><circle cx="23.4" cy="21.6" r="1.3" fill="#26313d"/><path d="M17.6 25.2h4.8L20 28.4Z" fill="#f2a33a"/>'],
+  koala: ['無尾熊', '#e8ecef', '<circle cx="10" cy="14" r="6.4" fill="#9aa4ae"/><circle cx="30" cy="14" r="6.4" fill="#9aa4ae"/><circle cx="10" cy="14" r="3.6" fill="#e5d6de"/><circle cx="30" cy="14" r="3.6" fill="#e5d6de"/><circle cx="20" cy="22" r="10.6" fill="#a9b2bb"/><circle cx="15.4" cy="20.4" r="1.3" fill="#2b2b2b"/><circle cx="24.6" cy="20.4" r="1.3" fill="#2b2b2b"/><ellipse cx="20" cy="24.5" rx="3" ry="3.9" fill="#3a3f45"/>']
+};
+const AVA_KEYS = Object.keys(AVA);
+/** 每個帳戶的頭像：有存就用存的；沒有就依名稱挑一隻（盡量不和其他帳戶重複） */
+function avaOf(acct) {
+  const st = (A.raw && A.raw.settings) || {}, saved = st.avatars || {};
+  if (AVA[saved[acct]]) return saved[acct];
+  const used = new Set(Object.values(saved).filter(k => AVA[k]));
+  let pick = null;
+  for (const a of (st.accounts || [acct])) {
+    if (AVA[saved[a]]) continue;
+    let h = 0; for (const ch of String(a)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    let k = AVA_KEYS[h % AVA_KEYS.length];
+    for (let i = 0; i < AVA_KEYS.length && used.has(k); i++) k = AVA_KEYS[(h + i + 1) % AVA_KEYS.length];
+    used.add(k);
+    if (a === acct) { pick = k; break; }
+  }
+  return pick || AVA_KEYS[0];
+}
+function avaSvg(key, size) { const v = AVA[key] || AVA.fox; return `<svg class="ava" width="${size}" height="${size}" viewBox="0 0 40 40" role="img" aria-label="${v[0]}"><circle cx="20" cy="20" r="20" fill="${v[1]}"/>${v[2]}</svg>`; }
+function avaHtml(acct, size) { return acct ? avaSvg(avaOf(acct), size || 22) : ''; }
+function openAvaPick(acct) {
+  const cur = avaOf(acct);
+  modal(`<h3>${esc(acct)} 的頭像</h3>
+    <div class="avagrid">${AVA_KEYS.map(k => `<button class="avaopt${k === cur ? ' on' : ''}" data-m="ava:${k}">${avaSvg(k, 48)}<span>${AVA[k][0]}</span></button>`).join('')}</div>
+    <div class="foot"><button class="btn" data-m="close">取消</button></div>`, act => {
+    if (!/^ava:/.test(act)) return;
+    const k = act.slice(4); closeModal();
+    call('api_setAvatar', [acct, k], () => { toast(`已換成「${AVA[k][0]}」`); $('gAva').innerHTML = avaHtml(A.acct, 24); render(); });
+  });
+}
 function hasPw(acct) { return !!(A.raw && A.raw.settings && A.raw.settings.pw && A.raw.settings.pw[acct]); }
 function isLocked(acct) { return hasPw(acct) && !UNLOCK.set.has(acct); }
 function tryUnlock(acct, pw) {
@@ -3319,7 +3376,7 @@ function tryUnlock(acct, pw) {
 function renderLock() {
   window.__booted = true;
   const acct = A.acct;
-  view().innerHTML = `<div class="card setup" style="max-width:420px"><h2 style="justify-content:center">🔒 ${esc(acct)}</h2>
+  view().innerHTML = `<div class="card setup" style="max-width:420px"><div style="text-align:center;margin-bottom:6px">${avaHtml(acct, 56)}</div><h2 style="justify-content:center">🔒 ${esc(acct)}</h2>
     <p class="small muted">這個帳戶設有密碼，輸入後才能檢視與操作。右上角可以切換到其他帳戶。</p>
     <div class="fg"><label class="full">密碼<input type="password" id="lkPw" autocomplete="current-password"></label></div>
     <div id="lkMsg" class="small" style="color:var(--bad);min-height:18px"></div>
@@ -3953,6 +4010,15 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+換頭像⇒Change avatar
+狐狸⇒Fox
+熊貓⇒Panda
+貓⇒Cat
+熊⇒Bear
+兔子⇒Rabbit
+貓頭鷹⇒Owl
+企鵝⇒Penguin
+無尾熊⇒Koala
 點一下顯示金額⇒Click to show amounts
 點一下隱藏金額⇒Click to hide amounts
 顯示備註⇒Show notes
@@ -4097,6 +4163,8 @@ const I18N_RULES = [
   [/^現價 (.+)$/, 'Prices $1'],
   [/^(\d+) 天後$/, 'in $1 days'],
   [/^(\d+) 行$/, '$1 lines'],
+  [/^(.+) 的頭像$/, "$1's avatar"],
+  [/^已換成「(.+)」$/, 'Avatar changed'],
   [/^已選 (\d+) 格$/, '$1 cells selected'],
   [/^數量 (.+)$/, 'Qty $1'],
   [/^價值 (.+)$/, 'Value $1'],
@@ -4416,7 +4484,7 @@ $('gCcy').addEventListener('change', e => {
   if (A.sim) simLoad();
   render();
 });
-$('gAcct').addEventListener('change', e => { A.acct = e.target.value; A.sel.clear(); A.rsel.clear(); setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } render(); });
+$('gAcct').addEventListener('change', e => { A.acct = e.target.value; $('gAva').innerHTML = avaHtml(A.acct, 24); A.sel.clear(); A.rsel.clear(); setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } render(); });
 $('pxB').addEventListener('click', () => { if (A.raw) openPxInfo(); });
 $('btnRefresh').addEventListener('click', () => { if (!GAS && !SY.cfg) return; call('api_refreshPrices', [], () => { render(); priceToast('已更新資料與現價'); }); });
 function manualSync() {
@@ -4501,6 +4569,7 @@ document.addEventListener('click', e => {
     case 'saveNotes': return call('api_saveNotes', [A.acct, $('sNotes').value], () => toast(`「${A.acct}」的筆記已儲存`));
     case 'acctAdd': { const n = $('newAcct').value.trim(); if (!n) return toast('請輸入帳戶名稱', true); return call('api_addAccount', [n], () => { toast(`已新增帳戶「${n}」`); render(); }); }
     case 'acctUse': A.acct = d.a; setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } return render();
+    case 'avaPick': if (isLocked(d.a)) return toast('請先切換到該帳戶並輸入密碼', true); return openAvaPick(d.a);
     case 'acctRen': if (isLocked(d.a)) return toast('請先切換到該帳戶並輸入密碼', true); return acctRename(d.a);
     case 'acctDel': if (isLocked(d.a)) return toast('請先切換到該帳戶並輸入密碼', true); return acctDelete(d.a);
     case 'refresh': return call('api_refreshPrices', [], () => { render(); priceToast('已更新現價'); });
