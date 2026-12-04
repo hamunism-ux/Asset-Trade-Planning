@@ -489,7 +489,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.44';
+const APP_UI_VER = '3.45';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -659,12 +659,12 @@ const LOCAL = {
       const o = s.orders.find(x => x.id === it.id);
       if (!o || o.status === ST.FILLED) return;
       const price = nv(it.price) || o.price, qty = nv(it.qty) || o.qty || 0, amt = r2(price * qty);
-      const wasPlaced = o.status === ST.PLACED, fee = r2(amt * rate);
+      const fee = r2(amt * rate);
       s.trades.push({ id: it.logId, time: time, d: localDay(time), acct: o.acct, asset: o.asset, side: o.side, price: price, qty: qty,
         fee: fee, exch: exch, oid: o.id, note: String(common.note || '').trim() });
       o.status = ST.FILLED; o.logId = it.logId; k++;
-      if (wasPlaced && it.realId) s.real.push({ id: it.realId, time: time, d: localDay(time), acct: o.acct, asset: o.asset, side: o.side, price: price, qty: qty, fee: fee, exch: exch,
-        source: '掛單成交', logId: it.logId, confirmed: false, note: '由掛單 ' + o.id + ' 成交自動寫入，請確認價格與數量', ccy: '', kind: '法幣' });
+      if (it.realId && !s.real.some(r => r.logId === it.logId)) s.real.push({ id: it.realId, time: time, d: localDay(time), acct: o.acct, asset: o.asset, side: o.side, price: price, qty: qty, fee: fee, exch: exch,
+        source: '掛單成交', logId: it.logId, confirmed: false, note: '由掛單成交自動寫入，請確認價格與數量', ccy: '', kind: '法幣' });
     });
     if (!k) throw new Error('沒有可以登記的單（可能都已經是已成交）');
   },
@@ -711,6 +711,13 @@ const LOCAL = {
     const time = nv(t.time);
     Object.assign(row, { time: time || null, d: time ? localDay(time) : '', acct: t.acct, asset: t.asset, side: t.side, price: price, qty: qty,
       fee: nv(t.fee), exch: String(t.exch || '').trim(), note: String(t.note || '').trim() });
+    // 同步到真實交易紀錄（和伺服器相同規則）
+    if (time) {
+      let r = s.real.find(x => x.logId === row.id);
+      if (!r) { if (!t.realId) return; r = { id: t.realId, source: '掛單成交', logId: row.id, confirmed: false, note: '由掛單成交自動寫入，請確認價格與數量', ccy: '', kind: '法幣', exch: '' }; s.real.push(r); }
+      else if (r.confirmed) return;
+      Object.assign(r, { time: time, d: localDay(time), acct: t.acct, asset: t.asset, side: t.side, price: price, qty: qty, fee: nv(t.fee) });
+    }
   },
   api_deleteTrade(s, id) {
     s.trades = s.trades.filter(t => t.id !== id);
@@ -803,6 +810,7 @@ function prepArgs(fn, args) {
   if (fn === 'api_addOrders') (args[0].levels || []).forEach(l => { if (!l.id) l.id = uid('O'); });
   if (fn === 'api_duplicate') args[1] = (args[0] || []).map(() => uid('O'));
   if (fn === 'api_recordFills') (args[0] || []).forEach(it => { if (!it.logId) it.logId = uid('T'); if (!it.realId) it.realId = uid('R'); });
+  if (fn === 'api_saveTrade' && args[0] && !args[0].realId) args[0].realId = uid('R');
   if (fn === 'api_saveTrade' && !args[0].id) { args[0].id = uid('T'); args[0]._new = true; }
   if (fn === 'api_saveReal' && !args[0].id) { args[0].id = uid('R'); args[0]._new = true; }
   if (fn === 'api_saveDone' && !args[0].id) { args[0].id = uid('D'); args[0]._new = true; }
@@ -2210,7 +2218,7 @@ function openFill(ids) {
     <td><input type="number" step="any" data-f="qty" data-id="${esc(o.id)}" value="${o.qty}" style="width:100px;text-align:right"></td></tr>`).join('');
   modal(`<h3>登記成交（${os.length} 張）</h3>
     <div class="tw" style="max-height:260px"><table><thead><tr><th class="l">掛單</th><th>成交價（原幣）</th><th>成交數量</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="muted small">預設帶入設定價與最終數量；部分成交就改數量。${os.some(o => o.status === ST.PLACED) ? '原本「已掛單」的單會同時自動寫進「真實交易紀錄」並標示待確認。' : ''}</p>
+    <p class="muted small">預設帶入設定價與最終數量；部分成交就改數量。成交會同時自動寫進「真實交易紀錄」並標示待確認。</p>
     <div class="fg"><label>成交時間<input type="datetime-local" id="fTime" value="${toLocalInput()}"></label>
       <input type="hidden" id="fFee" value="0">
       <label>交易所<input type="text" id="fExch" value="${esc(st.defExch)}"></label>
@@ -3217,7 +3225,7 @@ function vReal() {
   const years = [...new Set(all.filter(t => t.time).map(t => String(new Date(t.time).getFullYear())))].sort().reverse();
   let h = `<h1>真實交易紀錄 <small>${esc(f.asset)} ${list.length} 筆 · ${esc(A.acct)} 共 ${all.length} 筆</small><span class="sp"></span>
     <button class="btn" data-act="realImport">⇪ 匯入</button><button class="btn" data-act="addReal">＋ 新增交易</button></h1>
-    <p class="small muted" style="margin-top:-6px">這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單簿裡「已掛單」的單登記成交時，會自動寫進來並標示<b>待確認</b>；其他紀錄都由你自己新增或修改。</p>`;
+    <p class="small muted" style="margin-top:-6px">這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「掛單成交狀態」新增成交）時，會自動寫進來並標示<b>待確認</b>；其他紀錄都由你自己新增或修改。</p>`;
   if (pending.length) h += `<div class="alerts"><div class="alert near" data-act="rfPending"><b>${pending.length}</b> 筆由掛單成交自動寫入的交易待確認（${[...new Set(pending.map(t => t.asset))].join('、')}）→</div></div>`;
   h += `<div class="chips" style="margin-bottom:10px">${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<button class="chipbtn ${f.asset === a.name ? 'on' : ''}" data-act="rfPick" data-asset="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}<span class="c">${all.filter(t => t.asset === a.name).length}</span></button>`).join('')}</div>
   <div class="filters"><select data-act="rfAsset">${s.assets.map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
@@ -3838,7 +3846,7 @@ AI 診斷⇒AI Review
 （空白 = 2026 以前）⇒(blank = before 2026)
 ⇪ 匯入⇒⇪ Import
 ＋ 新增交易⇒＋ New trade
-這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單簿裡「已掛單」的單登記成交時，會自動寫進來並標示⇒Your actual trades (including ones outside the ladder: market orders, DCA, transfers/swaps). When a "Placed" order in the Order Book is marked filled, it is written here automatically and flagged 
+這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「掛單成交狀態」新增成交）時，會自動寫進來並標示⇒Your actual trades (including ones outside the ladder: market orders, DCA, transfers/swaps). When an order is marked filled (or a fill is added on Fills), it is written here automatically and flagged
 待確認⇒Pending
 ；其他紀錄都由你自己新增或修改。⇒; everything else you add or edit yourself.
 只看待確認⇒Pending only
@@ -4200,6 +4208,8 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+成交會同時自動寫進「真實交易紀錄」並標示待確認。⇒Fills are also written to the Trade Ledger automatically and flagged pending.
+由掛單成交自動寫入，請確認價格與數量⇒Written automatically from a fill — please confirm price and quantity
 開始診斷⇒Start analysis
 重新診斷⇒Analyze again
 送出⇒Send

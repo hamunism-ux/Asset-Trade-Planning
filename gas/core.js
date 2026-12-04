@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.44';
+const APP_VER = '3.45';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -364,6 +364,7 @@ function api_load() {
   ensureTable_('REAL');
   ensureTable_('DONE');
   fixRealKinds_();
+  try { backfillRealFromFills_(); } catch (e) { console.warn('backfill real', e); }
   const settings = readSettings_();
   const ai = aiCfg_();
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
@@ -447,7 +448,6 @@ function api_recordFills(items, common) {
     items.forEach(it => {
       const o = om[it.id];
       if (!o || o.status === ST.FILLED) return;
-      const wasPlaced = o.status === ST.PLACED;
       const price = num_(it.price) || o.price, qty = num_(it.qty) || o.qty || 0;
       const amt = round_(price * qty, 2), fee = round_(amt * rate, 2);
       let id = ids[k++];
@@ -456,13 +456,13 @@ function api_recordFills(items, common) {
       logs.push({ id: id, time: time, acct: o.acct, asset: o.asset, side: o.side, price: price, qty: qty, amt: amt,
         fee: fee, exch: exch, oid: o.id, note: str_(common.note) });
       o.status = ST.FILLED; o.logId = id; o.updated = new Date();
-      // 原本已經掛在交易所的單成交了 → 自動寫一筆真實交易，標示待確認
-      if (wasPlaced && !real.some(r => str_(r.logId) === id)) {
+      // 掛單成交了 → 自動寫一筆真實交易，標示待確認（v3.45 起不論原本是規劃或已掛單）
+      if (!real.some(r => str_(r.logId) === id)) {
         let rid = rids[kr++];
         const rc = cid_(it.realId);
         if (rc && !real.some(r => str_(r.id) === rc)) rid = rc;
         real.push({ id: rid, time: time, acct: o.acct, asset: o.asset, side: o.side, price: price, qty: qty, amt: amt, fee: fee, exch: exch,
-          source: '掛單成交', logId: id, confirmed: '', note: '由掛單 ' + o.id + ' 成交自動寫入，請確認價格與數量', ccy: '', kind: '法幣' });
+          source: '掛單成交', logId: id, confirmed: '', note: REAL_AUTO_NOTE, ccy: '', kind: '法幣' });
       }
     });
     if (!k) throw new Error('沒有可以登記的單（可能都已經是已成交）');
@@ -561,7 +561,49 @@ function api_saveTrade(t) {
       price: price, qty: qty, amt: round_(price * qty, 2), fee: num_(t.fee) === null ? '' : num_(t.fee), exch: str_(t.exch), note: str_(t.note)
     });
     writeT_('LOG', logs);
+    // 同步到真實交易紀錄：沒有對應的就新增一筆待確認；有對應、還沒確認的跟著改；已確認的不動
+    if (row.time instanceof Date) {
+      ensureTable_('REAL');
+      const real = readT_('REAL');
+      let r = real.find(x => str_(x.logId) === str_(row.id));
+      if (!r) {
+        const rc = cid_(t.realId);
+        r = { id: rc && !real.some(x => str_(x.id) === rc) ? rc : nextIds_('R', real.map(x => x.id), 1)[0], source: '掛單成交', logId: row.id, confirmed: '', note: REAL_AUTO_NOTE, ccy: '', kind: '法幣', exch: '' };
+        real.push(r);
+      } else if (str_(r.confirmed) === '✓') return;
+      Object.assign(r, { time: row.time, acct: row.acct, asset: row.asset, side: row.side, price: price, qty: qty, amt: row.amt, fee: row.fee });
+      writeT_('REAL', real);
+    }
   });
+}
+const REAL_AUTO_NOTE = '由掛單成交自動寫入，請確認價格與數量';
+/**
+ * 一次性補登（v3.45）：之前規劃中直接標成已成交、或在「掛單成交狀態」手動新增的成交，沒有寫進真實交易紀錄。
+ * 有日期、沒有對應真實交易的成交都補一筆「待確認」；若真實交易裡已經有同帳戶、同資產、同方向、數量相近、日期 3 天內的紀錄（自己手動記過）就不補。
+ */
+function backfillRealFromFills_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('REAL_BACKFILL_1')) return 0;
+  const lock = LockService.getDocumentLock(); lock.waitLock(20000);
+  let n = 0;
+  try {
+    ensureTable_('REAL');
+    const logs = readT_('LOG'), real = readT_('REAL');
+    const linked = {}; real.forEach(r => { if (str_(r.logId)) linked[str_(r.logId)] = 1; });
+    logs.forEach(l => {
+      if (!(l.time instanceof Date) || linked[str_(l.id)] || str_(l.note) === IMPORT_NOTE || str_(l.note) === OLD_IMPORT_NOTE) return;
+      const q = num_(l.qty) || 0, t0 = l.time.getTime();
+      const dup = real.some(r => str_(r.acct) === str_(l.acct) && str_(r.asset) === str_(l.asset) && str_(r.side) === str_(l.side) &&
+        Math.abs((num_(r.qty) || 0) - q) <= Math.abs(q) * 0.001 + 1e-12 && r.time instanceof Date && Math.abs(r.time.getTime() - t0) <= 3 * 864e5);
+      if (dup) return;
+      real.push({ id: nextIds_('R', real.map(x => x.id), 1)[0], time: l.time, acct: str_(l.acct), asset: str_(l.asset), side: str_(l.side), price: num_(l.price), qty: q,
+        amt: round_((num_(l.price) || 0) * q, 2), fee: l.fee, exch: str_(l.exch), source: '掛單成交', logId: str_(l.id), confirmed: '', note: REAL_AUTO_NOTE, ccy: '', kind: '法幣' });
+      n++;
+    });
+    if (n) writeT_('REAL', real);
+    props.setProperty('REAL_BACKFILL_1', new Date().toISOString() + ' +' + n);
+  } finally { lock.releaseLock(); }
+  return n;
 }
 
 /** 刪除掛單成交紀錄；若有對應掛單，掛單改回「已掛單」；自動寫入且尚未確認的真實交易一併移除（已確認的保留） */
