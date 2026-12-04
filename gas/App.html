@@ -418,7 +418,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.37';
+const APP_UI_VER = '3.38';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2073,7 +2073,7 @@ function changeStatus(ids, status) {
   if (status === ST.FILLED) return openFill(os.map(o => o.id));
   const withLog = os.filter(o => o.status === ST.FILLED && o.logId);
   if (withLog.length) {
-    modal(`<h3>改回「${status}」</h3><p>${withLog.length} 張單原本是已成交，有對應的成交紀錄（${withLog.slice(0, 5).map(o => esc(o.logId)).join('、')}${withLog.length > 5 ? '…' : ''}）。</p>
+    modal(`<h3>改回「${status}」</h3><p>${withLog.length} 張單原本是已成交，有對應的掛單成交紀錄。</p>
       <p class="muted small">如果是誤標成交，請一起刪除成交紀錄；如果只是要讓這個價位再掛一次，建議改用「複製為新規劃單」，保留原本的成交。</p>
       <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn" data-m="keep">改狀態，保留紀錄</button><button class="btn danger" data-m="del">改狀態並刪除紀錄</button></div>`, act => {
       if (act === 'keep' || act === 'del') { closeModal(); call('api_setStatus', [os.map(o => o.id), status, { deleteLogs: act === 'del' }], () => { toast(`已改為「${status}」`); render(); }); }
@@ -2086,7 +2086,7 @@ function openFill(ids) {
   const os = A.s.orders.filter(o => ids.indexOf(o.id) >= 0 && o.status !== ST.FILLED);
   if (!os.length) return toast('選取的單都已經是已成交');
   const st = A.s.settings;
-  let rows = os.map(o => `<tr><td class="l">${esc(o.acct)} ${esc(o.asset)} ${o.side}<br><span class="muted small">${esc(o.id)}</span></td>
+  let rows = os.map(o => `<tr><td class="l">${esc(o.asset)} ${o.side}單<br><span class="muted small">#${o.lvl === null ? '' : o.lvl}　${fp(o.price, o.asset)}</span></td>
     <td style="white-space:nowrap"><input type="number" step="any" data-f="price" data-id="${esc(o.id)}" value="${rawOrder(o.id).price}" style="width:110px;text-align:right"> <span class="muted small">${nativeCcy(o.asset)}</span></td>
     <td><input type="number" step="any" data-f="qty" data-id="${esc(o.id)}" value="${o.qty}" style="width:100px;text-align:right"></td></tr>`).join('');
   modal(`<h3>登記成交（${os.length} 張）</h3>
@@ -2107,8 +2107,8 @@ function openFill(ids) {
 function openOrderEdit(id) {
   const o = A.s.orders.find(x => x.id === id);
   if (!o) return;
-  modal(`<h3>編輯掛單 ${esc(o.id)} <span class="st ${SCLS[o.status]}" style="cursor:default">${esc(o.status)}</span></h3>
-    <p class="muted small">${esc(o.acct)} · ${esc(o.asset)} · ${o.side}單${o.logId ? '　成交紀錄 ' + esc(o.logId) : ''}</p>
+  modal(`<h3>編輯掛單 <span class="st ${SCLS[o.status]}" style="cursor:default">${esc(o.status)}</span></h3>
+    <p class="muted small">${esc(o.acct)} · ${esc(o.asset)} · ${o.side}單</p>
     <div class="fg"><label>價格（${nativeCcy(o.asset)}）<input type="number" step="any" id="eP" value="${rawOrder(o.id).price}"></label>
       <label>數量<input type="number" step="any" id="eQ" value="${o.qty === null ? '' : o.qty}"></label>
       <label class="full">備註<input type="text" id="eN" value="${esc(o.note)}"></label></div>
@@ -2457,11 +2457,11 @@ function vTrades() {
     h += '</div>';
   }
   if (!list.length) { view().innerHTML = h + '<div class="card empty">還沒有掛單成交紀錄</div>'; return; }
-  h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="l">ID</th><th class="l">成交日</th><th class="l">帳戶</th><th class="l">資產</th><th class="c">方向</th><th>成交價</th><th>數量</th><th>金額</th><th class="l">對應掛單</th><th class="l">備註</th></tr></thead><tbody>`;
+  h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="l">成交日</th><th class="l">帳戶</th><th class="l">資產</th><th class="c">方向</th><th>成交價</th><th>數量</th><th>金額</th><th class="l">備註</th><th></th></tr></thead><tbody>`;
   list.forEach(t => {
-    h += `<tr style="cursor:pointer" data-act="editTrade" data-id="${esc(t.id)}"><td class="l tlink">${esc(t.id)}</td><td class="l">${t.time ? fdate(t.time).slice(0, 10) : '<span class="muted">2026 以前</span>'}</td>
+    h += `<tr style="cursor:pointer" data-act="editTrade" data-id="${esc(t.id)}"><td class="l">${t.time ? fdate(t.time).slice(0, 10) : '<span class="muted">2026 以前</span>'}</td>
       <td class="l">${esc(t.acct)}</td><td class="l">${logo(t.asset, 16)} ${esc(t.asset)}</td><td class="c">${esc(t.side)}</td><td>${fp(t.price, t.asset)}</td><td>${fq(t.qty, t.asset)}</td>
-      <td>${fusd(t.amt, t.asset)}</td><td class="l">${esc(t.oid)}</td><td class="l muted" style="max-width:240px;overflow:hidden;text-overflow:ellipsis">${esc(t.note)}</td></tr>`;
+      <td>${fusd(t.amt, t.asset)}</td><td class="l muted" style="max-width:320px;overflow:hidden;text-overflow:ellipsis">${esc(t.note)}</td><td><button class="ibtn" title="編輯">✎</button></td></tr>`;
   });
   view().innerHTML = h + '</tbody></table></div>';
 }
@@ -2469,7 +2469,7 @@ function openTrade(id) {
   const s = A.s, t = id ? A.raw.trades.find(x => x.id === id) : null;
   const acct = t ? t.acct : A.acct;
   const asset = t ? t.asset : (A.tf.asset !== '全部' ? A.tf.asset : A.asset);
-  modal(`<h3>${t ? '編輯掛單成交 ' + esc(t.id) : '新增掛單成交'}</h3>
+  modal(`<h3>${t ? '編輯掛單成交' : '新增掛單成交'}</h3>
     ${t && t.oid ? `<p class="muted small">對應掛單 ${esc(t.oid)}</p>` : '<p class="muted small">這裡只記掛單計畫的成交。不在掛單簿裡的實際交易（市價單、定投…）請記在「真實交易紀錄」。</p>'}
     <div class="fg"><label>帳戶<select id="tA"><option selected>${esc(A.acct)}</option></select></label>
       <label>資產<select id="tS">${s.assets.map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
@@ -3065,7 +3065,7 @@ function openReal(id) {
   const s = A.s, t = id ? A.raw.real.find(x => x.id === id) : null;
   const asset = t ? t.asset : (A.rf.asset !== '全部' ? A.rf.asset : A.asset);
   modal(`<h3>${t ? '編輯交易 ' + esc(t.id) : '新增真實交易'}</h3>
-    ${t && t.source === '掛單成交' ? `<p class="muted small">由掛單成交自動寫入${t.logId ? '（掛單成交狀態 ' + esc(t.logId) + '）' : ''}${t.confirmed ? '' : '，儲存後視同已確認'}。</p>` : '<p class="muted small">實際在交易所或券商成交的買賣。價格與手續費用該資產的計價幣別。</p>'}
+    ${t && t.source === '掛單成交' ? `<p class="muted small">由掛單成交自動寫入${t.confirmed ? '' : '，儲存後視同已確認'}。</p>` : '<p class="muted small">實際在交易所或券商成交的買賣。價格與手續費用該資產的計價幣別。</p>'}
     <div class="fg"><label>帳戶<select id="rA"><option selected>${esc(A.acct)}</option></select></label>
       <label>資產<select id="rS">${s.assets.map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>方向<select id="rD"><option ${t && t.side === '賣' ? 'selected' : ''}>買</option><option ${t && t.side === '賣' ? 'selected' : ''}>賣</option></select></label>
