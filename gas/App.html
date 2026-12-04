@@ -408,6 +408,10 @@
   .seg button.on, .chipbtn.on { background: var(--ink); border-color: var(--ink); }
   .chipbtn { border-radius: 999px; }
   select, input[type=number], input[type=text], input[type=datetime-local], textarea { border-radius: 8px; }
+  .kpis.fog { cursor: pointer; }
+  .kpis.fog .kpi .v { filter: blur(9px); transition: filter .18s ease; user-select: none; -webkit-user-select: none; }
+  .kpis.fog.open .kpi .v { filter: none; user-select: auto; -webkit-user-select: auto; }
+  @media (prefers-reduced-motion: reduce) { .kpis.fog .kpi .v { transition: none; } }
 </style>
 </head>
 <body>
@@ -447,7 +451,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.39';
+const APP_UI_VER = '3.40';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1683,7 +1687,8 @@ function vOverview() {
   if (!c1 && !c2 && !c3) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
   h += '</div>';
   const bs = balanceSheet();
-  if (bs.rows.length) h += `<div class="kpis" style="margin-bottom:12px">
+  // 霧化：金額預設模糊，點一下才顯示（再點一下又藏起來；重新整理後恢復模糊）
+  if (bs.rows.length) h += `<div class="kpis fog${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'}" style="margin-bottom:12px">
     ${kpi('淨資產', fusd(bs.net), bs.liab ? '總資產 − 負債' : '沒有負債')}
     ${kpi('總資產', fusd(bs.tot), `${bs.rows.filter(r => !r.liab).length} 項`)}
     ${bs.liab ? kpi('負債', fusd(bs.liab), `${bs.rows.filter(r => r.liab).length} 項`) : ''}</div>`;
@@ -3948,6 +3953,8 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+點一下顯示金額⇒Click to show amounts
+點一下隱藏金額⇒Click to hide amounts
 顯示備註⇒Show notes
 表格裡顯示或隱藏備註欄⇒Show or hide the notes column
 價格的幣別⇒Price currency
@@ -4487,6 +4494,7 @@ document.addEventListener('click', e => {
     }
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
     case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
+    case 'fogToggle': A.fogOpen = !A.fogOpen; { const k = document.querySelector('.kpis.fog'); if (k) { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; } } return;
     case 'qsClear': A.qs.clear(); qsPaint(); return;
     case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('giftTxt'); if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } } return;
     case 'giftSave': return call('api_saveGifts', [A.acct, $('giftTxt').value], () => toast('獲贈紀錄已儲存'));
