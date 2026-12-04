@@ -255,6 +255,12 @@
   .batch { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 25; background: var(--ink); color: #fff;
     border-radius: 12px; padding: 8px 10px; display: flex; gap: 6px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); flex-wrap: wrap; max-width: calc(100% - 20px); }
   .batch .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.25); }
+  .batch .bsum { font-size: 12.5px; opacity: .85; margin: 0 6px 0 2px; font-variant-numeric: tabular-nums; }
+  td.qs { cursor: cell; user-select: none; -webkit-user-select: none; }
+  td.qs:hover { box-shadow: inset 0 0 0 1px var(--line); }
+  td.qs.on { background: rgba(59, 130, 246, .14); box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, .65); }
+  #qsum { position: fixed; right: 18px; bottom: 18px; z-index: 26; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); font-size: 13.5px; font-variant-numeric: tabular-nums; }
   .batch .btn:hover { background: rgba(255,255,255,.12); }
   .batch .btn.primary { background: #fff; color: var(--ink); }
   .batch b { margin: 0 6px; }
@@ -412,7 +418,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.34';
+const APP_UI_VER = '3.35';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -448,7 +454,7 @@ function logo(name, size) {
 const A = {
   s: null, view: 'overview', acct: '', asset: null,
   of: { asset: '全部', side: '全部', st: { '規劃': 1, '已掛單': 1, '已成交': 1, '暫停': 1 }, hint: '', q: '' },
-  sel: new Set(), collapsed: {}, tf: { asset: '全部', side: '全部' }, rf: { asset: '', side: '全部', year: '', pending: false }, rsel: new Set(), scen: {}, sim: null, am: {},
+  sel: new Set(), qs: new Set(), collapsed: {}, tf: { asset: '全部', side: '全部' }, rf: { asset: '', side: '全部', year: '', pending: false }, rsel: new Set(), scen: {}, sim: null, am: {},
   raw: null, ccy: (() => { try { return localStorage.getItem('ccy') || '原幣'; } catch (e) { return '原幣'; } })(), totCcy: 'USD',
   lang: (() => { try { return localStorage.getItem('ladder.lang') || 'zh'; } catch (e) { return 'zh'; } })()
 };
@@ -1126,6 +1132,7 @@ function render() {
   f();
   renderBatch();
   renderRealBatch();
+  renderQs();
 }
 
 // ───────────── 初始化畫面 ─────────────
@@ -1928,29 +1935,29 @@ function vOrders() {
     <div class="seg">${['全部', '賣', '買'].map(x => `<button data-act="ofSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x + '單'}</button>`).join('')}</div>
     <div class="chips">${STATUSES.map(st => `<button class="chipbtn ${f.st[st] ? 'on' : ''}" data-act="ofSt" data-v="${st}">${st}<span class="c">${cnt(st)}</span></button>`).join('')}</div>
     <select data-act="ofHint"><option value="">全部提示</option>${Object.keys(HINT).map(k => `<option value="${k}" ${f.hint === k ? 'selected' : ''}>${HINT[k]}</option>`).join('')}</select>
-    <input type="text" data-act="ofQ" placeholder="搜尋 ID／價格／備註" value="${esc(f.q)}" style="width:170px">
+    <input type="text" data-act="ofQ" placeholder="搜尋價格／備註" value="${esc(f.q)}" style="width:170px">
   </div>`;
   if (!list.length) { view().innerHTML = h + '<div class="card empty">沒有符合的掛單</div>'; return; }
   const groups = [];
   const gm = {};
   list.forEach(o => { const k = o.acct + '|' + o.asset + '|' + o.side; if (!gm[k]) { gm[k] = { k: k, acct: o.acct, asset: o.asset, side: o.side, os: [] }; groups.push(gm[k]); } gm[k].os.push(o); });
   h += `<div class="tw" style="max-height:calc(100vh - 210px)"><table><thead><tr><th class="c"><input type="checkbox" data-act="selAll" ${list.every(o => A.sel.has(o.id)) ? 'checked' : ''}></th>
-    <th class="l">ID</th><th class="c">#</th><th>價格</th><th>距現價</th><th>數量</th><th>價值</th><th class="l">狀態</th><th class="l">提示</th><th class="l">備註</th><th></th></tr></thead><tbody>`;
+    <th class="c">#</th><th>價格</th><th>距現價</th><th>數量</th><th>價值</th><th class="l">狀態</th><th class="l">備註</th><th></th></tr></thead><tbody>`;
   groups.forEach(g => {
     const n = g.asset, all = s.orders.filter(o => o.acct === g.acct && o.asset === n && o.side === g.side);
     const c = st => all.filter(o => o.status === st);
     const openQ = sum(c(ST.PLAN).concat(c(ST.PLACED)), o => o.qty), openV = sum(c(ST.PLAN).concat(c(ST.PLACED)), o => o.val);
     const coll = A.collapsed[g.k];
     h += `<tr class="grp"><td class="c"><input type="checkbox" data-act="selGrp" data-k="${esc(g.k)}" ${g.os.every(o => A.sel.has(o.id)) ? 'checked' : ''}></td>
-      <td colspan="10"><span class="tlink" data-act="toggleGrp" data-k="${esc(g.k)}">${coll ? '▸' : '▾'} ${logo(n, 18)} ${esc(n)} · ${g.side}單</span>
+      <td colspan="8"><span class="tlink" data-act="toggleGrp" data-k="${esc(g.k)}">${coll ? '▸' : '▾'} ${logo(n, 18)} ${esc(n)} · ${g.side}單</span>
       <span class="gs">${all.length} 張：已成交 ${c(ST.FILLED).length} · 已掛單 ${c(ST.PLACED).length} · 規劃 ${c(ST.PLAN).length}${c(ST.PAUSED).length ? ' · 暫停 ' + c(ST.PAUSED).length : ''}　未成交 ${fq(openQ, n)} ${esc(unitOf(n))}（${fusd(openV, n)}）</span>
       <span class="tlink small" style="margin-left:10px" data-act="simGo2" data-acct="${esc(g.acct)}" data-asset="${esc(n)}" data-side="${g.side}">情境模擬 →</span></td></tr>`;
     if (coll) return;
     g.os.forEach(o => {
       h += `<tr class="${RCLS[o.status]} ${A.sel.has(o.id) ? 'sel' : ''}"><td class="c"><input type="checkbox" data-act="sel" data-id="${esc(o.id)}" ${A.sel.has(o.id) ? 'checked' : ''}></td>
-        <td class="l"><span class="tlink" data-act="editOrder" data-id="${esc(o.id)}">${esc(o.id)}</span></td><td class="c">${o.lvl === null ? '' : o.lvl}</td>
+        <td class="c">${o.lvl === null ? '' : o.lvl}</td>
         <td class="px">${fp(o.price, n)}</td><td>${fpct(o.pct)}</td>
-        <td class="q"><b>${fq(o.qty, n)}</b></td><td>${fusd(o.val, n)}</td><td class="l">${stChip(o)}</td><td class="l">${hintTxt(o)}</td>
+        <td class="q qs${A.qs.has(o.id + '|q') ? ' on' : ''}" data-qs="${esc(o.id)}|q"><b>${fq(o.qty, n)}</b></td><td class="qs${A.qs.has(o.id + '|v') ? ' on' : ''}" data-qs="${esc(o.id)}|v">${fusd(o.val, n)}</td><td class="l">${stChip(o)}</td>
         <td class="l"><input class="in note" data-act="note" data-id="${esc(o.id)}" type="text" value="${esc(o.note)}" placeholder="—"></td>
         <td><button class="ibtn" data-act="editOrder" data-id="${esc(o.id)}" title="編輯">✎</button></td></tr>`;
     });
@@ -1958,13 +1965,77 @@ function vOrders() {
   view().innerHTML = h + '</tbody></table></div>';
 }
 
+/**
+ * 快算加總：在掛單簿的「數量」「價值」格子上按住滑鼠拖曳（或 ⌘／Ctrl＋點、Shift＋點範圍）選取，右下角即時顯示加總。
+ * 點表格外的地方或按 Esc 清除。
+ */
+function qsSums(items) {
+  const byA = {}, cur = {};
+  let v = 0, nv = 0;
+  items.forEach(x => {
+    if (x.k === 'q') { byA[x.o.asset] = (byA[x.o.asset] || 0) + (x.o.qty || 0); }
+    else { v += toTot(x.o.val || 0, x.o.asset); nv++; cur[x.o.asset] = (cur[x.o.asset] || 0) + (x.o.val || 0); }
+  });
+  const qa = Object.keys(byA);
+  const q = qa.length ? '數量 ' + qa.map(a => fq(roundTo(byA[a], qdOf(a)), a) + ' ' + esc(unitOf(a))).join(' ＋ ') : '';
+  const ca = Object.keys(cur);
+  const val = nv ? '價值 ' + (ca.length === 1 ? fusd(cur[ca[0]], ca[0]) : (SYM[A.totCcy] || '') + nf(v, Math.abs(v) >= 100 ? 0 : 2) + (SYM[A.totCcy] ? '' : ' ' + A.totCcy)) : '';
+  return { q: q, v: val, n: items.length };
+}
+function qsItems() {
+  const om = {}; A.s.orders.forEach(o => om[o.id] = o);
+  return [...A.qs].map(k => { const i = k.lastIndexOf('|'); return { o: om[k.slice(0, i)], k: k.slice(i + 1) }; }).filter(x => x.o);
+}
+function renderQs() {
+  let el = document.getElementById('qsum');
+  const items = A.view === 'orders' ? qsItems() : [];
+  if (!items.length) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'qsum'; document.body.appendChild(el); }
+  const sm = qsSums(items);
+  el.innerHTML = `<span class="muted">已選 ${items.length} 格</span>${sm.q ? `<b>${sm.q}</b>` : ''}${sm.v ? `<b>${sm.v}</b>` : ''}<button class="ibtn" data-act="qsClear" title="清除（Esc）">✕</button>`;
+}
+function qsPaint() {
+  document.querySelectorAll('td.qs').forEach(td => td.classList.toggle('on', A.qs.has(td.dataset.qs)));
+  renderQs();
+}
+const QS = { drag: false, add: true, last: null };
+document.addEventListener('mousedown', e => {
+  const td = e.target.closest && e.target.closest('td.qs');
+  if (!td) {
+    if (A.qs.size && !(e.target.closest && e.target.closest('#qsum'))) { A.qs.clear(); qsPaint(); }
+    return;
+  }
+  e.preventDefault();
+  const k = td.dataset.qs;
+  if (e.shiftKey && QS.last) {
+    const cells = [...document.querySelectorAll('td.qs')].filter(c => c.dataset.qs.slice(-2) === k.slice(-2));
+    const a = cells.findIndex(c => c.dataset.qs === QS.last), b = cells.findIndex(c => c.dataset.qs === k);
+    if (a >= 0 && b >= 0) { cells.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(c => A.qs.add(c.dataset.qs)); qsPaint(); return; }
+  }
+  if (!(e.metaKey || e.ctrlKey)) A.qs.clear();
+  QS.add = !A.qs.has(k);
+  if (QS.add) A.qs.add(k); else A.qs.delete(k);
+  QS.drag = true; QS.last = k;
+  qsPaint();
+});
+document.addEventListener('mouseover', e => {
+  if (!QS.drag) return;
+  const td = e.target.closest && e.target.closest('td.qs');
+  if (!td) return;
+  if (QS.add) A.qs.add(td.dataset.qs); else A.qs.delete(td.dataset.qs);
+  QS.last = td.dataset.qs;
+  qsPaint();
+});
+document.addEventListener('mouseup', () => { QS.drag = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && A.qs.size) { A.qs.clear(); qsPaint(); } });
 function renderBatch() {
   let el = document.querySelector('.batch');
   if (A.view !== 'orders') { if (el && A.view !== 'real') el.remove(); return; }
   if (!A.sel.size) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.className = 'batch'; document.body.appendChild(el); }
   const sel = A.s.orders.filter(o => A.sel.has(o.id));
-  el.innerHTML = `<b>已選 ${sel.length} 張</b>
+  const sm = qsSums(sel.map(o => ({ o: o, k: 'q' })).concat(sel.map(o => ({ o: o, k: 'v' }))));
+  el.innerHTML = `<b>已選 ${sel.length} 張</b><span class="bsum">${sm.q}</span><span class="bsum">${sm.v}</span>
     <button class="btn sm" data-act="bSt" data-v="已掛單">已掛單（O）</button>
     <button class="btn sm primary" data-act="bFill">登記成交…</button>
     <button class="btn sm" data-act="bSt" data-v="規劃">改回規劃</button>
@@ -3826,6 +3897,8 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+搜尋價格／備註⇒Search price / note
+清除（Esc）⇒Clear (Esc)
 成交日⇒Fill date
 ▸ 🎁 獲贈紀錄⇒▸ 🎁 Gifts received
 ▾ 🎁 獲贈紀錄⇒▾ 🎁 Gifts received
@@ -3963,6 +4036,9 @@ const I18N_RULES = [
   [/^現價 (.+)$/, 'Prices $1'],
   [/^(\d+) 天後$/, 'in $1 days'],
   [/^(\d+) 行$/, '$1 lines'],
+  [/^已選 (\d+) 格$/, '$1 cells selected'],
+  [/^數量 (.+)$/, 'Qty $1'],
+  [/^價值 (.+)$/, 'Value $1'],
   [/^美股 (\d+)$/, 'US stocks $1'],
   [/^上次整理 (.+?)(（部分）)?$/, (m, d, p) => 'Last compiled ' + d + (p ? ' (partial)' : '')],
   [/^整理中 (\d+)\/(\d+)：(.+)…$/, (m, i, n, g) => 'Working ' + i + '/' + n + ': ' + g + '…'],
@@ -4356,6 +4432,7 @@ document.addEventListener('click', e => {
       return call('api_saveHolding', [{ acct: $('hA').value, asset: $('hS').value, qty: q, time: q === null ? null : Date.now(), mode: $('hM').value }], () => { toast('已新增'); render(); });
     }
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
+    case 'qsClear': A.qs.clear(); qsPaint(); return;
     case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('giftTxt'); if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } } return;
     case 'giftSave': return call('api_saveGifts', [A.acct, $('giftTxt').value], () => toast('獲贈紀錄已儲存'));
     case 'saveNotes': return call('api_saveNotes', [A.acct, $('sNotes').value], () => toast(`「${A.acct}」的筆記已儲存`));
