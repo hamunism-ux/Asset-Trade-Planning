@@ -426,7 +426,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.35';
+const APP_UI_VER = '3.36';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -466,6 +466,24 @@ const A = {
   raw: null, ccy: (() => { try { return localStorage.getItem('ccy') || '原幣'; } catch (e) { return '原幣'; } })(), totCcy: 'USD',
   lang: (() => { try { return localStorage.getItem('ladder.lang') || 'zh'; } catch (e) { return 'zh'; } })()
 };
+/**
+ * 記住各頁的篩選設定（這台瀏覽器）：掛單簿、掛單成交狀態、真實交易紀錄的篩選與收合、目前帳戶。
+ * 搜尋文字不記。每次畫面更新時存一次。
+ */
+const UI_KEY = 'ladder.ui';
+(function restoreUi() {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); } catch (e) { u = null; }
+  if (!u || typeof u !== 'object') return;
+  if (u.of && typeof u.of === 'object') Object.assign(A.of, u.of, { q: '', st: Object.assign({}, A.of.st, u.of.st || {}) });
+  if (u.tf && typeof u.tf === 'object') Object.assign(A.tf, u.tf);
+  if (u.rf && typeof u.rf === 'object') Object.assign(A.rf, u.rf);
+  if (u.collapsed && typeof u.collapsed === 'object') A.collapsed = u.collapsed;
+  if (typeof u.acct === 'string') A.acct = u.acct;
+})();
+function saveUi() {
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ of: Object.assign({}, A.of, { q: '' }), tf: A.tf, rf: A.rf, collapsed: A.collapsed, acct: A.acct })); } catch (e) { /* 記不住也沒關係 */ }
+}
 const $ = id => document.getElementById(id);
 const view = () => $('view');
 
@@ -1141,6 +1159,7 @@ function render() {
   renderBatch();
   renderRealBatch();
   renderQs();
+  saveUi();
 }
 
 // ───────────── 初始化畫面 ─────────────
@@ -1933,6 +1952,7 @@ function ladderChart(host, buckets, o) {
 // ═════════════ 掛單簿 ═════════════
 function vOrders() {
   const s = A.s, f = A.of, q = f.q.trim().toLowerCase();
+  if (f.asset !== '全部' && !s.assets.some(a => a.name === f.asset)) f.asset = '全部';
   const base = s.orders.filter(o => inAcct(o) && (f.asset === '全部' || o.asset === f.asset) && (f.side === '全部' || o.side === f.side));
   const cnt = st => base.filter(o => o.status === st).length;
   const list = base.filter(o => f.st[o.status] && (!f.hint || o.hint === f.hint) &&
@@ -2413,6 +2433,7 @@ function simAddConfirm() {
 // ═════════════ 成交紀錄 ═════════════
 function vTrades() {
   const s = A.s, f = A.tf;
+  if (f.asset !== '全部' && !s.assets.some(a => a.name === f.asset)) f.asset = '全部';
   const list = s.trades.filter(t => inAcct(t) && (f.asset === '全部' || t.asset === f.asset) && (f.side === '全部' || t.side === f.side))
     .sort((a, b) => (b.time || 0) - (a.time || 0) || (b.id > a.id ? 1 : -1));
   let h = `<h1>掛單成交狀態 <small>${list.length} 筆</small><span class="sp"></span><button class="btn" data-act="addTrade">＋ 新增成交</button></h1>
