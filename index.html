@@ -426,7 +426,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.36';
+const APP_UI_VER = '3.37';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -462,7 +462,7 @@ function logo(name, size) {
 const A = {
   s: null, view: 'overview', acct: '', asset: null,
   of: { asset: '全部', side: '全部', st: { '規劃': 1, '已掛單': 1, '已成交': 1, '暫停': 1 }, hint: '', q: '' },
-  sel: new Set(), qs: new Set(), collapsed: {}, tf: { asset: '全部', side: '全部' }, rf: { asset: '', side: '全部', year: '', pending: false }, rsel: new Set(), scen: {}, sim: null, am: {},
+  sel: new Set(), qs: new Set(), rNotes: true, collapsed: {}, tf: { asset: '全部', side: '全部' }, rf: { asset: '', side: '全部', year: '', pending: false }, rsel: new Set(), scen: {}, sim: null, am: {},
   raw: null, ccy: (() => { try { return localStorage.getItem('ccy') || '原幣'; } catch (e) { return '原幣'; } })(), totCcy: 'USD',
   lang: (() => { try { return localStorage.getItem('ladder.lang') || 'zh'; } catch (e) { return 'zh'; } })()
 };
@@ -480,9 +480,10 @@ const UI_KEY = 'ladder.ui';
   if (u.rf && typeof u.rf === 'object') Object.assign(A.rf, u.rf);
   if (u.collapsed && typeof u.collapsed === 'object') A.collapsed = u.collapsed;
   if (typeof u.acct === 'string') A.acct = u.acct;
+  if (typeof u.rNotes === 'boolean') A.rNotes = u.rNotes;
 })();
 function saveUi() {
-  try { localStorage.setItem(UI_KEY, JSON.stringify({ of: Object.assign({}, A.of, { q: '' }), tf: A.tf, rf: A.rf, collapsed: A.collapsed, acct: A.acct })); } catch (e) { /* 記不住也沒關係 */ }
+  try { localStorage.setItem(UI_KEY, JSON.stringify({ of: Object.assign({}, A.of, { q: '' }), tf: A.tf, rf: A.rf, collapsed: A.collapsed, acct: A.acct, rNotes: A.rNotes })); } catch (e) { /* 記不住也沒關係 */ }
 }
 const $ = id => document.getElementById(id);
 const view = () => $('view');
@@ -2100,7 +2101,7 @@ function openFill(ids) {
     <div class="tw" style="max-height:260px"><table><thead><tr><th class="l">掛單</th><th>成交價（原幣）</th><th>成交數量</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="muted small">預設帶入設定價與最終數量；部分成交就改數量。${os.some(o => o.status === ST.PLACED) ? '原本「已掛單」的單會同時自動寫進「真實交易紀錄」並標示待確認。' : ''}</p>
     <div class="fg"><label>成交時間<input type="datetime-local" id="fTime" value="${toLocalInput()}"></label>
-      <label>手續費率（%）<input type="number" step="any" id="fFee" value="${+(st.feeRate * 100).toFixed(4)}"></label>
+      <input type="hidden" id="fFee" value="0">
       <label>交易所<input type="text" id="fExch" value="${esc(st.defExch)}"></label>
       <label>備註<input type="text" id="fNote"></label></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">登記成交</button></div>`, act => {
@@ -2457,7 +2458,7 @@ function vTrades() {
     assets.forEach(a => {
       const ts = list.filter(t => t.asset === a.name), se = ts.filter(t => t.side === '賣'), bu = ts.filter(t => t.side === '買');
       const sq = sum(se, t => t.qty), sv = sum(se, t => t.amt), bq = sum(bu, t => t.qty), bv = sum(bu, t => t.amt), fee = sum(ts, t => t.fee);
-      h += `<div class="kpi"><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b>　手續費 ${fusd(fee, a.name)}</div>
+      h += `<div class="kpi"><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b></div>
         <div class="kv" style="margin-top:4px"><span>賣出</span><b>${fq(sq, a.name)}<small>${fusd(sv, a.name)}</small></b><span>賣出均價</span><b>${sq ? fp(sv / sq, a.name) : '—'}</b>
         <span>買入</span><b>${fq(bq, a.name)}<small>${fusd(bv, a.name)}</small></b><span>買入均價</span><b>${bq ? fp(bv / bq, a.name) : '—'}</b></div></div>`;
     });
@@ -2484,7 +2485,7 @@ function openTrade(id) {
       <label>成交時間${t && !t.time ? '<span class="muted">（空白 = 2026 以前）</span>' : ''}<input type="datetime-local" id="tT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
       <label>成交價（<span class="tCcy"></span>）<input type="number" step="any" id="tP" value="${t ? t.price : ''}"></label>
       <label>數量<input type="number" step="any" id="tQ" value="${t ? t.qty : ''}"></label>
-      <label>手續費（<span class="tCcy"></span>）<input type="number" step="any" id="tF" value="${t && t.fee !== null ? t.fee : ''}"></label>
+      <input type="hidden" id="tF" value="${t && t.fee !== null ? t.fee : ''}">
       <label>交易所<input type="text" id="tE" value="${esc(t ? t.exch : s.settings.defExch)}"></label>
       <label class="full">備註<input type="text" id="tN" value="${esc(t ? t.note : '')}"></label></div>
     <div class="foot">${t ? '<button class="btn danger" data-m="del" style="margin-right:auto">刪除</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
@@ -2566,7 +2567,7 @@ function vSettings() {
   <div class="mt">${holdSection()}</div>
   <div class="card mt"><h2>一般</h2><div class="fg">
     <label>提醒門檻（距現價 ±%）<input type="number" step="any" id="sAl" value="${+(st.alertPct * 100).toFixed(4)}"></label>
-    <label>預設手續費率（%）<input type="number" step="any" id="sFee" value="${+(st.feeRate * 100).toFixed(4)}"></label>
+    <input type="hidden" id="sFee" value="0">
     <label class="full">預設交易所<input type="text" id="sEx" value="${esc(st.defExch)}"></label></div>
     <div class="foot"><button class="btn primary" data-act="saveGen">儲存</button></div></div>`;
   const ai = s.ai || {};
@@ -2989,7 +2990,8 @@ function vReal() {
   <div class="filters"><select data-act="rfAsset">${s.assets.map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
     <div class="seg">${['全部', '買', '賣'].map(x => `<button data-act="rfSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x === '賣' ? '賣出' : '買入'}</button>`).join('')}</div>
     <select data-act="rfYear"><option value="">全部年份</option>${years.map(y => `<option ${f.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
-    <button class="chipbtn ${f.pending ? 'on' : ''}" data-act="rfTogglePending">只看待確認</button></div>`;
+    <button class="chipbtn ${f.pending ? 'on' : ''}" data-act="rfTogglePending">只看待確認</button>
+    <button class="chipbtn ${A.rNotes ? 'on' : ''}" data-act="rNotesToggle" title="表格裡顯示或隱藏備註欄">顯示備註</button></div>`;
   const assets = s.assets.filter(a => a.name === f.asset);
   if (assets.length) {
     h += '<div class="kpis" style="margin-bottom:12px">';
@@ -2997,7 +2999,7 @@ function vReal() {
       const st = realStats(a.name), hold = s.holdings.find(x => x.acct === A.acct && x.asset === a.name), hq = hold && hold.est !== null && hold.est !== undefined ? hold.est : null;
       const follow = hold && hold.mode === '真實交易';
       const diff = hq !== null ? st.pos - hq : null, tol = Math.pow(10, -qdOf(a.name)) / 2;
-      h += `<div class="kpi"${assets.length === 1 ? ' style="max-width:560px"' : ''}><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b>　${st.n} 筆${st.fee ? '　手續費 ' + fusd(st.fee, a.name) : ''}</div>
+      h += `<div class="kpi"${assets.length === 1 ? ' style="max-width:560px"' : ''}><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b>　${st.n} 筆</div>
         <div class="kv" style="margin-top:4px"><span>淨部位</span><b class="${st.pos < 0 ? 'down' : ''}">${fq(st.pos, a.name)} ${esc(unitOf(a.name))}<small>${a.price ? '市值 ' + fusd(st.pos * a.price, a.name) : ''}</small></b>
         <span>法幣淨投入</span><b class="${st.net <= 0 ? 'up' : ''}">${st.net > 0 ? fusd(st.net, a.name) : '已全部回本'}<small>${st.net > 0 ? (st.unitCost ? '剩餘部位每單位成本 ' + fp(st.unitCost, a.name) : '') : '多收回 ' + fusd(-st.net, a.name) + '，剩餘部位成本 0'}</small></b>
         <span>設定的持倉</span><b>${follow ? `<span class="muted small">跟隨真實交易</span> ${fq(hq, a.name)}` : hq === null ? '<span class="muted">未設定</span>' : fq(hq, a.name)}${!follow && diff !== null && Math.abs(diff) > tol ? `<small class="${diff > 0 ? 'up' : 'down'}">差 ${diff > 0 ? '+' : ''}${fq(diff, a.name)}</small>` : ''}</b></div>
@@ -3008,15 +3010,14 @@ function vReal() {
   if (all.some(t => t.asset === f.asset)) h += `<div class="card" style="margin-bottom:12px"><h2>${logo(f.asset, 18)} ${esc(f.asset)} 歷史價格與買賣 <small class="muted" style="font-weight:400">${f.side === '全部' ? '' : '只畫' + f.side + '入／出'}${f.year ? ' · ' + f.year + ' 年' : ''}</small></h2><div id="rChart" style="position:relative"></div><div id="rChartMeta" class="small muted" style="margin-top:6px"></div><div class="legend" style="margin-top:4px"><span><i style="background:var(--placed)"></i>買入</span><span><i style="background:var(--plan)"></i>賣出</span><span class="muted">圓點大小 = 數量 · 點圓點可跳到該筆交易</span></div></div>`;
   if (!list.length) { view().innerHTML = h + `<div class="card empty">${all.length ? '沒有符合篩選的紀錄' : '還沒有真實交易紀錄。按「⇪ 匯入」可以一次貼上多筆，或「＋ 新增交易」逐筆輸入。'}</div>` + doneSection(); realChart(); return; }
   const selAll = list.every(t => A.rsel.has(t.id));
-  h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="c"><input type="checkbox" data-act="rselAll" ${selAll ? 'checked' : ''}></th><th class="l">時間</th><th class="l">資產</th><th class="c">方向</th><th>價格</th><th>數量</th><th>金額</th><th>手續費</th><th class="l">交易所</th><th class="l">來源</th><th class="l">備註</th><th></th></tr></thead><tbody>`;
+  h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="c"><input type="checkbox" data-act="rselAll" ${selAll ? 'checked' : ''}></th><th class="l">時間</th><th class="l">資產</th><th class="c">方向</th><th>價格</th><th>數量</th><th>金額</th>${A.rNotes ? '<th class="l">備註</th>' : ''}<th></th></tr></thead><tbody>`;
   list.forEach(t => {
     const pend = !t.confirmed;
     h += `<tr class="${pend ? 'r-pend' : ''} ${A.rsel.has(t.id) ? 'sel' : ''}" data-rid="${esc(t.id)}"><td class="c"><input type="checkbox" data-act="rsel" data-id="${esc(t.id)}" ${A.rsel.has(t.id) ? 'checked' : ''}></td>
-      <td class="l">${t.time ? fdate(t.time) : '<span class="muted">未填</span>'}</td><td class="l">${logo(t.asset, 16)} ${esc(t.asset)}</td>
+      <td class="l" style="white-space:nowrap">${t.time ? fdate(t.time) : '<span class="muted">未填</span>'}${pend ? ` <span class="pending" style="background:var(--warn-bg);color:var(--warn)">⚠ 待確認</span> <button class="btn sm" data-act="realConfirm" data-id="${esc(t.id)}">確認</button>` : ''}</td><td class="l">${logo(t.asset, 16)} ${esc(t.asset)}</td>
       <td class="c" style="white-space:nowrap"><span class="st ${t.side === '買' ? 's-placed' : 's-plan'}" style="cursor:default">${esc(t.side)}</span>${kindOf(t) !== '法幣' ? `<span class="kind ${KIND_CLS[kindOf(t)]}" title="${kindOf(t) === '幣幣' ? '用別的幣換的，不算法幣投入' : '轉帳，沒有買賣'}">${esc(kindOf(t))}</span>` : ''}</td>
-      <td>${t.noFx ? `<span class="muted" title="抓不到匯率，以原幣顯示">${esc(t.ccy)} </span>` : ''}${fp(t.price, t.asset)}${t.ccy !== ccyFor(t.asset) && !t.noFx ? `<br><small class="muted" title="原始紀錄${t.approx ? '；2024 年 3 月以前用年平均匯率換算' : ''}">${esc(SYM[t.ccy] || t.ccy)}${nf(t.price0, t.price0 >= 100 ? 0 : 4)}${t.approx ? '≈' : ''}</small>` : ''}</td><td><b>${fq(t.qty, t.asset)}</b></td><td>${fusd(t.amt, t.asset)}</td><td>${t.fee === null ? '' : fusd(t.fee, t.asset)}</td>
-      <td class="l">${esc(t.exch)}</td><td class="l" style="white-space:nowrap">${t.source === '掛單成交' ? (pend ? `<span class="pending" style="background:var(--warn-bg);color:var(--warn)">⚠ 待確認</span> <button class="btn sm" data-act="realConfirm" data-id="${esc(t.id)}">確認</button>` : '掛單成交 ✓') : esc(SRC_LBL[t.source] || t.source)}${t.logId ? ` <span class="muted small">${esc(t.logId)}</span>` : ''}</td>
-      <td class="l muted" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(t.note)}">${esc(t.note)}</td>
+      <td>${t.noFx ? `<span class="muted" title="抓不到匯率，以原幣顯示">${esc(t.ccy)} </span>` : ''}${fp(t.price, t.asset)}${t.ccy !== ccyFor(t.asset) && !t.noFx ? `<br><small class="muted" title="原始紀錄${t.approx ? '；2024 年 3 月以前用年平均匯率換算' : ''}">${esc(SYM[t.ccy] || t.ccy)}${nf(t.price0, t.price0 >= 100 ? 0 : 4)}${t.approx ? '≈' : ''}</small>` : ''}</td><td><b>${fq(t.qty, t.asset)}</b></td><td>${fusd(t.amt, t.asset)}</td>
+      ${A.rNotes ? `<td class="l muted" style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(t.note)}">${esc(t.note)}</td>` : ''}
       <td><button class="ibtn" data-act="editReal" data-id="${esc(t.id)}" title="編輯">✎</button></td></tr>`;
   });
   view().innerHTML = h + '</tbody></table></div>' + doneSection();
@@ -3079,9 +3080,9 @@ function openReal(id) {
       <label>時間<input type="datetime-local" id="rT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
       <label>價格<input type="number" step="any" id="rP" value="${t ? t.price : ''}" placeholder="轉入／轉出可填 0"></label>
       <label>數量（<span class="rUnit"></span>）<input type="number" step="any" id="rQ" value="${t ? t.qty : ''}"></label>
-      <label>價格與手續費的幣別<select id="rC">${['USD', 'TWD', 'CNY', 'HKD'].map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
+      <label>價格的幣別<select id="rC">${['USD', 'TWD', 'CNY', 'HKD'].map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
       <label>類型<select id="rK"><option value="法幣">法幣（用錢買賣）</option><option value="幣幣">幣幣（用別的幣換，不算投入）</option><option value="轉帳">轉帳（送出／收到）</option></select></label>
-      <label>手續費<input type="number" step="any" id="rF" value="${t && t.fee !== null ? t.fee : ''}"></label>
+      <input type="hidden" id="rF" value="${t && t.fee !== null ? t.fee : ''}">
       <label>交易所／券商<input type="text" id="rE" value="${esc(t ? t.exch : s.settings.defExch)}"></label>
       <label class="full">備註<input type="text" id="rN" value="${esc(t ? t.note : '')}"></label></div>
     <div class="foot">${t ? '<button class="btn danger" data-m="del" style="margin-right:auto">刪除</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
@@ -3143,8 +3144,8 @@ function openRealImport() {
     if (r.rows.length) {
       const by = {}; r.rows.forEach(x => { const k = x.asset + x.side; by[k] = by[k] || { asset: x.asset, side: x.side, n: 0, q: 0 }; by[k].n++; by[k].q += x.qty; });
       h += '<div class="chips">' + Object.values(by).map(x => `<span class="chipbtn on" style="cursor:default">${esc(x.asset)} ${x.side} ${x.n} 筆 · ${fq(x.q, x.asset)}</span>`).join('') + '</div>';
-      h += `<div class="tw" style="max-height:180px;margin-top:6px"><table><thead><tr><th class="l">時間</th><th class="l">資產</th><th class="c">方向</th><th>價格</th><th>數量</th><th>手續費</th><th class="l">交易所</th></tr></thead><tbody>` +
-        r.rows.slice(0, 50).map(x => `<tr><td class="l">${esc(fdate(x.time))}</td><td class="l">${esc(x.asset)}</td><td class="c">${x.side}</td><td>${fp(x.price, x.asset)}</td><td>${fq(x.qty, x.asset)}</td><td>${x.fee === null ? '' : fusd(x.fee, x.asset)}</td><td class="l">${esc(x.exch)}</td></tr>`).join('') + (r.rows.length > 50 ? `<tr><td colspan="7" class="muted">…其餘 ${r.rows.length - 50} 筆</td></tr>` : '') + '</tbody></table></div>';
+      h += `<div class="tw" style="max-height:180px;margin-top:6px"><table><thead><tr><th class="l">時間</th><th class="l">資產</th><th class="c">方向</th><th>價格</th><th>數量</th></tr></thead><tbody>` +
+        r.rows.slice(0, 50).map(x => `<tr><td class="l">${esc(fdate(x.time))}</td><td class="l">${esc(x.asset)}</td><td class="c">${x.side}</td><td>${fp(x.price, x.asset)}</td><td>${fq(x.qty, x.asset)}</td></tr>`).join('') + (r.rows.length > 50 ? `<tr><td colspan="5" class="muted">…其餘 ${r.rows.length - 50} 筆</td></tr>` : '') + '</tbody></table></div>';
     }
     if (r.bad.length) h += `<div class="note-box" style="margin-top:8px">${r.bad.length} 行無法解析（不會匯入）：<br>${r.bad.slice(0, 6).map(b => `第 ${b[0]} 行：${esc(b[2])}`).join('<br>')}${r.bad.length > 6 ? '<br>…' : ''}</div>`;
     $('riOut').innerHTML = h;
@@ -3926,6 +3927,9 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+顯示備註⇒Show notes
+表格裡顯示或隱藏備註欄⇒Show or hide the notes column
+價格的幣別⇒Price currency
 搜尋價格／備註⇒Search price / note
 清除（Esc）⇒Clear (Esc)
 成交日⇒Fill date
@@ -4461,6 +4465,7 @@ document.addEventListener('click', e => {
       return call('api_saveHolding', [{ acct: $('hA').value, asset: $('hS').value, qty: q, time: q === null ? null : Date.now(), mode: $('hM').value }], () => { toast('已新增'); render(); });
     }
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
+    case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
     case 'qsClear': A.qs.clear(); qsPaint(); return;
     case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('giftTxt'); if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } } return;
     case 'giftSave': return call('api_saveGifts', [A.acct, $('giftTxt').value], () => toast('獲贈紀錄已儲存'));
