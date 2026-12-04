@@ -186,7 +186,9 @@
   .gift .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--ink2); cursor: pointer; }
   .gift .lnk:hover { color: var(--ink); text-decoration: underline; }
   .gift h2 .lnk { font-weight: inherit; font-size: inherit; color: inherit; }
-  .gift textarea { width: 100%; }
+  .giftadd { display: grid; grid-template-columns: 150px minmax(120px, 1fr) minmax(200px, 2.4fr) auto; gap: 8px; align-items: center; }
+  .giftadd input { width: 100%; }
+  input[type=date] { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
   .ic .bdg.ai { border-color: #8b7fd6; color: #5b4fb0; }
   .ic .icai { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 12.5px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
   .ic .icai .ics { color: var(--muted); }
@@ -461,7 +463,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.41';
+const APP_UI_VER = '3.42';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1739,13 +1741,52 @@ function vOverview() {
   nwWire();
 }
 /** 🎁 獲贈紀錄：資產總覽最下面、預設收合的純文字備忘（不計入資產） */
-function giftHtml() {
+/**
+ * 獲贈紀錄：一筆一列（日期、來自、內容），存在設定工作表「獲贈:帳戶名」那一格，
+ * 每行一筆「日期｜來自｜內容」（舊版的純文字一行一筆也讀得懂）。不計入資產。
+ */
+function giftList() {
   const txt = ((A.raw.settings.gifts || {})[A.acct] || '');
-  const n = txt.split('\n').filter(x => x.trim()).length;
-  if (!A.giftOpen) return `<div class="gift mt"><button class="lnk" data-act="giftToggle">▸ 🎁 獲贈紀錄</button><small class="muted">${n ? n + ' 行' : '尚無'}</small></div>`;
-  return `<div class="card mt gift" id="giftCard"><h2><button class="lnk" data-act="giftToggle">▾ 🎁 獲贈紀錄</button><small class="muted" style="font-weight:400">備忘用，不計入資產</small></h2>
-    <textarea id="giftTxt" rows="6" placeholder="一行一筆，例如：2026-11-20　媽媽送　金條 1 oz">${esc(txt)}</textarea>
-    <div class="row mt" style="justify-content:flex-end"><button class="btn sm primary" data-act="giftSave">儲存</button></div></div>`;
+  return txt.split('\n').map(x => x.trim()).filter(Boolean).map(line => {
+    if (line.indexOf('｜') >= 0) { const p = line.split('｜'); return { d: (p[0] || '').trim(), f: (p[1] || '').trim(), t: p.slice(2).join('｜').trim() }; }
+    const m = /^(\d{4}-\d{1,2}-\d{1,2})\s+(\S+)\s+(.+)$/.exec(line);
+    return m ? { d: m[1], f: m[2], t: m[3] } : { d: '', f: '', t: line };
+  });
+}
+function giftSave(list, msg) {
+  const clean = v => String(v || '').replace(/[｜\r\n]+/g, ' ').trim();
+  const txt = list.map(g => ({ d: clean(g.d), f: clean(g.f), t: clean(g.t) })).filter(g => g.d || g.f || g.t)
+    .sort((a, b) => (b.d || '').localeCompare(a.d || ''))
+    .map(g => g.d + '｜' + g.f + '｜' + g.t).join('\n');
+  call('api_saveGifts', [A.acct, txt], () => { toast(msg); render(); });
+}
+function giftHtml() {
+  const list = giftList();
+  if (!A.giftOpen) return `<div class="gift mt"><button class="lnk" data-act="giftToggle">▸ 獲贈紀錄</button><small class="muted">${list.length ? list.length + ' 筆' : '尚無'}</small></div>`;
+  const rows = list.map((g, i) => ({ g: g, i: i })).sort((a, b) => (b.g.d || '').localeCompare(a.g.d || ''));
+  return `<div class="card mt gift" id="giftCard"><h2><button class="lnk" data-act="giftToggle">▾ 獲贈紀錄</button><small class="muted" style="font-weight:400">備忘用，不計入資產</small></h2>
+    <div class="giftadd"><input type="date" id="gfD" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}" aria-label="日期">
+      <input type="text" id="gfF" placeholder="來自（例如：媽媽）" aria-label="來自">
+      <input type="text" id="gfT" placeholder="內容（例如：金條 1 oz）" aria-label="內容">
+      <button class="btn primary" data-act="giftAdd">新增</button></div>
+    ${rows.length ? `<div class="tw mt"><table><thead><tr><th class="l" style="width:120px">日期</th><th class="l" style="width:180px">來自</th><th class="l">內容</th><th style="width:70px"></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td class="l">${esc(r.g.d) || '<span class="muted">—</span>'}</td><td class="l">${esc(r.g.f) || '<span class="muted">—</span>'}</td><td class="l" style="white-space:normal">${esc(r.g.t)}</td>
+        <td><button class="ibtn" data-act="giftEdit" data-i="${r.i}" title="編輯">✎</button><button class="ibtn" data-act="giftDel" data-i="${r.i}" title="刪除">✕</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted small" style="margin:10px 0 0">還沒有紀錄。填好日期、來自、內容後按「新增」。</p>'}</div>`;
+}
+function openGiftEdit(i) {
+  const list = giftList(), g = list[i]; if (!g) return;
+  modal(`<h3>編輯獲贈紀錄</h3><div class="fg">
+    <label>日期<input type="date" id="geD" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(g.d) ? g.d : '')}"></label>
+    <label>來自<input type="text" id="geF" value="${esc(g.f)}"></label>
+    <label class="full">內容<input type="text" id="geT" value="${esc(g.t)}"></label></div>
+    <div class="foot"><button class="btn danger" data-m="del" style="margin-right:auto">刪除</button><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    if (act === 'del') { closeModal(); list.splice(i, 1); return giftSave(list, '已刪除一筆獲贈紀錄'); }
+    if (act !== 'ok') return;
+    const t = $('geT').value.trim(), f = $('geF').value.trim();
+    if (!t && !f) return toast('請填來自或內容', true);
+    list[i] = { d: $('geD').value, f: f, t: t }; closeModal(); giftSave(list, '獲贈紀錄已儲存');
+  });
 }
 /** 目前帳戶是否用到這個資產：有持倉設定，或有任何掛單（含已成交、暫停） */
 function acctUses(name, acct) {
@@ -4010,6 +4051,18 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+▸ 獲贈紀錄⇒▸ Gifts received
+▾ 獲贈紀錄⇒▾ Gifts received
+來自⇒From
+內容⇒Details
+來自（例如：媽媽）⇒From (e.g. Mom)
+內容（例如：金條 1 oz）⇒Details (e.g. 1 oz gold bar)
+編輯獲贈紀錄⇒Edit gift
+刪除獲贈紀錄⇒Delete gift
+已新增一筆獲贈紀錄⇒Gift added
+已刪除一筆獲贈紀錄⇒Gift deleted
+請填來自或內容⇒Enter who it's from or the details
+還沒有紀錄。填好日期、來自、內容後按「新增」。⇒No gifts yet. Fill in date, from and details, then click Add.
 換頭像⇒Change avatar
 狐狸⇒Fox
 熊貓⇒Panda
@@ -4163,6 +4216,7 @@ const I18N_RULES = [
   [/^現價 (.+)$/, 'Prices $1'],
   [/^(\d+) 天後$/, 'in $1 days'],
   [/^(\d+) 行$/, '$1 lines'],
+  [/^(\d+) 筆$/, '$1 entries'],
   [/^(.+) 的頭像$/, "$1's avatar"],
   [/^已換成「(.+)」$/, 'Avatar changed'],
   [/^已選 (\d+) 格$/, '$1 cells selected'],
@@ -4564,8 +4618,14 @@ document.addEventListener('click', e => {
     case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
     case 'fogToggle': A.fogOpen = !A.fogOpen; { const k = document.querySelector('.kpis.fog'); if (k) { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; } } return;
     case 'qsClear': A.qs.clear(); qsPaint(); return;
-    case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('giftTxt'); if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); } } return;
-    case 'giftSave': return call('api_saveGifts', [A.acct, $('giftTxt').value], () => toast('獲贈紀錄已儲存'));
+    case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('gfF'); if (t) { t.scrollIntoView({ block: 'nearest' }); t.focus(); } } return;
+    case 'giftAdd': {
+      const g = { d: $('gfD').value, f: $('gfF').value.trim(), t: $('gfT').value.trim() };
+      if (!g.t && !g.f) return toast('請填來自或內容', true);
+      const list = giftList(); list.push(g); return giftSave(list, '已新增一筆獲贈紀錄');
+    }
+    case 'giftEdit': return openGiftEdit(+d.i);
+    case 'giftDel': { const list = giftList(), g = list[+d.i]; if (!g) return; return confirmBox('刪除獲贈紀錄', esc([g.d, g.f, g.t].filter(Boolean).join('　')), '刪除', () => { list.splice(+d.i, 1); giftSave(list, '已刪除一筆獲贈紀錄'); }); }
     case 'saveNotes': return call('api_saveNotes', [A.acct, $('sNotes').value], () => toast(`「${A.acct}」的筆記已儲存`));
     case 'acctAdd': { const n = $('newAcct').value.trim(); if (!n) return toast('請輸入帳戶名稱', true); return call('api_addAccount', [n], () => { toast(`已新增帳戶「${n}」`); render(); }); }
     case 'acctUse': A.acct = d.a; setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } return render();
