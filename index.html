@@ -461,6 +461,22 @@
   .nwfog.open > .sum, .nwfog.open > .box { filter: none; user-select: auto; -webkit-user-select: auto; }
   .nwfog.open { cursor: default; }
   @media (prefers-reduced-motion: reduce) { .nwfog > .sum, .nwfog > .box { transition: none; } }
+  .rzoom { margin: 2px 0 8px; }
+  .rzbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .rzbar .chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .rzbar .chips button { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ink2); }
+  .rzbar .chips button:hover { color: var(--ink); border-color: #c5cdd6; }
+  .rzbar .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .rzs { position: relative; height: 22px; margin: 0 14px 0 66px; }
+  .rztrack { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: #e3e8ee; }
+  .rzsel { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; opacity: .55; }
+  .rzs input[type=range] { position: absolute; left: 0; top: 0; width: 100%; height: 22px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+  .rzs input[type=range]::-webkit-slider-runnable-track { background: none; height: 22px; }
+  .rzs input[type=range]::-moz-range-track { background: none; }
+  .rzs input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); box-shadow: 0 1px 2px rgba(23,33,43,.2); cursor: ew-resize; }
+  .rzs input[type=range]::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); cursor: ew-resize; }
+  .rzs input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 600px) { .rzs { margin-left: 50px; } }
 </style>
 </head>
 <body>
@@ -500,7 +516,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.51';
+const APP_UI_VER = '3.52';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -3287,7 +3303,7 @@ function vReal() {
     h += '</div>';
   }
   if (f.asset === '全部' && list.length) h += `<p class="small muted" style="margin:-2px 0 10px">選單一資產可以看淨部位、成本與歷史價格圖。在「數量」「金額」格子上拖曳選取，右下角會即時加總。</p>`;
-  if (all.some(t => t.asset === f.asset)) h += `<div class="card" style="margin-bottom:12px"><h2>${logo(f.asset, 18)} ${esc(f.asset)} 歷史價格與買賣 <small class="muted" style="font-weight:400">${f.side === '全部' ? '' : '只畫' + f.side + '入／出'}${f.year ? ' · ' + f.year + ' 年' : ''}</small></h2><div id="rChart" style="position:relative"></div><div id="rChartMeta" class="small muted" style="margin-top:6px"></div><div class="legend" style="margin-top:4px"><span><i style="background:var(--placed)"></i>買入</span><span><i style="background:var(--plan)"></i>賣出</span><span class="muted">圓點大小 = 數量 · 點圓點可跳到該筆交易</span>${(s.holdings.find(x => x.acct === A.acct && x.asset === f.asset) || {}).t0 ? '<span><i style="background:rgba(23,33,43,.09);border:1px dashed #8a95a1"></i>基準時間之前（只記基準量，沒有逐筆紀錄）</span>' : ''}</div></div>`;
+  if (all.some(t => t.asset === f.asset)) h += `<div class="card" style="margin-bottom:12px"><h2>${logo(f.asset, 18)} ${esc(f.asset)} 歷史價格與買賣 <small class="muted" style="font-weight:400">${f.side === '全部' ? '' : '只畫' + f.side + '入／出'}${f.year ? ' · ' + f.year + ' 年' : ''}</small></h2><div id="rZoom" class="rzoom"></div><div id="rChart" style="position:relative"></div><div id="rChartMeta" class="small muted" style="margin-top:6px"></div><div class="legend" style="margin-top:4px"><span><i style="background:var(--placed)"></i>買入</span><span><i style="background:var(--plan)"></i>賣出</span><span class="muted">圓點大小 = 數量 · 點圓點可跳到該筆交易</span>${(s.holdings.find(x => x.acct === A.acct && x.asset === f.asset) || {}).t0 ? '<span><i style="background:rgba(23,33,43,.09);border:1px dashed #8a95a1"></i>基準時間之前（只記基準量，沒有逐筆紀錄）</span>' : ''}</div></div>`;
   if (!list.length) { view().innerHTML = h + `<div class="card empty">${all.length ? '沒有符合篩選的紀錄' : '還沒有真實交易紀錄。按「⇪ 匯入」可以一次貼上多筆，或「＋ 新增交易」逐筆輸入。'}</div>` + doneSection(); realChart(); return; }
   const selAll = list.every(t => A.rsel.has(t.id));
   h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="c"><input type="checkbox" data-act="rselAll" ${selAll ? 'checked' : ''}></th><th class="l">時間</th><th class="l">資產</th><th class="c">方向</th><th>價格</th><th>數量</th><th>金額</th>${A.rNotes ? '<th class="l">備註</th>' : ''}<th></th></tr></thead><tbody>`;
@@ -3463,9 +3479,23 @@ function realChart() {
   if (cur) line.push([Date.now(), cur]);
   const pts = ts.map(t => ({ x: t.time, y: t.price, t: t })).filter(p => p.y > 0);
   if (!line.length && !pts.length) { host.innerHTML = `<div class="empty" style="padding:18px">${PH.loading[asset] ? '正在抓歷史價格…' : '沒有可以畫的資料'}</div>`; return; }
-  const xs = line.map(p => p[0]).concat(pts.map(p => p.x)), ys = line.map(p => p[1]).concat(pts.map(p => p.y));
-  let x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
-  if (x1 - x0 < 30 * 864e5) { x0 -= 15 * 864e5; x1 += 15 * 864e5; }
+  const xsAll = line.map(p => p[0]).concat(pts.map(p => p.x));
+  let X0 = Math.min.apply(null, xsAll), X1 = Math.max.apply(null, xsAll);
+  if (X1 - X0 < 30 * 864e5) { X0 -= 15 * 864e5; X1 += 15 * 864e5; }
+  // 時間縮放：RZ.a／RZ.b 是全期間的千分位（0–1000）
+  RZ.full = [X0, X1];
+  if (RZ.days) RZ.a = Math.max(0, Math.min(990, Math.round((Date.now() - RZ.days * 864e5 - X0) / (X1 - X0) * 1000)));
+  let x0 = X0 + (X1 - X0) * RZ.a / 1000, x1 = X0 + (X1 - X0) * RZ.b / 1000;
+  if (x1 - x0 < 7 * 864e5) x1 = x0 + 7 * 864e5;
+  { // 視窗外的價格點只留邊界各一個，讓線條接得上
+    const inW = line.filter(p => p[0] >= x0 && p[0] <= x1), before = line.filter(p => p[0] < x0).pop(), after = line.find(p => p[0] > x1);
+    line = (before ? [before] : []).concat(inW, after ? [after] : []);
+  }
+  const ptsW = pts.filter(p => p.x >= x0 && p.x <= x1);
+  pts.length = 0; ptsW.forEach(p => pts.push(p));
+  rzControls();
+  const ys = line.filter(p => p[0] >= x0 && p[0] <= x1).map(p => p[1]).concat(pts.map(p => p.y)).concat(line.length ? [] : [1]);
+  if (!ys.length) line.forEach(p => ys.push(p[1]));
   const logY = A.rf.log !== false && Math.max.apply(null, ys) / Math.min.apply(null, ys) > 8;
   const yv = v => logY ? Math.log(v) : v;
   let yMin = Math.min.apply(null, ys), yMax = Math.max.apply(null, ys);
@@ -3493,7 +3523,8 @@ function realChart() {
     svg += `<text x="${(right ? bx + 6 : bx - 6).toFixed(1)}" y="${padT + 12}" text-anchor="${right ? 'start' : 'end'}" fill="#6b7785" font-size="11">${esc(lbl)}</text>`;
   }
   // price line
-  if (line.length > 1) svg += `<path d="${line.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#2f6aa3" stroke-width="1.6"/>`;
+  svg += `<defs><clipPath id="rClip"><rect x="${padL}" y="0" width="${W - padL - padR}" height="${H}"/></clipPath></defs>`;
+  if (line.length > 1) svg += `<path clip-path="url(#rClip)" d="${line.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#2f6aa3" stroke-width="1.6"/>`;
   // trade dots
   const qmax = Math.max.apply(null, pts.map(p => p.t.qty).concat([1e-12]));
   pts.forEach((p, i) => {
@@ -3519,6 +3550,30 @@ function realChart() {
   });
   const meta = $('rChartMeta');
   if (meta) meta.innerHTML = `${ph && ph.source ? `價格線：${esc(ph.source)}，${esc(ph.updated || '')} 更新` : (PH.loading[asset] ? '正在抓歷史價格…' : `沒有歷史價格${PH.fail[asset] ? '（' + esc(PH.fail[asset]) + '）' : ''}，只畫交易點`)}　·　以 ${esc(dccy)} 計${native !== dccy ? '（價格線用最新匯率換算）' : ''}　·　${logY ? '對數刻度' : '線性刻度'} <span class="tlink" data-act="rfLog">切換</span>　·　<span class="tlink" data-act="phRefresh">重新抓取</span>`;
+}
+// ── 價格圖的時間縮放：預設期間按鈕＋雙把手拉霸（拖曳中即時重畫）
+const RZ = { a: 0, b: 1000, days: 0, full: null };
+const RZ_PRESETS = [[30, '1 個月'], [91, '3 個月'], [182, '6 個月'], [365, '1 年'], [1095, '3 年'], [1826, '5 年'], [0, '全部']];
+function rzLabel() {
+  if (!RZ.full) return '';
+  const [X0, X1] = RZ.full, d = t => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+  return d(X0 + (X1 - X0) * RZ.a / 1000) + ' – ' + d(Math.min(X0 + (X1 - X0) * RZ.b / 1000, Date.now()));
+}
+function rzControls() {
+  const host = $('rZoom'); if (!host) return;
+  if (!host.dataset.ready) {
+    host.dataset.ready = '1';
+    host.innerHTML = `<div class="rzbar"><span class="chips">${RZ_PRESETS.map(p => `<button data-act="rzPreset" data-days="${p[0]}">${p[1]}</button>`).join('')}</span><span class="muted small" id="rzLbl"></span></div>
+      <div class="rzs"><div class="rztrack"><div class="rzsel" id="rzSel"></div></div>
+        <input type="range" id="rzA" min="0" max="1000" step="1" aria-label="起點"><input type="range" id="rzB" min="0" max="1000" step="1" aria-label="終點"></div>`;
+    const ia = $('rzA'), ib = $('rzB');
+    const onIn = () => { let a = +ia.value, b = +ib.value; if (b - a < 4) { if (document.activeElement === ia) a = b - 4; else b = a + 4; } RZ.a = Math.max(0, a); RZ.b = Math.min(1000, b); RZ.days = 0; realChart(); };
+    ia.addEventListener('input', onIn); ib.addEventListener('input', onIn);
+  }
+  $('rzA').value = RZ.a; $('rzB').value = RZ.b;
+  const sel = $('rzSel'); sel.style.left = (RZ.a / 10) + '%'; sel.style.width = ((RZ.b - RZ.a) / 10) + '%';
+  $('rzLbl').textContent = rzLabel();
+  host.querySelectorAll('[data-act=rzPreset]').forEach(b => b.classList.toggle('on', RZ.b === 1000 && ((+b.dataset.days === 0 && RZ.a === 0 && !RZ.days) || +b.dataset.days === RZ.days)));
 }
 // 點圖上的圓點 → 捲到下方表格裡那一筆並閃一下
 function realGoto(id) {
@@ -4256,6 +4311,10 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+1 個月⇒1M
+6 個月⇒6M
+3 年⇒3Y
+5 年⇒5Y
 基準時間之前（只記基準量，沒有逐筆紀錄）⇒Before the base time (only the base quantity is recorded, no trade details)
 ＋ 新增資產的基準⇒＋ Add a base for an asset
 新增資產的基準⇒Add a base for an asset
@@ -4829,7 +4888,7 @@ document.addEventListener('click', e => {
     case 'rfSide': A.rf.side = d.v; return render();
     case 'rfTogglePending': A.rf.pending = !A.rf.pending; return render();
     case 'rfPending': { const p1 = A.s.real.find(t => inAcct(t) && !t.confirmed); A.rf = { asset: p1 ? p1.asset : A.rf.asset, side: '全部', year: '', pending: true }; return render(); }
-    case 'rfPick': A.rf.asset = d.asset; return render();
+    case 'rfPick': A.rf.asset = d.asset; if (!RZ.days) { RZ.a = 0; RZ.b = 1000; } return render();
     case 'editReal': return openReal(d.id);
     case 'addReal': return openReal(null);
     case 'fetchLogos': return fetchLogos();
@@ -4838,6 +4897,7 @@ document.addEventListener('click', e => {
     case 'doneToggle': A.doneOpen = !A.doneOpen; render(); { const el = $('doneCard'); if (el && A.doneOpen) el.scrollIntoView({ block: 'nearest' }); } return;
     case 'doneAdd': return openDone(null);
     case 'doneEdit': return openDone(d.id);
+    case 'rzPreset': { const dd = +d.days; RZ.days = dd; RZ.b = 1000; if (!dd) RZ.a = 0; return realChart(); }
     case 'rfLog': A.rf.log = A.rf.log === false ? true : false; return realChart();
     case 'phRefresh': PH.cache[A.rf.asset] = null; PH.fail[A.rf.asset] = ''; LS.del(phKey(A.rf.asset)); phLoad(A.rf.asset, true); return realChart();
     case 'lkGo': return doUnlock();
@@ -4902,7 +4962,7 @@ document.addEventListener('change', e => {
     case 'ofAsset': A.of.asset = el.value; return render();
     case 'ofHint': A.of.hint = el.value; return render();
     case 'tfAsset': A.tf.asset = el.value; return render();
-    case 'rfAsset': A.rf.asset = el.value; return render();
+    case 'rfAsset': A.rf.asset = el.value; if (!RZ.days) { RZ.a = 0; RZ.b = 1000; } return render();
     case 'rfYear': A.rf.year = el.value; return render();
     case 'rsel': if (el.checked) A.rsel.add(d.id); else A.rsel.delete(d.id); el.closest('tr').classList.toggle('sel', el.checked); return renderRealBatch();
     case 'rselAll': realList().forEach(t => { if (el.checked) A.rsel.add(t.id); else A.rsel.delete(t.id); }); return render();
