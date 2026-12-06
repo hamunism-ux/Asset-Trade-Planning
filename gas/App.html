@@ -180,7 +180,7 @@
   .ic .ev.est .t { text-decoration: underline dashed #a3a3a3; text-underline-offset: 3px; }
   .ic .ev .m { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
   .ic .ev .m span + span::before { content: " · "; }
-  .ic .bdg { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 400; }
+  .ic .bdg { display: inline-block; white-space: nowrap; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 400; }
   .ic .bdg.new { border-color: #d9534f; color: #c0392b; }
   .gift:not(.card) { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .gift .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--ink2); cursor: pointer; }
@@ -552,7 +552,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.60';
+const APP_UI_VER = '3.61';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1398,7 +1398,8 @@ function icBuild(d) {
   const alt = (ai.groups || []).filter(g => /^alt/.test(g.id))[0];
   const gOf = ev => ev.sym ? grp[ev.sym] : (['macro', 'politics', 'tech'].indexOf(ev.c) >= 0 ? 'macro' : ev.c === 'crypto' ? (alt ? alt.id : 'macro') : null);
   const isHol = ev => ev.k === 'holiday' || ev.c === 'holiday' || /休市/.test(ev.t || '');
-  const covered = ev => { const m = meta[gOf(ev)]; return !!(m && m.from && ev.d >= m.from && ev.d <= m.to); };
+  // 人工事件只要有任何一天落在 AI 整理過的期間（含 11 月開始、12 月還沒結束這種跨期事件），就交給 AI 那份
+  const covered = ev => { const m = meta[gOf(ev)]; return !!(m && m.from && icEnd(ev) >= m.from && ev.d <= m.to); };
   const base = icMerge((d.manual || []).filter(m => isHol(m) || !covered(m)), d.auto);
   const au = base.filter(x => x.src === 'auto');
   const aiEv = (ai.events || []).filter(a => !(a.sym && a.k && au.some(x => x.sym === a.sym && x.k === a.k && Math.abs(icParse(x.d) - icParse(a.d)) <= 21 * 864e5)))
@@ -1452,11 +1453,12 @@ function icLabel(ev, st) {
 }
 function icEvHtml(ev, st) {
   const lb = icLabel(ev, st), past = icEnd(ev) < icToday(), meta = [];
-  if (ev.e && ev.e > ev.d) meta.push('至 ' + ev.e.slice(5).replace('-', '/'));
+  const ongoing = ev.d < icToday() && !past;
+  if (ev.e && ev.e > ev.d) meta.push(ongoing ? `${ev.d.slice(5).replace('-', '/')} 起，至 ${ev.e.slice(5).replace('-', '/')}` : '至 ' + ev.e.slice(5).replace('-', '/'));
   if (ev.tm) meta.push(esc(ev.tm)); if (ev.pl) meta.push(esc(ev.pl)); if (ev.n) meta.push(esc(ev.n));
   if (ev.u && /^https?:/.test(ev.u)) meta.push(`<a href="${esc(ev.u)}" target="_blank" rel="noopener">來源</a>`);
   const isNew = icWithin7(ev.added), isChg = !isNew && icWithin7(ev.changed);
-  const b = (ev.st === 'e' ? '<span class="bdg">預估</span>' : '') + (ev.src === 'auto' ? '<span class="bdg">自動</span>' : '') + (ev.src === 'ai' ? '<span class="bdg ai">AI</span>' : '') + (isNew ? '<span class="bdg new">新</span>' : '') + (isChg ? '<span class="bdg new">改</span>' : '');
+  const b = (ongoing ? '<span class="bdg">進行中</span>' : '') + (ev.st === 'e' ? '<span class="bdg">預估</span>' : '') + (ev.src === 'auto' ? '<span class="bdg">自動</span>' : '') + (ev.src === 'ai' ? '<span class="bdg ai">AI</span>' : '') + (isNew ? '<span class="bdg new">新</span>' : '') + (isChg ? '<span class="bdg new">改</span>' : '');
   return `<div class="ev ${ev.st === 'e' ? 'est' : ''} ${past ? 'past' : ''}">${lb.color ? `<span class="tag" style="background:${esc(lb.color)}">${esc(lb.text)}</span>` : `<span class="tag cat">${esc(lb.text)}</span>`}<div><div class="t">${esc(ev.t)}${b}</div>${meta.length ? `<div class="m">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}</div></div>`;
 }
 function icMainHtml(st) {
@@ -1486,7 +1488,9 @@ function icMainHtml(st) {
   else if (st.range === 'month') { const a = icFmt(new Date(t.getFullYear(), t.getMonth(), 1)), b = icFmt(new Date(t.getFullYear(), t.getMonth() + 1, 0)); list = list.filter(ev => icEnd(ev) >= a && ev.d <= b); }
   else if (!st.past) list = list.filter(ev => icEnd(ev) >= today);
   if (!list.length) return '<div class="empty">這個範圍沒有事件。試試打開「顯示已結束」或切到「全部」。</div>';
-  const groups = new Map(); list.forEach(ev => { if (!groups.has(ev.d)) groups.set(ev.d, []); groups.get(ev.d).push(ev); });
+  // 已經開始、還沒結束的多日事件（例如 11/09–12/31）不要排在過去的日期，放到今天、標「進行中」（打開「顯示已結束」時照原日期排）
+  const keyOf = ev => !st.past && ev.d < today && icEnd(ev) >= today ? today : ev.d;
+  const groups = new Map(); list.slice().sort((a, b) => keyOf(a).localeCompare(keyOf(b))).forEach(ev => { const k = keyOf(ev); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(ev); });
   let h = '';
   groups.forEach((g, d) => {
     const dt = icParse(d), diff = Math.round((dt - t) / 864e5);
@@ -4424,6 +4428,7 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+進行中⇒Ongoing
 這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。⇒This account has no assets that can be simulated (private funds, physical gold, real estate, cash and loans don't apply).
 顯示目前掛單⇒Show current orders
 目前已掛單⇒Current placed
@@ -4624,6 +4629,7 @@ GOOGLEFINANCE 代碼或 CoinGecko ID（有市價的才填）⇒GOOGLEFINANCE tic
 
 // 含數字／變數的樣板（先整句比對，不中再試這些）
 const I18N_RULES = [
+  [/^(\d\d\/\d\d) 起，至 (\d\d\/\d\d)$/, '$1 – $2'],
   [/^有新版 v(.+?)，點這裡更新$/, 'New version v$1 — tap to update'],
   [/^已更新到 v(.+)$/, 'Updated to v$1'],
   [/^⚠ (.+) 的現價暫時抓不到（CoinGecko、Kraken、Coinbase、GOOGLEFINANCE 都沒回應），顯示的是(.*) 的舊價$/, '⚠ $1: live price unavailable (CoinGecko, Kraken, Coinbase and GOOGLEFINANCE all failed); showing the price from$2'],
