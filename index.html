@@ -491,7 +491,7 @@
     .tools #gAcct { max-width: 112px; font-weight: 600; }
     .tools #gCcy { max-width: 66px; }
     .tools .btn.sm { padding-left: 8px; padding-right: 8px; }
-    nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; order: 0; flex-basis: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+    nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; order: 0; flex-basis: auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
       gap: 0; padding: 3px 2px calc(3px + env(safe-area-inset-bottom)); overflow: visible; background: rgba(251,252,253,.94);
       -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); box-shadow: 0 -.5px 0 rgba(23,33,43,.18); }
     nav .ngrp { display: contents; }
@@ -521,6 +521,40 @@
     .mlang { display: inline-flex; }
     h2 { flex-wrap: wrap; row-gap: 6px; }
   }
+  /* ═══ 研究室（v3.63） ═══ */
+  .labgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .labcard { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-height: 128px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s; }
+  .labcard:hover { border-color: #b9c2cc; box-shadow: 0 4px 14px rgba(23,33,43,.07); }
+  .labcard b { font-size: 15.5px; font-weight: 650; }
+  .labcard .ld { color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .labcard small { margin-top: auto; font-size: 11.5px; }
+  .lk { font-size: 10.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); letter-spacing: .02em; }
+  .lk.builtin { color: var(--ink); border-color: var(--ink); }
+  .labempty ol { margin: 6px 0 8px; padding-left: 20px; line-height: 1.75; }
+  .labempty p { margin: 8px 0 0; }
+  .labbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .labbar .lt { font-size: 17px; font-weight: 650; }
+  .labbar .ld { font-size: 13px; }
+  .labhint { margin: -4px 0 8px; }
+  .labframe { display: block; width: 100%; height: calc(100vh - 250px); min-height: 460px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .labwrap.full { position: fixed; inset: 0; z-index: 60; background: var(--bg); padding: calc(env(safe-area-inset-top) + 10px) 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .labwrap.full .labbar { margin-bottom: 8px; }
+  .labwrap.full .labstage { flex: 1; min-height: 0; }
+  .labwrap.full .labframe { height: 100%; min-height: 0; }
+  .lbk { display: flex; gap: 18px; font-size: 14px; }
+  .lbk label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  label.blk { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+  label.blk input, label.blk textarea { width: 100%; box-sizing: border-box; }
+  #lbH { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 180px; }
+  .labcode { font: 11.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f4f6f8; border: 1px solid var(--line2); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 6px 0 0; color: #34404c; }
+  @media (max-width: 640px) {
+    .labgrid { grid-template-columns: 1fr; gap: 10px; }
+    .labcard { min-height: 0; }
+    .labframe { height: calc(100vh - 230px); min-height: 380px; }
+    .labbar .ld { display: none; }
+    .labbar .lt { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -529,7 +563,7 @@
   <nav id="nav">
     <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
     <span class="ngrp"><button data-v="orders" data-s="掛單" data-se="Orders"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="18" r="1.1"/></svg>掛單簿</button><button data-v="trades" data-s="成交" data-se="Fills"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>掛單成交狀態</button><button data-v="sim" data-s="模擬" data-se="Sim"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 20v-4M10.3 20v-7M14.6 20v-10M19 20V5"/></svg>掛單情境模擬</button></span>
-    <span class="ngrp"><button data-v="calendar" data-s="行事曆" data-se="Calendar"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>投資人行事曆</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
+    <span class="ngrp"><button data-v="calendar" data-s="行事曆" data-se="Calendar"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>投資人行事曆</button><button data-v="lab" data-s="研究室" data-se="Lab"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.4 3.5v5.4L5.3 17.8a1.9 1.9 0 0 0 1.7 2.8h10a1.9 1.9 0 0 0 1.7-2.8l-5.1-8.9V3.5"/><path d="M7.4 14.6h9.2"/></svg>研究室</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
   </nav>
   <div class="tools">
     <button class="btn sm pxb" id="pxB" title="現價取得的時間，點一下看明細與更新">現價 —</button>
@@ -560,7 +594,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.62';
+const APP_UI_VER = '3.63';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -864,6 +898,20 @@ const LOCAL = {
     s.settings.gifts = s.settings.gifts || {};
     s.settings.gifts[acct] = String(text || '').slice(0, 20000);
   },
+  api_saveLabTool(s, t) {
+    if (s.settings.accounts.indexOf(t.acct) < 0) throw new Error('找不到帳戶 ' + t.acct);
+    const name = String(t.name || '').trim().slice(0, 60), kind = t.kind === 'html' ? 'html' : 'url', body = String(t.body || '').trim();
+    if (!name) throw new Error('請填工具名稱');
+    if (kind === 'url' && !/^https:\/\/\S+$/i.test(body)) throw new Error('網址要以 https:// 開頭');
+    if (kind === 'html' && !body) throw new Error('請貼上 HTML');
+    if (body.length > 360000) throw new Error('HTML 太長（上限約 360K 字），請改放到網站上用網址新增');
+    s.lab = s.lab || [];
+    let r = s.lab.find(x => x.id === t.id);
+    if (r && r.acct !== t.acct) throw new Error('找不到這個工具');
+    if (!r) { r = { id: t.id, acct: t.acct }; s.lab.push(r); }
+    Object.assign(r, { name: name, desc: String(t.desc || '').trim().slice(0, 200), kind: kind, body: body, updated: Date.now() });
+  },
+  api_deleteLabTool(s, acct, id) { s.lab = (s.lab || []).filter(x => !(x.id === id && x.acct === acct)); },
   api_saveNotes(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
     s.settings.notes[acct] = String(text || '');
@@ -1196,6 +1244,7 @@ function scopeAcct(s, raw) {
   s.assets = s.assets.filter(a => assetVisible(a.name, own));
   ['orders', 'trades', 'real', 'done', 'holdings'].forEach(k => { if (s[k]) s[k] = s[k].filter(mine); });
   if (s.snaps) s.snaps = s.snaps.filter(mine);
+  if (s.lab) s.lab = s.lab.filter(mine);
   const st = s.settings || {};
   ['notes', 'gifts'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
   // 原幣模式的合計幣別只看這個帳戶的資產
@@ -1340,11 +1389,123 @@ function go(v, extra) {
   render();
   window.scrollTo(0, 0);
 }
+// ───────────── 研究室：自製研究工具與小應用（v3.63） ─────────────
+/**
+ * 內建工具：之後請 Claude 做的工具放在這裡，電腦版與手機版會一起更新。
+ * 格式：{ id: 'b-xxx', name, desc, render: () => html, wire: host => {} }
+ */
+const LAB_BUILTIN = [];
+const LAB_KIND = { builtin: '內建', url: '網頁', html: 'HTML' };
+function labTools() {
+  const mine = (A.s.lab || []).slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  return LAB_BUILTIN.map(t => Object.assign({ kind: 'builtin' }, t)).concat(mine);
+}
+function vLab() {
+  const tools = labTools();
+  const t = A.labOpen ? tools.find(x => x.id === A.labOpen) : null;
+  if (t) return labToolView(t);
+  A.labOpen = null; A.labFull = false;
+  let h = `<h1>研究室 <small>自製的研究工具與小應用</small><span class="sp"></span><button class="btn pri" data-act="labAdd">＋ 新增工具</button></h1>`;
+  if (!tools.length) h += `<div class="card labempty"><b>還沒有工具</b><p>兩種放法：</p><ol>
+      <li>跟 Claude 說想要什麼工具（例如「做一個 BTC 定投回測」），會做成<b>內建工具</b>放進來，電腦版和手機版一起更新。</li>
+      <li>按右上角「＋ 新增工具」，貼上自己的<b>網頁網址</b>，或一整段 <b>HTML</b>（單一檔案的小應用）。</li></ol>
+      <p class="muted small">工具跟著帳戶走：在這個帳戶新增的工具，只有這個帳戶看得到。</p></div>`;
+  else h += `<div class="labgrid">${tools.map(x => `<button type="button" class="card labcard" data-act="labOpen" data-id="${esc(x.id)}">
+      <span class="lk ${x.kind}">${LAB_KIND[x.kind]}</span><b>${esc(x.name)}</b>${x.desc ? `<span class="ld">${esc(x.desc)}</span>` : ''}
+      ${x.updated ? `<small class="muted">更新 ${esc(localDay(x.updated))}</small>` : ''}</button>`).join('')}</div>`;
+  view().innerHTML = h;
+}
+/** 打開一個工具。畫面重新整理（自動更新、同步）時不重建，工具裡的狀態不會不見 */
+function labToolView(t) {
+  const key = t.id + ':' + (t.updated || 0) + ':' + A.acct;
+  const st0 = $('labStage');
+  if (st0 && st0.dataset.key === key) { const f = st0.querySelector('iframe.html'); if (f) labPost(f); return; }
+  const own = t.kind !== 'builtin';
+  view().innerHTML = `<div class="labwrap ${A.labFull ? 'full' : ''}" id="labWrap"><div class="labbar">
+      <button class="btn sm" data-act="labBack">← 研究室</button><b class="lt">${esc(t.name)}</b>${t.desc ? `<span class="muted ld">${esc(t.desc)}</span>` : ''}<span class="sp"></span>
+      ${t.kind === 'url' ? '<button class="btn sm" data-act="labNewTab">新分頁開啟</button>' : ''}
+      <button class="btn sm" data-act="labFull" id="labFullB">${A.labFull ? '結束全螢幕' : '全螢幕'}</button>
+      ${own ? `<button class="btn sm" data-act="labEdit">編輯</button><button class="btn sm" data-act="labDel">刪除</button>` : ''}</div>
+    ${t.kind === 'url' ? '<p class="muted small labhint">有些網站不允許被嵌入，畫面空白時請按「新分頁開啟」。</p>' : ''}
+    <div class="labstage" id="labStage" data-key="${esc(key)}"></div></div>`;
+  const st = $('labStage');
+  if (t.kind === 'builtin') { st.innerHTML = t.render(); if (t.wire) t.wire(st); return; }
+  const f = document.createElement('iframe');
+  f.className = 'labframe ' + t.kind; f.title = t.name;
+  if (t.kind === 'url') {
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.src = t.body;
+  } else {
+    // 貼上的 HTML：隔離執行（沒有 allow-same-origin），碰不到這個 App 的資料、登入與同步金鑰
+    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals allow-downloads');
+    f.srcdoc = t.body;
+    f.addEventListener('load', () => labPost(f));
+  }
+  st.appendChild(f);
+}
+/** 給 HTML 工具的唯讀資料：目前帳戶的資產（原幣現價）、持倉、最新匯率 */
+function labData() {
+  const fx = (A.raw.fx && A.raw.fx.latest) || null, raw = {};
+  (A.raw.assets || []).forEach(a => raw[a.name] = a);
+  return { type: 'alp:data', v: 1, acct: A.acct, at: Date.now(),
+    fx: fx ? { USD: 1, TWD: fx.TWD || null, CNY: fx.CNY || null, HKD: fx.HKD || null, JPY: fx.JPY || null } : null,
+    assets: A.s.assets.map(a => { const r = raw[a.name] || {}; return { name: a.name, cat: catOf(a), ccy: r.ccy || a.ccy, price: r.price || null, qty: holdingOf(a.name) }; }) };
+}
+function labPost(f) { try { f.contentWindow.postMessage(labData(), '*'); } catch (e) { /* 工具還沒載入 */ } }
+window.addEventListener('message', e => {
+  const f = document.querySelector('#labStage iframe.html');
+  if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== 'alp:get') return;
+  labPost(f);
+});
+function labEditDlg(t) {
+  t = t || { kind: 'html', name: '', desc: '', body: '' };
+  modal(`<h3>${t.id ? '編輯工具' : '新增工具'}</h3>
+    <div class="fg"><label><span>名稱</span><input id="lbN" maxlength="60" value="${esc(t.name)}"></label>
+      <label><span>說明（選填）</span><input id="lbD" maxlength="200" value="${esc(t.desc)}"></label></div>
+    <div class="lbk mt"><label><input type="radio" name="lbK" value="html" ${t.kind !== 'url' ? 'checked' : ''}> 貼上 HTML</label><label><input type="radio" name="lbK" value="url" ${t.kind === 'url' ? 'checked' : ''}> 網頁連結</label></div>
+    <div id="lbUw" class="mt"><label class="blk"><span>網址</span><input id="lbU" placeholder="https://…" value="${t.kind === 'url' ? esc(t.body) : ''}"></label></div>
+    <div id="lbHw" class="mt"><label class="blk"><span>HTML（整個檔案）</span><textarea id="lbH" rows="10" spellcheck="false" placeholder="<!DOCTYPE html>…">${t.kind === 'html' ? esc(t.body) : ''}</textarea></label>
+      <p class="muted small">在隔離的沙盒裡執行，碰不到這個 App 的資料、登入與同步金鑰。工具載入後會收到目前帳戶的資產、持倉、現價與匯率（唯讀）：</p>
+      <pre class="labcode">window.addEventListener('message', e =&gt; {
+  if (e.data &amp;&amp; e.data.type === 'alp:data') {
+    // e.data.assets：[{ name, cat, ccy, price, qty }]
+    // e.data.fx：{ USD: 1, TWD, CNY, HKD, JPY }（1 美元＝？）
+  }
+});
+parent.postMessage({ type: 'alp:get' }, '*');   // 需要時再要一次</pre></div>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn pri" data-m="ok">儲存</button></div>`, act => {
+    if (act !== 'ok') return;
+    const kind = ($('dlg').querySelector('input[name=lbK]:checked') || {}).value === 'url' ? 'url' : 'html';
+    const name = $('lbN').value.trim(), body = (kind === 'url' ? $('lbU').value : $('lbH').value).trim();
+    if (!name) return toast('請填工具名稱', true);
+    if (kind === 'url' && !/^https:\/\/\S+$/i.test(body)) return toast('網址要以 https:// 開頭', true);
+    if (kind === 'html' && !body) return toast('請貼上 HTML', true);
+    const id = t.id || uid('L');
+    call('api_saveLabTool', [{ id: id, acct: A.acct, name: name, desc: $('lbD').value.trim(), kind: kind, body: body }], () => { closeModal(); A.labOpen = id; toast(t.id ? '已更新工具' : '已新增工具'); render(); });
+  }, 'wide');
+  const sync = () => { const u = ($('dlg').querySelector('input[name=lbK]:checked') || {}).value === 'url'; $('lbUw').style.display = u ? '' : 'none'; $('lbHw').style.display = u ? 'none' : ''; };
+  $('dlg').querySelectorAll('input[name=lbK]').forEach(r => r.addEventListener('change', sync)); sync();
+  $('lbN').focus();
+}
+function labCur() { return labTools().find(x => x.id === A.labOpen); }
+function labAct(act) {
+  const t = labCur();
+  switch (act) {
+    case 'labAdd': return labEditDlg();
+    case 'labBack': A.labOpen = null; A.labFull = false; render(); window.scrollTo(0, 0); return;
+    case 'labFull': A.labFull = !A.labFull; $('labWrap').classList.toggle('full', A.labFull); $('labFullB').textContent = A.labFull ? '結束全螢幕' : '全螢幕'; return;
+    case 'labNewTab': if (t && t.kind === 'url') window.open(t.body, '_blank', 'noopener'); return;
+    case 'labEdit': if (t && t.kind !== 'builtin') labEditDlg(t); return;
+    case 'labDel': if (t && t.kind !== 'builtin') confirmBox('刪除工具', `確定刪除「${esc(t.name)}」？`, '刪除', () => call('api_deleteLabTool', [A.acct, t.id], () => { A.labOpen = null; A.labFull = false; toast('已刪除工具'); render(); }));
+  }
+}
+
 function render() {
   if (!A.s) return;
   if (A.s.needsSetup) return renderSetup();
   if (isLocked(A.acct)) { renderLock(); renderBatch(); renderRealBatch(); return; }
-  const f = { overview: vOverview, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, settings: vSettings }[A.view];
+  const f = { overview: vOverview, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, lab: vLab, settings: vSettings }[A.view];
   f();
   renderBatch();
   renderRealBatch();
@@ -4437,6 +4598,26 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+研究室⇒Lab
+自製的研究工具與小應用⇒Your own research tools and mini apps
+＋ 新增工具⇒+ Add tool
+新增工具⇒Add tool
+編輯工具⇒Edit tool
+還沒有工具⇒No tools yet
+← 研究室⇒← Lab
+新分頁開啟⇒Open in new tab
+全螢幕⇒Full screen
+結束全螢幕⇒Exit full screen
+內建⇒Built-in
+貼上 HTML⇒Paste HTML
+網頁連結⇒Web link
+HTML（整個檔案）⇒HTML (whole file)
+說明（選填）⇒Description (optional)
+刪除工具⇒Delete tool
+已新增工具⇒Tool added
+已更新工具⇒Tool updated
+已刪除工具⇒Tool deleted
+有些網站不允許被嵌入，畫面空白時請按「新分頁開啟」。⇒Some sites refuse to be embedded; if this stays blank, use "Open in new tab".
 進行中⇒Ongoing
 這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。⇒This account has no assets that can be simulated (private funds, physical gold, real estate, cash and loans don't apply).
 顯示目前掛單⇒Show current orders
@@ -5057,6 +5238,8 @@ document.addEventListener('click', e => {
     case 'paiRetry': { const th = paiGet(A.acct, A.view); if (!th) return paiStart(); if (th.msgs.length && th.msgs[th.msgs.length - 1].role === 'user') return paiRun(A.acct, A.view, th, false); return paiStart(); }
     case 'paiCfg': paiClose(); go('settings'); setTimeout(() => { const c = $('aiCard'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }, 60); return;
     case 'qsClear': A.qs.clear(); qsPaint(); return;
+    case 'labAdd': case 'labBack': case 'labFull': case 'labNewTab': case 'labEdit': case 'labDel': return labAct(act);
+    case 'labOpen': A.labOpen = d.id; A.labFull = false; render(); window.scrollTo(0, 0); return;
     case 'giftToggle': A.giftOpen = !A.giftOpen; render(); if (A.giftOpen) { const t = $('gfF'); if (t) { t.scrollIntoView({ block: 'nearest' }); t.focus(); } } return;
     case 'giftAdd': {
       const g = { d: $('gfD').value, f: $('gfF').value.trim(), t: $('gfT').value.trim() };

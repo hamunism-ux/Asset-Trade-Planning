@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.62';
+const APP_VER = '3.63';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -386,6 +386,7 @@ function api_load() {
     real: real,
     snaps: readSnaps_(),
     snapAuto: !!PropertiesService.getScriptProperties().getProperty('SNAP_AUTO'),
+    lab: (() => { try { return readLab_(); } catch (e) { console.warn('lab', e); return []; } })(),
     done: readT_('DONE').map(d => ({ id: str_(d.id), acct: str_(d.acct), name: str_(d.name), amt: num_(d.amt) || 0, ccy: normCcy_(d.ccy || 'TWD'), year: str_(d.year), note: str_(d.note) })).filter(d => d.id && d.name),
     ver: APP_VER, now: Date.now(),
     ai: { hasKey: !!ai.key, hint: ai.key ? 'sk-ant-…' + ai.key.slice(-4) : '', model: ai.model, search: ai.search, models: AI_MODELS },
@@ -1098,6 +1099,7 @@ function api_renameAccount(oldName, newName) {
       const rg = aiSh.getRange(2, 3, aiSh.getLastRow() - 1, 1), v = rg.getValues();
       if (v.some(r => str_(r[0]) === oldName)) rg.setValues(v.map(r => [str_(r[0]) === oldName ? n : r[0]]));
     }
+    { const lab = readLab_(); if (lab.some(x => x.acct === oldName)) { lab.forEach(x => { if (x.acct === oldName) x.acct = n; }); writeLab_(lab); } }
     ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP'].forEach(t => {
       const rows = readT_(t);
       let touched = false;
@@ -1121,6 +1123,7 @@ function api_deleteAccount(name) {
       const v = aiSh.getRange(2, 3, aiSh.getLastRow() - 1, 1).getValues();
       for (let i = v.length - 1; i >= 0; i--) if (str_(v[i][0]) === name) aiSh.deleteRow(i + 2);
     }
+    { const lab = readLab_(), kl = lab.filter(x => x.acct !== name); if (kl.length !== lab.length) writeLab_(kl); }
     ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP'].forEach(t => {
       const rows = readT_(t), keep = rows.filter(r => str_(r.acct) !== name);
       if (keep.length !== rows.length) writeT_(t, keep);
@@ -1884,6 +1887,78 @@ function calAiAuto_(t0) {
   return (done.length ? 'AI 行事曆已更新：' + done.join('、') : '') + (fail.length ? '\nAI 行事曆失敗：' + fail.join('；') : '');
 }
 
+// ───────────────────────── 研究室（自製研究工具與小應用） ─────────────────────────
+// 每個帳戶各自一份。工具可以是「網頁連結」或「貼上的 HTML」（在網頁上以隔離的沙盒執行）。
+// HTML 較長時分段存在同一列後面的欄位（每格最多 45,000 字，最多 8 格）。
+const LAB_SHEET = '研究室';
+const LAB_COLS = ['ID', '帳戶', '名稱', '說明', '類型', '更新時間', '內容'];
+const LAB_CHUNK = 45000, LAB_MAXCH = 8;
+function labSheet_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(LAB_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LAB_SHEET);
+    sh.getRange(1, 1, 1, LAB_COLS.length).setValues([LAB_COLS]).setFontWeight('bold').setBackground('#22313f').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function readLab_() {
+  const sh = ss_().getSheetByName(LAB_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const nc = Math.max(LAB_COLS.length, sh.getLastColumn());
+  return sh.getRange(2, 1, sh.getLastRow() - 1, nc).getValues().map(r => ({
+    id: str_(r[0]), acct: str_(r[1]), name: str_(r[2]), desc: str_(r[3]), kind: str_(r[4]) === 'html' ? 'html' : 'url',
+    updated: ms_(r[5]), body: r.slice(6).map(v => v === null || v === undefined ? '' : String(v)).join('')
+  })).filter(t => t.id && t.acct && t.name);
+}
+function writeLab_(list) {
+  const sh = labSheet_();
+  const safe = v => /^[=+\-@]/.test(String(v)) ? "'" + v : v;
+  const rows = list.map(t => {
+    const parts = [];
+    for (let i = 0; i < Math.max(1, Math.ceil(t.body.length / LAB_CHUNK)); i++) parts.push(safe(t.body.slice(i * LAB_CHUNK, (i + 1) * LAB_CHUNK)));
+    return [t.id, t.acct, safe(t.name), safe(t.desc), t.kind, t.updated ? new Date(t.updated) : new Date()].concat(parts);
+  });
+  const nc = Math.max(LAB_COLS.length, sh.getLastColumn(), ...rows.map(r => r.length));
+  if (sh.getMaxColumns() < nc) sh.insertColumnsAfter(sh.getMaxColumns(), nc - sh.getMaxColumns());
+  const old = Math.max(0, sh.getLastRow() - 1);
+  if (old) sh.getRange(2, 1, old, nc).clearContent();
+  if (rows.length) {
+    if (sh.getMaxRows() < rows.length + 1) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 1 - sh.getMaxRows());
+    const full = rows.map(r => r.concat(Array(nc - r.length).fill('')));
+    sh.getRange(2, 3, rows.length, 2).setNumberFormat('@');
+    sh.getRange(2, 1, rows.length, nc).setValues(full);
+  }
+}
+/** 新增或修改工具 t={id, acct, name, desc, kind:'url'|'html', body} */
+function api_saveLabTool(t) {
+  return mutate_(() => {
+    t = t || {};
+    const st = readSettings_();
+    if (st.accounts.indexOf(t.acct) < 0) throw new Error('找不到帳戶 ' + t.acct);
+    const name = str_(t.name).slice(0, 60), kind = t.kind === 'html' ? 'html' : 'url', body = String(t.body || '').trim();
+    if (!name) throw new Error('請填工具名稱');
+    if (kind === 'url' && !/^https:\/\/\S+$/i.test(body)) throw new Error('網址要以 https:// 開頭');
+    if (kind === 'html' && !body) throw new Error('請貼上 HTML');
+    if (body.length > LAB_CHUNK * LAB_MAXCH) throw new Error('HTML 太長（上限約 ' + Math.round(LAB_CHUNK * LAB_MAXCH / 1000) + 'K 字），請改放到網站上用網址新增');
+    const list = readLab_();
+    const id = cid_(t.id) || 'L' + Date.now();
+    let row = list.find(x => x.id === id);
+    if (row && row.acct !== t.acct) throw new Error('找不到這個工具');
+    if (!row) { row = { id: id, acct: t.acct }; list.push(row); }
+    Object.assign(row, { name: name, desc: str_(t.desc).slice(0, 200), kind: kind, body: body, updated: Date.now() });
+    writeLab_(list);
+  });
+}
+function api_deleteLabTool(acct, id) {
+  return mutate_(() => {
+    const list = readLab_();
+    const keep = list.filter(x => !(x.id === id && x.acct === acct));
+    if (keep.length !== list.length) writeLab_(keep);
+  });
+}
+
 // ───────────────────────── 淨資產快照（資產總覽的走勢圖） ─────────────────────────
 // 每天（時間觸發器）或手動記一筆：每個帳戶一天一列，同一天再記會覆蓋。
 // 金額以 USD 存，另存當時匯率，畫圖時換成任何顯示幣別都是「當時的價值」。
@@ -2166,7 +2241,7 @@ function fxForLoad_(trades) {
 function syncMutations_() {
   return { api_setStatus, api_recordFills, api_updateOrder, api_addOrder, api_deleteOrders, api_duplicate, api_addOrders,
     api_saveTrade, api_deleteTrade, api_saveReal, api_deleteReal, api_confirmReal, api_importReal, api_saveDone, api_deleteDone,
-    api_saveHolding, api_deleteHolding, api_saveSettings, api_saveNotes, api_saveGifts, api_setAvatar, api_addAccount, api_setManualPrice };
+    api_saveHolding, api_deleteHolding, api_saveSettings, api_saveNotes, api_saveGifts, api_setAvatar, api_saveLabTool, api_deleteLabTool, api_addAccount, api_setManualPrice };
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
@@ -2443,5 +2518,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, api_saveLabTool: api_saveLabTool, api_deleteLabTool: api_deleteLabTool, readLab_: readLab_, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;
