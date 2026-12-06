@@ -508,7 +508,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.55';
+const APP_UI_VER = '3.56';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2416,13 +2416,19 @@ function simAt(X) {
   return { X: X, n: list.length, q: q, usd: usd, avg: q ? usd / q : null, after: after,
     total: after === null ? null : (sell ? after * X + usd : after * X) };
 }
+/** 可以推演階梯掛單的資產：排除私募基金、實體貴金屬、不動產、現金、借款 */
+const SIM_SKIP = ['基金', '貴金屬', '不動產', '現金', '負債'];
+const simAssets = () => A.s.assets.filter(a => SIM_SKIP.indexOf(catOf(a)) < 0);
 function vSim() {
-  const s = A.s;
-  if (!A.sim) { A.sim = { acct: A.acct, asset: A.asset, side: '賣' }; simLoad(); }
+  const s = A.s, okA = simAssets();
+  if (!okA.length) { view().innerHTML = '<h1>掛單情境模擬</h1><div class="card empty">這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。</div>'; return; }
+  const okAsset = n => okA.some(a => a.name === n);
+  if (A.sim && (A.sim.acct !== A.acct || !okAsset(A.sim.asset))) A.sim = null;
+  if (!A.sim) { A.sim = { acct: A.acct, asset: okAsset(A.asset) ? A.asset : okA[0].name, side: '賣' }; simLoad(); }
   const S = A.sim;
   view().innerHTML = `<h1>掛單情境模擬</h1>
   <div class="filters">
-    <div class="chips" id="smAssets">${s.assets.map(a => `<button class="chipbtn ${a.name === S.asset ? 'on' : ''}" data-a="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}</button>`).join('')}</div>
+    <div class="chips" id="smAssets">${okA.map(a => `<button class="chipbtn ${a.name === S.asset ? 'on' : ''}" data-a="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}</button>`).join('')}</div>
     <div class="seg" id="smSide"><button data-v="賣" class="${S.side === '賣' ? 'on' : ''}">賣出計畫</button><button data-v="買" class="${S.side === '買' ? 'on' : ''}">買入計畫</button></div>
     <span class="small muted" id="smMeta"></span><span class="sp"></span>
     <button class="btn primary" id="smAdd">安排為新掛單…</button>
@@ -4327,6 +4333,7 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。⇒This account has no assets that can be simulated (private funds, physical gold, real estate, cash and loans don't apply).
 顯示目前掛單⇒Show current orders
 目前已掛單⇒Current placed
 目前已規劃⇒Current planned
