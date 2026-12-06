@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.65';
+const APP_VER = '3.66';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1959,6 +1959,399 @@ function api_deleteLabTool(acct, id) {
   });
 }
 
+// ───────────────────────── 研究室：BTC 網格體檢台的後端（v3.66 由獨立 Apps Script 搬進來） ─────────────────────────
+// 原本是另一個 Apps Script 專案（Code.gs）。邏輯照搬、包在自己的範圍裡避免和主程式撞名；
+// 差別：API Key 用主 App「設定 → AI 診斷」的 Key；不需要通行碼；屬性名加 GRID_ 前綴；history 只留 20 筆。
+const GRID_ = (function () {
+const DEFAULTS = {
+  MODEL: 'claude-sonnet-5-5',
+  AI_DAILY_LIMIT: 30,
+  UPDATE_DAILY_LIMIT: 6,
+  UPDATE_COOLDOWN_MIN: 30,
+  TZ: 'Asia/Taipei'
+};
+
+// ---------------- 設定與次數 ----------------
+function props_() { return PropertiesService.getScriptProperties(); }
+function prop_(k, d) { const v = props_().getProperty(k); return v == null || v === '' ? d : v; }
+function num_(k) { return Number(prop_(k, DEFAULTS[k])); }
+function today_() { return Utilities.formatDate(new Date(), DEFAULTS.TZ, 'yyyy-MM-dd'); }
+
+function used_(kind) { return Number(prop_('GRIDCNT_' + kind + '_' + today_(), 0)); }
+function quota_() {
+  return {
+    aiLimit: num_('AI_DAILY_LIMIT'), aiLeft: Math.max(0, num_('AI_DAILY_LIMIT') - used_('ai')),
+    updLimit: num_('UPDATE_DAILY_LIMIT'), updLeft: Math.max(0, num_('UPDATE_DAILY_LIMIT') - used_('update'))
+  };
+}
+// 用掉一次額度；超過上限回傳 false
+function bump_(kind, limit) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const key = 'GRIDCNT_' + kind + '_' + today_();
+    const n = Number(prop_(key, 0));
+    if (n >= limit) return false;
+    const all = props_().getProperties();
+    Object.keys(all).forEach(k => { if (k.indexOf('GRIDCNT_') === 0 && k.slice(-10) !== today_()) props_().deleteProperty(k); });
+    props_().setProperty(key, String(n + 1));
+    return true;
+  } finally { lock.releaseLock(); }
+}
+
+// 呼叫失敗時把次數還回去
+function refund_(kind) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const key = 'GRIDCNT_' + kind + '_' + today_();
+    const n = Number(prop_(key, 0));
+    if (n > 0) props_().setProperty(key, String(n - 1));
+  } finally { lock.releaseLock(); }
+}
+
+function codeOk_() { return true; }   // 研究室版：由主 App 的登入／同步金鑰保護，不另設通行碼
+function key_() { return aiCfg_().key; }
+function fail_(code, message) { return { ok: false, code: code, message: message, quota: quota_() }; }
+
+// ---------------- 頁面呼叫的三個功能 ----------------
+function apiGetMarket() {
+  const s = prop_('GRID_MARKET_JSON', '');
+  return { ok: true, market: s ? JSON.parse(s) : null, needCode: false, quota: quota_() };
+}
+
+function apiUpdateMarket(code) {
+  try {
+    if (!codeOk_(code)) return fail_('bad_code', '無法調用：通行碼不正確。');
+    if (!key_()) return fail_('no_key', '無法調用：請先到「設定 → AI 診斷」填入 Anthropic API Key。');
+    const lastAt = Number(prop_('GRID_MARKET_AT', 0));
+    const cool = num_('UPDATE_COOLDOWN_MIN') * 60000;
+    if (lastAt && Date.now() - lastAt < cool) {
+      const mins = Math.round((Date.now() - lastAt) / 60000);
+      return { ok: true, market: JSON.parse(prop_('GRID_MARKET_JSON', 'null')), note: '數據 ' + mins + ' 分鐘前才更新過，先沿用這份。', quota: quota_() };
+    }
+    if (!bump_('update', num_('UPDATE_DAILY_LIMIT'))) return fail_('limit', '無法調用：今天的更新次數已用完，明天再試。');
+    let r;
+    try { r = buildMarket_(); } catch (e) { refund_('update'); throw e; }
+    props_().setProperty('GRID_MARKET_JSON', JSON.stringify(r.market));
+    props_().setProperty('GRID_MARKET_AT', String(Date.now()));
+    return { ok: true, market: r.market, warning: r.warning || '', quota: quota_() };
+  } catch (e) {
+    return fail_(e.name && e.name.indexOf('api_') === 0 ? e.name : 'server_error', '無法調用：' + e.message);
+  }
+}
+
+function apiAskClaude(code, data) {
+  try {
+    if (!codeOk_(code)) return fail_('bad_code', '無法調用：通行碼不正確。');
+    if (!key_()) return fail_('no_key', '無法調用：請先到「設定 → AI 診斷」填入 Anthropic API Key。');
+    const json = JSON.stringify(data || {});
+    if (json.length > 40000) return fail_('too_big', '無法調用：資料太大。');
+    if (!bump_('ai', num_('AI_DAILY_LIMIT'))) return fail_('limit', '無法調用：今天的解釋次數已用完，明天再試。');
+    let text;
+    try { text = claudeText_(explainPrompt_(json), { maxTokens: 1500 }); } catch (e) { refund_('ai'); throw e; }
+    return { ok: true, text: text, quota: quota_() };
+  } catch (e) {
+    return fail_(e.name && e.name.indexOf('api_') === 0 ? e.name : 'server_error', '無法調用：' + e.message);
+  }
+}
+
+// 解釋用的提示詞放在伺服器端，避免別人拿你的金鑰問其他問題
+function explainPrompt_(json) {
+  return '你在幫一位一般投資人看他在派網（Pionex）開的 BTC「做多」網格（params.mode 會說明是合約網格還是現貨網格）。他不熟術語，請用像朋友聊天一樣的白話繁體中文（台灣用語）回答，不要出現 σ、DVOL、ADX、實現波動率、蒙地卡羅這類詞；數字盡量講成「每天賺多少 U」「跌到多少會怎樣」。\n\n'
+    + '請寫 200～400 字，用這三個小標題（Markdown 的 ##）：\n'
+    + '## 一句話結論\n現在這組設定該不該開（或繼續跑）。\n'
+    + '## 問題在哪\n最多 3 點，每點一句，附上具體數字。\n'
+    + '## 建議你這樣做\n具體的區間、網格個數、槓桿，以及要不要等某個日期或事件之後再開。\n\n'
+    + '如果 marketSignal.verdict 是 "wait" 或 "caution"，結論要先明講「不建議現在開」或「現在開要謹慎」，提醒網格賺不賺最主要看開單價夠不夠低，再把後面的建議當成「如果還是要開」的做法。\n'
+    + '只根據下面的數據回答，不要編新的價格或新聞；不要寫免責聲明。\n數據：\n' + json;
+}
+
+// ---------------- Claude API ----------------
+function apiErr_(code, message) { const e = new Error(message); e.name = 'api_' + code; return e; }
+
+function callClaude_(body) {
+  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    muteHttpExceptions: true,
+    headers: { 'x-api-key': key_(), 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify(body)
+  });
+  const status = res.getResponseCode();
+  const text = res.getContentText();
+  let j = {};
+  try { j = JSON.parse(text); } catch (e) {}
+  if (status === 200) return j;
+  const msg = (j.error && j.error.message) || text.slice(0, 200);
+  if (status === 401 || status === 403) throw apiErr_('bad_key', 'API 金鑰無效或沒有權限。');
+  if (/credit balance|billing/i.test(msg)) throw apiErr_('no_credit', 'API 餘額不足，請到 Anthropic Console 儲值。');
+  if (status === 429) throw apiErr_('rate_limited', 'API 呼叫太頻繁或達到用量上限，請稍後再試。');
+  if (status === 529 || status >= 500) throw apiErr_('overloaded', 'Claude 服務暫時忙碌或故障，請稍後再試。');
+  throw apiErr_('error', 'API 錯誤：' + msg);
+}
+
+// 呼叫 Claude，回傳最後一次的完整回應；有網路搜尋時會自動接續 pause_turn
+function claudeCall_(prompt, opt) {
+  opt = opt || {};
+  const messages = [{ role: 'user', content: prompt }];
+  for (let i = 0; i < 4; i++) {
+    const body = { model: prop_('GRID_MODEL', DEFAULTS.MODEL), max_tokens: opt.maxTokens || 1500, messages: messages };
+    if (opt.tools) body.tools = opt.tools;
+    const j = callClaude_(body);
+    if (j.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: j.content }); continue; }
+    return j;
+  }
+  throw apiErr_('empty', 'Claude 搜尋太久沒有完成，請再試一次。');
+}
+function textOf_(j) { return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); }
+function claudeText_(prompt, opt) {
+  const out = textOf_(claudeCall_(prompt, opt));
+  if (!out.trim()) throw apiErr_('empty', 'Claude 沒有回傳內容，請再試一次。');
+  return out;
+}
+
+// 從一段文字裡找出第一個能解析的 JSON 物件（容忍前後多餘文字、結尾逗號）
+function parseJsonLoose_(text) {
+  for (let start = text.indexOf('{'); start >= 0; start = text.indexOf('{', start + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) {
+        const cand = text.slice(start, i + 1);
+        for (const s of [cand, cand.replace(/,\s*([}\]])/g, '$1').replace(/[“”]/g, '"')]) {
+          try { return JSON.parse(s); } catch (e) {}
+        }
+        break;
+      }
+    }
+  }
+  return null;
+}
+
+// ---------------- 市場數據 ----------------
+function fetchJson_(url) {
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'btc-grid-checkup/1.0' } });
+  const code = res.getResponseCode();
+  if (code !== 200) throw new Error(url.split('/')[2] + ' HTTP ' + code);
+  return JSON.parse(res.getContentText());
+}
+
+// 日 K：[{t,o,h,l,c}] 由舊到新
+function candles_() {
+  const errs = [];
+  try { return coinbaseCandles_(); } catch (e) { errs.push(e.message); }
+  try { return krakenCandles_(); } catch (e) { errs.push(e.message); }
+  throw new Error('抓不到 BTC 日 K（' + errs.join('；') + '）');
+}
+function coinbaseCandles_() {
+  const day = 86400000, map = {};
+  let end = Date.now();
+  for (let i = 0; i < 2; i++) {
+    const start = end - 299 * day;
+    const arr = fetchJson_('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start='
+      + new Date(start).toISOString() + '&end=' + new Date(end).toISOString());
+    arr.forEach(a => { map[a[0]] = { t: a[0] * 1000, l: a[1], h: a[2], o: a[3], c: a[4] }; });
+    end = start - day;
+  }
+  const list = Object.keys(map).map(k => map[k]).sort((a, b) => a.t - b.t);
+  if (list.length < 220) throw new Error('coinbase 日 K 不足');
+  return list;
+}
+function krakenCandles_() {
+  const j = fetchJson_('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440');
+  if (j.error && j.error.length) throw new Error('kraken ' + j.error.join(','));
+  const key = Object.keys(j.result).filter(k => k !== 'last')[0];
+  return j.result[key].map(a => ({ t: a[0] * 1000, o: +a[1], h: +a[2], l: +a[3], c: +a[4] }));
+}
+function spot_() {
+  try { return +fetchJson_('https://api.exchange.coinbase.com/products/BTC-USD/ticker').price || null; }
+  catch (e) {
+    try { const j = fetchJson_('https://api.kraken.com/0/public/Ticker?pair=XBTUSD'); const k = Object.keys(j.result)[0]; return +j.result[k].c[0]; }
+    catch (e2) { return null; }
+  }
+}
+// 永續資金費率（每 8 小時 %）
+function funding_() {
+  const tries = [
+    ['OKX', () => +fetchJson_('https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP').data[0].fundingRate * 100],
+    ['Binance', () => +fetchJson_('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT').lastFundingRate * 100],
+    ['Bybit', () => +fetchJson_('https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT').result.list[0].fundingRate * 100]
+  ];
+  for (let i = 0; i < tries.length; i++) {
+    try { const v = tries[i][1](); if (isFinite(v)) return { v: v, src: tries[i][0] }; } catch (e) {}
+  }
+  return null;
+}
+function dvol_() {
+  try {
+    const now = Date.now();
+    const j = fetchJson_('https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&resolution=3600&start_timestamp='
+      + (now - 6 * 3600000) + '&end_timestamp=' + now);
+    const d = j.result.data;
+    return d.length ? Math.round(+d[d.length - 1][4] * 10) / 10 : null;
+  } catch (e) { return null; }
+}
+
+// 指標
+function rv_(closes, n) {
+  const r = [];
+  for (let i = closes.length - n; i < closes.length; i++) r.push(Math.log(closes[i] / closes[i - 1]));
+  const m = r.reduce((s, x) => s + x, 0) / r.length;
+  const v = r.reduce((s, x) => s + (x - m) * (x - m), 0) / (r.length - 1);
+  return Math.round(Math.sqrt(v * 365) * 1000) / 10;
+}
+function ema_(closes, n) {
+  if (closes.length < n) return null;
+  const k = 2 / (n + 1);
+  let e = closes.slice(0, n).reduce((s, x) => s + x, 0) / n;
+  for (let i = n; i < closes.length; i++) e = closes[i] * k + e * (1 - k);
+  return Math.round(e);
+}
+function adx_(cs, n) {
+  n = n || 14;
+  const tr = [], pdm = [], ndm = [];
+  for (let i = 1; i < cs.length; i++) {
+    const up = cs[i].h - cs[i - 1].h, dn = cs[i - 1].l - cs[i].l;
+    pdm.push(up > dn && up > 0 ? up : 0);
+    ndm.push(dn > up && dn > 0 ? dn : 0);
+    tr.push(Math.max(cs[i].h - cs[i].l, Math.abs(cs[i].h - cs[i - 1].c), Math.abs(cs[i].l - cs[i - 1].c)));
+  }
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  let atr = sum(tr.slice(0, n)), p = sum(pdm.slice(0, n)), q = sum(ndm.slice(0, n));
+  const dx = [];
+  for (let i = n; i < tr.length; i++) {
+    atr = atr - atr / n + tr[i]; p = p - p / n + pdm[i]; q = q - q / n + ndm[i];
+    const pdi = 100 * p / atr, ndi = 100 * q / atr;
+    dx.push(100 * Math.abs(pdi - ndi) / ((pdi + ndi) || 1));
+  }
+  let adx = sum(dx.slice(0, n)) / n;
+  for (let i = n; i < dx.length; i++) adx = (adx * (n - 1) + dx[i]) / n;
+  return Math.round(adx);
+}
+// 近 90 天的轉折高低點，當作備用的支撐與壓力
+function swings_(cs, price) {
+  const last = cs.slice(-90), lows = [], highs = [];
+  for (let i = 3; i < last.length - 3; i++) {
+    const win = last.slice(i - 3, i + 4);
+    if (last[i].l === Math.min.apply(null, win.map(c => c.l))) lows.push(last[i].l);
+    if (last[i].h === Math.max.apply(null, win.map(c => c.h))) highs.push(last[i].h);
+  }
+  const tidy = (arr, below) => {
+    const out = [];
+    arr.map(v => Math.round(v / 100) * 100)
+      .filter(v => below ? v < price : v > price)
+      .sort((a, b) => below ? b - a : a - b)
+      .forEach(v => { if (!out.some(o => Math.abs(o / v - 1) < 0.01)) out.push(v); });
+    return out.slice(0, 4).sort((a, b) => a - b);
+  };
+  return { supports: tidy(lows, true), resistances: tidy(highs, false) };
+}
+
+function buildMarket_() {
+  const prev = JSON.parse(prop_('GRID_MARKET_JSON', 'null')) || {};
+  const cs = candles_();
+  const closes = cs.map(c => c.c);
+  const price = spot_() || closes[closes.length - 1];
+  const year = Number(Utilities.formatDate(new Date(), DEFAULTS.TZ, 'yyyy'));
+  const yi = cs.findIndex(c => new Date(c.t).getUTCFullYear() === year);
+  const last14 = cs.slice(-14);
+  const fund = funding_();
+  const m = {
+    updatedAt: new Date().toISOString(),
+    price: Math.round(price),
+    rv7: rv_(closes, 7), rv14: rv_(closes, 14), rv30: rv_(closes, 30),
+    rv365: closes.length > 366 ? rv_(closes, 365) : null,
+    dvol: dvol_(),
+    funding8h: fund ? Math.round(fund.v * 1e5) / 1e5 : null,
+    range14d: { low: Math.round(Math.min.apply(null, last14.map(c => c.l))), high: Math.round(Math.max.apply(null, last14.map(c => c.h))) },
+    yearOpen: yi >= 0 ? Math.round(cs[yi].o) : prev.yearOpen || null,
+    ytdLow: yi >= 0 ? Math.round(Math.min.apply(null, cs.slice(yi).map(c => c.l))) : prev.ytdLow || null,
+    cycleHigh: Math.round(Math.max.apply(null, cs.map(c => c.h))),
+    ema50: ema_(closes, 50), ema100: ema_(closes, 100), ema200: ema_(closes, 200),
+    adx: adx_(cs, 14),
+    events: [], supports: [], resistances: [],
+    sources: [{ title: '價格與日K：' + (cs.length > 400 ? 'Coinbase' : 'Coinbase / Kraken'), url: 'https://exchange.coinbase.com' }]
+  };
+  if (fund) m.sources.push({ title: '資金費率：' + fund.src, url: '' });
+  if (m.dvol != null) m.sources.push({ title: 'DVOL：Deribit', url: 'https://www.deribit.com' });
+
+  const sw = swings_(cs, m.price);
+  let warning = '';
+  try {
+    const ai = researchWithClaude_(m);
+    const toNum = v => typeof v === 'number' ? v : Number(String(v).replace(/[^\d.\-]/g, ''));
+    const near = v => isFinite(v) && v > m.price * 0.6 && v < m.price * 1.6;
+    m.events = (ai.events || []).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.name)
+      .sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 8);
+    m.supports = (ai.supports || []).map(toNum).filter(v => near(v) && v < m.price).sort((a, b) => a - b);
+    m.resistances = (ai.resistances || []).map(toNum).filter(v => near(v) && v > m.price).sort((a, b) => a - b);
+    if (m.funding8h == null && isFinite(toNum(ai.funding8h)) && ai.funding8h != null) m.funding8h = toNum(ai.funding8h);
+    if (m.dvol == null && isFinite(toNum(ai.dvol)) && ai.dvol != null) m.dvol = toNum(ai.dvol);
+    m.regime = { summary: ai.summary || '' };
+    (ai.sources || []).slice(0, 6).forEach(s => { if (s && s.url) m.sources.push({ title: String(s.title || s.url).slice(0, 60), url: s.url }); });
+  } catch (e) {
+    warning = '近期事件與支撐壓力沒有更新（' + e.message + '）';
+  }
+  if (!m.supports.length) m.supports = sw.supports;
+  if (!m.resistances.length) m.resistances = sw.resistances;
+  if (m.funding8h == null) { m.funding8h = prev.funding8h != null ? prev.funding8h : 0.01; warning += (warning ? '；' : '') + '資金費率抓不到，沿用舊值'; }
+  if (m.dvol == null) m.dvol = prev.dvol || null;
+
+  const hist = (prev.history || []).filter(h => h.date !== today_());
+  hist.push({ date: today_(), price: m.price, rv14: m.rv14, dvol: m.dvol, funding8h: m.funding8h });
+  m.history = hist.slice(-20);   // 單一屬性上限約 9KB；畫面與解說都沒用到，只留最近 20 筆
+  return { market: m, warning: warning };
+}
+
+function researchWithClaude_(m) {
+  const facts = { today: today_(), price: m.price, rv14: m.rv14, rv30: m.rv30, dvol: m.dvol, funding8h: m.funding8h, range14d: m.range14d, ema200: m.ema200, adx: m.adx };
+  const prompt = '今天是 ' + today_() + '。以下是剛從交易所抓到的 BTC 數據：' + JSON.stringify(facts) + '\n'
+    + '請用網路搜尋查：\n'
+    + '1) 今天起 30 天內可能影響 BTC 的重大事件（FOMC、CPI、非農、大型 BTC 選擇權到期、重大監管消息），標 impact 為 high 或 medium；\n'
+    + '2) 目前市場關注的 BTC 支撐與壓力價位（各 3～5 個）；\n'
+    + '3) 若上面的 funding8h 或 dvol 是 null，查最新的 BTC 永續資金費率（每 8 小時 %，例如 0.01）與 Deribit DVOL。\n'
+    + '查完之後，一定要呼叫 report 工具回報結果（價位只填數字，例如 80500）。';
+  const report = {
+    name: 'report',
+    description: '回報查到的 BTC 近期事件、支撐壓力價位與摘要。查完後呼叫一次。',
+    input_schema: {
+      type: 'object',
+      properties: {
+        events: { type: 'array', items: { type: 'object', properties: {
+          date: { type: 'string', description: 'YYYY-MM-DD' }, name: { type: 'string', description: '繁體中文事件名稱' },
+          impact: { type: 'string', enum: ['high', 'medium'] } }, required: ['date', 'name', 'impact'] } },
+        supports: { type: 'array', items: { type: 'number' }, description: '支撐價位，純數字' },
+        resistances: { type: 'array', items: { type: 'number' }, description: '壓力價位，純數字' },
+        funding8h: { type: ['number', 'null'], description: '每 8 小時資金費率 %，例如 0.01；不知道填 null' },
+        dvol: { type: ['number', 'null'], description: 'Deribit DVOL；不知道填 null' },
+        summary: { type: 'string', description: '2～3 句白話繁體中文（台灣用語），說明現在適不適合開 BTC 做多網格，不要用術語' },
+        sources: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, url: { type: 'string' } } } }
+      },
+      required: ['events', 'supports', 'resistances', 'summary']
+    }
+  };
+  const j = claudeCall_(prompt, { maxTokens: 2000, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4 }, report] });
+  const call = (j.content || []).filter(b => b.type === 'tool_use' && b.name === 'report').pop();
+  if (call && call.input) return call.input;
+  const loose = parseJsonLoose_(textOf_(j));
+  if (loose) return loose;
+  throw new Error('Claude 沒有回報結構化結果');
+}
+
+
+  return { getMarket: apiGetMarket, updateMarket: apiUpdateMarket, ask: apiAskClaude };
+})();
+/** 研究室「BTC 網格體檢台」：讀快取的市場數據（不花錢） */
+function api_gridGetMarket() { return GRID_.getMarket(); }
+/** 更新市場數據（交易所數據＋Claude 上網查事件與支撐壓力，約 1～2 分鐘；有冷卻與每日上限） */
+function api_gridUpdateMarket() { return GRID_.updateMarket(); }
+/** 請 Claude 用白話解釋頁面算好的數字（提示詞固定在伺服器端） */
+function api_gridAsk(data) { return GRID_.ask('', data); }
+
 // ───────────────────────── 淨資產快照（資產總覽的走勢圖） ─────────────────────────
 // 每天（時間觸發器）或手動記一筆：每個帳戶一天一列，同一天再記會覆蓋。
 // 金額以 USD 存，另存當時匯率，畫圖時換成任何顯示幣別都是「當時的價值」。
@@ -2245,7 +2638,7 @@ function syncMutations_() {
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
-    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto, api_pageAi, api_pageAiNews };
+    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto, api_pageAi, api_pageAiNews, api_gridGetMarket, api_gridUpdateMarket, api_gridAsk };
 }
 function safeEq_(a, b) {
   if (a.length !== b.length) return false;
@@ -2518,5 +2911,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, api_saveLabTool: api_saveLabTool, api_deleteLabTool: api_deleteLabTool, readLab_: readLab_, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, api_gridGetMarket: api_gridGetMarket, api_gridUpdateMarket: api_gridUpdateMarket, api_gridAsk: api_gridAsk, api_saveLabTool: api_saveLabTool, api_deleteLabTool: api_deleteLabTool, readLab_: readLab_, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;

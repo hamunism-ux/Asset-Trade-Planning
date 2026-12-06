@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#283044"/><stop offset="1" stop-color="#141821"/></linearGradient>
+    <linearGradient id="ln" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#F08C2E"/><stop offset="1" stop-color="#FFB766"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFB766" stop-opacity=".55"/><stop offset="1" stop-color="#FFB766" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g stroke="#F08C2E" stroke-opacity=".34" stroke-width="16" stroke-linecap="round">
+    <line x1="168" x2="856" y1="318" y2="318"/>
+    <line x1="168" x2="856" y1="423" y2="423"/>
+    <line x1="168" x2="856" y1="528" y2="528"/>
+    <line x1="168" x2="856" y1="633" y2="633"/>
+    <line x1="168" x2="856" y1="738" y2="738"/>
+  </g>
+  <path d="M176 633 L266 528 L356 633 L446 528 L536 633 L626 738 L848 270" fill="none" stroke="url(#ln)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="848" cy="270" r="96" fill="url(#glow)"/>
+  <circle cx="848" cy="270" r="44" fill="#FFF3E3"/>
+</svg>

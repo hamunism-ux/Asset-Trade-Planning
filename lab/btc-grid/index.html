@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<title>BTC 網格體檢台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: a calm, friendly check-up — numbered steps in soft white cards on a light ground; rounded type for every number. */
+:root {
+  --bg: #F2F4F7; --panel: #FFFFFF; --sunk: #F5F7FA; --ink: #1D2433; --muted: #6B7486; --line: #E5E8EE;
+  --accent: #F08C2E; --accent-ink: #B9620F; --accent-soft: rgba(240,140,46,.13); --band: rgba(240,140,46,.22); --base: rgba(240,140,46,.10);
+  --good: #1E9A62; --good-soft: rgba(30,154,98,.12); --bad: #DB4B4B; --bad-soft: rgba(219,75,75,.11); --warn: #C98510; --warn-soft: rgba(201,133,16,.13); --warn-bg: #FFF8EC; --bad-bg: #FFF4F4;
+  --shadow: 0 1px 2px rgba(29,36,51,.04), 0 8px 24px rgba(29,36,51,.06);
+  --f-body: "Nunito", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --f-display: "Nunito", "Noto Sans TC", system-ui, sans-serif;
+  --f-mono: "Nunito", "Noto Sans TC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11141A; --panel: #1A1E26; --sunk: #222731; --ink: #ECEFF4; --muted: #9AA3B3; --line: #2B313C;
+  --accent: #F39A45; --accent-ink: #F6AE66; --accent-soft: rgba(243,154,69,.16); --band: rgba(243,154,69,.26); --base: rgba(243,154,69,.11);
+  --good: #45CC8C; --good-soft: rgba(69,204,140,.14); --bad: #F27070; --bad-soft: rgba(242,112,112,.14); --warn: #E7B451; --warn-soft: rgba(231,180,81,.15); --warn-bg: #2A2419; --bad-bg: #2D1E21;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11141A; --panel: #1A1E26; --sunk: #222731; --ink: #ECEFF4; --muted: #9AA3B3; --line: #2B313C;
+  --accent: #F39A45; --accent-ink: #F6AE66; --accent-soft: rgba(243,154,69,.16); --band: rgba(243,154,69,.26); --base: rgba(243,154,69,.11);
+  --good: #45CC8C; --good-soft: rgba(69,204,140,.14); --bad: #F27070; --bad-soft: rgba(242,112,112,.14); --warn: #E7B451; --warn-soft: rgba(231,180,81,.15); --warn-bg: #2A2419; --bad-bg: #2D1E21;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); color-scheme: dark }
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0 }
+img { max-width: 100% }
+.codebox { display: flex; align-items: center; gap: 6px; font-size: 13px }
+.codebox input { width: 110px; padding: 5px 8px; font-size: 14px }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.65; font-variant-numeric: tabular-nums;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px }
+.wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 18px }
+h1, h2, h3 { margin: 0; text-wrap: balance }
+h1 { font-weight: 800; font-size: 30px; line-height: 1.2; letter-spacing: -.01em }
+h2 { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px }
+p { margin: 0 }
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted) }
+.small { font-size: 13px }
+.empty { padding: 18px; border-radius: 12px; background: var(--sunk); color: var(--muted); text-align: center }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.between { justify-content: space-between }
+.pos { color: var(--good) } .neg { color: var(--bad) }
+
+/* header */
+.top { display: grid; gap: 14px; padding: 4px 2px 6px }
+.top .sub { color: var(--muted); font-size: 15.5px }
+.remind { background: var(--panel); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 18px; display: grid; gap: 6px }
+.remind .t { font-weight: 800; font-size: 14px; color: var(--accent-ink) }
+.remind ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px }
+.remind li { position: relative; padding-left: 22px; font-size: 14px }
+.remind li::before { content: ""; position: absolute; left: 4px; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent) }
+
+/* cards */
+.card { background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); padding: 20px; display: grid; gap: 16px; min-width: 0 }
+.step { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-size: 14px; font-weight: 800; display: grid; place-items: center }
+button { font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); padding: 8px 16px }
+button:hover:not(:disabled) { border-color: var(--accent) }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 11px 22px; font-size: 15.5px; font-weight: 800;
+  box-shadow: 0 4px 14px rgba(240,140,46,.38) }
+button.primary:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 6px 20px rgba(240,140,46,.5) }
+@media (prefers-reduced-motion: no-preference) {
+  button.primary { transition: transform .12s ease, box-shadow .12s ease }
+  button.primary:hover:not(:disabled) { transform: translateY(-1px) }
+  button.attn { animation: attn 1.8s ease-in-out infinite }
+  @keyframes attn { 0%, 100% { box-shadow: 0 4px 14px rgba(240,140,46,.38) } 50% { box-shadow: 0 0 0 6px rgba(240,140,46,.25), 0 4px 14px rgba(240,140,46,.38) } }
+}
+button:disabled { opacity: .55; cursor: default }
+
+/* market */
+.verdict { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.vchip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; padding: 6px 16px 6px 12px; border-radius: 999px }
+.vchip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor }
+.v-go { background: var(--good-soft); color: var(--good) }
+.v-caution { background: var(--warn-soft); color: var(--warn) }
+.v-wait { background: var(--bad-soft); color: var(--bad) }
+.verdict p:empty { display: none }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.tile { background: var(--sunk); border-radius: 14px; padding: 12px 14px; min-width: 0 }
+.tile .k { font-size: 13px; color: var(--muted) }
+.tile .v { font-weight: 800; font-size: 22px; line-height: 1.3 }
+.tile .s { font-size: 12.5px; color: var(--muted) }
+.list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14.5px }
+.list li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; align-items: baseline }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block }
+.d-good { background: var(--good) } .d-warn { background: var(--warn) } .d-bad { background: var(--bad) }
+.foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px dashed var(--line) }
+.stale { color: var(--bad); font-weight: 700 }
+
+/* your grid + result */
+.two { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 18px; align-items: start }
+@media (max-width: 820px) { .two { grid-template-columns: minmax(0, 1fr) } }
+form { display: grid; gap: 12px }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; min-width: 0 }
+label.full { grid-column: 1 / -1 }
+input, select { font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: var(--sunk); border: 1.5px solid transparent; border-radius: 10px; padding: 8px 11px; width: 100%; min-width: 0 }
+input:hover, select:hover { border-color: var(--line) }
+input::placeholder { color: var(--muted); font-weight: 500; font-size: 14px }
+select { font-size: 15px }
+.hint { font-size: 12px; color: var(--muted); font-weight: 500 }
+input[aria-invalid="true"] { border-color: var(--bad); background: var(--bad-soft) }
+.ferr { font-size: 12px; color: var(--bad); font-weight: 700 }
+.premise { font-size: 16px; background: var(--base); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 14px }
+.plan-note { font-size: 14px; color: var(--muted) }
+#h-plan ~ .hzpick { gap: 8px }
+#h-plan ~ .hzpick span { color: var(--ink); font-size: 15px }
+#h-plan ~ .hzpick button { padding: 10px 20px; font-size: 16px; font-weight: 800; border: 2px solid var(--accent); color: var(--accent-ink); background: var(--panel) }
+#h-plan ~ .hzpick button:hover { background: var(--accent-soft) }
+#h-plan ~ .hzpick button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(240,140,46,.38) }
+form details > summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--ink); background: var(--panel) }
+form details > summary::-webkit-details-marker { display: none }
+form details > summary::before { content: "＋"; color: var(--accent-ink); font-weight: 800 }
+form details[open] > summary::before { content: "－" }
+form details > summary:hover { border-color: var(--accent) }
+.tap { color: var(--accent-ink); font-weight: 800 }
+.cell { cursor: pointer }
+.stephead { display: flex; gap: 12px; align-items: center; padding: 12px 4px 0 }
+.stephead h2 { font-size: 21px }
+.substep { font-size: 12px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft); border-radius: 6px; padding: 1px 7px }
+.matrix th.plan, .mct th.plan { color: var(--accent-ink) }
+.matrix td.plan, .matrix tr.base td.plan, .mct td.plan { background: var(--accent-soft) }
+.mct th.plan:not([scope]) { border-radius: 8px 8px 0 0 }
+.plan-tag { display: block; font-size: 11px; font-weight: 800; color: var(--accent-ink) }
+.hzpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; font-weight: 700; color: var(--muted) }
+.hzpick span { margin-right: 4px }
+.hzpick button { padding: 6px 14px; font-size: 14px }
+.hzpick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff }
+.cap-note { font-size: 14px; color: var(--warn); font-weight: 700 }
+.bestmc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.chiphead { font-weight: 800; margin-right: 2px }
+.chip { display: inline-flex; gap: 6px; align-items: baseline; background: var(--panel); border-radius: 999px; padding: 3px 12px; font-size: 14px }
+.chip > span { color: var(--muted); font-size: 12.5px }
+.bestmc { font-size: 15px; background: var(--sunk); border-radius: 12px; padding: 10px 14px }
+.basis { font-size: 13.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 10px; padding: 7px 12px }
+.mcbox { display: grid; gap: 8px; padding-top: 6px }
+.mct { min-width: 760px; font-size: 16px; border-collapse: collapse }
+.mct th, .mct td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap }
+.mct thead th { font-size: 14.5px; color: var(--muted); font-weight: 700 }
+.mct th[scope="row"] { text-align: left; font-weight: 800 }
+.mct .sub { display: block; font-size: 13px; color: var(--muted); font-weight: 500 }
+.mct td { font-weight: 700 }
+.mct td b { font-size: 21px }
+.mct td { font-size: 17px }
+.mcbox .dtitle { font-size: 19px }
+.mcbox > p { font-size: 14.5px }
+.mct tr:last-child th, .mct tr:last-child td { border-bottom: 0 }
+.vs { display: grid; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 2px solid var(--line) }
+.win { display: inline-block; font-size: 14px; font-weight: 800; padding: 3px 12px; border-radius: 999px }
+.win.grid { background: var(--good-soft); color: var(--good) }
+.win.spot { background: var(--accent-soft); color: var(--accent-ink) }
+.win.tie { background: var(--sunk); color: var(--muted) }
+.win.trade { background: var(--warn-soft); color: var(--warn) }
+.vs-sum { font-size: 15.5px; background: var(--sunk); border-radius: 12px; padding: 12px 14px }
+.gate { border-radius: 18px; padding: 18px 22px; display: grid; gap: 8px; border: 1.5px solid; border-left-width: 8px; font-size: 15px; box-shadow: var(--shadow) }
+.gate.wait { background: var(--bad-bg); border-color: var(--bad) }
+.gate.caution { background: var(--warn-bg); border-color: var(--warn) }
+.gate .gt { font-size: 24px; font-weight: 800; line-height: 1.25 }
+.gate.wait .gt { color: var(--bad) }
+.gate.caution .gt { color: var(--warn) }
+.gate .gkey { font-size: 17px; font-weight: 700 }
+.gate .why { margin: 0; padding-left: 20px; display: grid; gap: 2px }
+.gate .gnote { padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink) }
+.mscore { display: flex; gap: 16px; align-items: center }
+.mscore .ring { width: 92px; height: 92px }
+.mlabel { display: grid; gap: 6px; justify-items: start; font-size: 13.5px; color: var(--muted); font-weight: 700 }
+.list li { grid-template-columns: 12px 1fr auto }
+.list .pts { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap }
+.ifopen { display: none; font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--warn) }
+body.gate-on .ifopen { display: inline-block }
+body.gate-wait .ifopen { background: var(--bad-soft); color: var(--bad) }
+.callerr { font-size: 13.5px; font-weight: 700; color: var(--bad); background: var(--bad-soft); border-radius: 10px; padding: 7px 12px; margin: 0 }
+input:disabled { opacity: .45; cursor: not-allowed }
+.paused { opacity: .35; filter: grayscale(.6); pointer-events: none }
+input.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; padding: 0; margin: 8px 0 2px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--p, 50%), var(--line) var(--p, 50%)) }
+input.slider:hover { border: 0 }
+input.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.25) }
+input.slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.25) }
+input.slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
+details > summary { cursor: pointer; font-size: 14px; color: var(--muted); font-weight: 700 }
+details[open] > summary { margin-bottom: 12px }
+.note { font-size: 13px; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 3px 12px; justify-self: start; font-weight: 700 }
+.scorehead { display: flex; gap: 18px; align-items: center }
+.ring { width: 108px; height: 108px; flex: none }
+.ring text { font-family: var(--f-display) }
+.grade { font-weight: 800; font-size: 24px }
+.checks { display: grid; margin: 0; padding: 0; list-style: none }
+.checks li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 0; border-top: 1px solid var(--line); align-items: baseline }
+.checks .name { font-weight: 800 }
+.checks .pts { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap }
+.checks .say { grid-column: 2 / 4; font-size: 14px; color: var(--muted) }
+.ladder { width: 100%; height: auto; display: block }
+.ladder text { font-family: var(--f-body); font-size: 12px; font-weight: 700 }
+
+/* suggestion */
+.sugg { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px }
+@media (max-width: 560px) { .sugg, .tiles { grid-template-columns: 1fr 1fr } }
+
+/* what-if */
+.tablewrap { overflow-x: auto }
+table { border-collapse: collapse; width: 100% }
+.matrix { min-width: 780px; border-collapse: separate; border-spacing: 0 4px; font-size: 14px }
+.matrix th, .matrix td { padding: 0 3px; white-space: nowrap }
+.matrix thead th { text-align: right; padding: 4px 12px; font-size: 13px; color: var(--muted); font-weight: 700 }
+.matrix thead th:first-child { text-align: left; padding-left: 10px }
+.matrix th[scope="row"] { text-align: left; padding: 6px 12px 6px 10px; border-radius: 12px 0 0 12px }
+.matrix .sname { font-weight: 800; display: flex; gap: 6px; align-items: center }
+.matrix .sprice { font-size: 12.5px; color: var(--muted) }
+.matrix tr.base th, .matrix tr.base td { background: var(--base) }
+.matrix tr.base td:last-child { border-radius: 0 12px 12px 0 }
+.tag { font-size: 11px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 999px; padding: 0 8px; line-height: 1.7 }
+.cell { width: 100%; display: grid; justify-items: end; padding: 7px 11px; border: 2px solid transparent; border-radius: 12px; color: var(--ink); line-height: 1.3; font-weight: 600 }
+.cell:hover:not(:disabled) { border-color: var(--accent) }
+.cell .tot { font-weight: 800; font-size: 15px }
+.cell .r { font-size: 12px; opacity: .75 }
+.cell.sel, .cell.sel:hover { border-color: var(--ink) }
+.matrix tfoot th, .matrix tfoot td { padding-top: 10px }
+.matrix td.mc { text-align: right; padding: 10px 14px 0; font-size: 13px; line-height: 1.45 }
+.matrix td.mc > * { display: block }
+.matrix td.mc b { font-size: 16px }
+.detail { background: var(--sunk); border-radius: 16px; padding: 16px; display: grid; gap: 10px }
+.dtitle { font-size: 16px; font-weight: 800 }
+.dgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px; align-items: start }
+@media (max-width: 720px) { .dgrid { grid-template-columns: minmax(0, 1fr) } }
+.bars { display: grid; gap: 10px }
+.cb { display: grid; grid-template-columns: 66px minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 14px }
+.cb > span:last-child { text-align: right; font-weight: 700 }
+.cb.strong { font-weight: 800; border-top: 1px solid var(--line); padding-top: 10px }
+.ct { position: relative; height: 14px }
+.ct::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1.5px; background: var(--line) }
+.ct i { position: absolute; top: 0; bottom: 0; border-radius: 999px }
+.curve { width: 100%; height: auto; display: block }
+.curve text { font-family: var(--f-body); font-size: 11px; font-weight: 600; fill: var(--muted) }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted) }
+.legend i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px }
+.legend i.dash { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px) }
+
+/* ask */
+.ai-out { line-height: 1.85; max-width: 68ch }
+.ai-out:empty { display: none }
+.ai-out h4 { font-size: 15px; font-weight: 800; margin: 14px 0 2px }
+.ai-out ul { margin: 4px 0; padding-left: 20px }
+.ai-out p { margin: 6px 0 }
+.how { box-shadow: none; background: transparent; padding: 4px 6px }
+.how .body { display: grid; gap: 6px; color: var(--muted); font-size: 13.5px }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>BTC 網格體檢台</h1>
+      <p class="sub">派網 BTC 做多網格（合約／現貨）的打分與試算</p>
+    </div>
+    <div class="remind" role="note">
+      <div class="t">使用前請記得</div>
+      <ul>
+        <li>沒人能預知未來，這裡只依現在的市場數據估算。</li>
+        <li>要能自己算，別只跟著平台的建議走。</li>
+        <li>先確認市場數據是最新的。</li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="h-plan">
+    <h2 id="h-plan"><span class="step">1</span>先確認前提，選投資期限</h2>
+    <p class="premise">這套系統的前提：在你預定的投資期限內，BTC 會<b>先震盪、之後上漲</b>，到期時至少回到開單價。</p>
+    <p class="small muted">不認同這個前提（例如覺得會一路跌），就不適合開做多網格。</p>
+    <div class="hzpick" role="group" aria-label="投資期限"><span>點選你的投資期限：</span><button type="button" data-plan="30">30 天</button><button type="button" data-plan="90">90 天</button><button type="button" data-plan="180">180 天</button><button type="button" data-plan="360">1 年</button><button type="button" data-plan="730">2 年</button><button type="button" data-plan="1460">4 年</button></div>
+    <p class="plan-note" id="plan-note"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-mkt">
+    <h2 id="h-mkt"><span class="step">2</span>現在適合開網格嗎？</h2>
+    <div id="mkt-body"><div class="empty">讀取市場數據中…</div></div>
+    <div class="foot">
+      <span class="small muted" id="mkt-time"></span>
+      <div class="row">
+        <span class="small muted" id="refresh-status"></span>
+        <label class="codebox" id="codebox" hidden>通行碼<input id="code" type="password" autocomplete="off"></label>
+        <span class="small muted" id="upd-quota"></span>
+        <button id="btn-refresh" class="primary">更新市場數據</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="gate" role="alert" hidden></div>
+
+  <div class="stephead"><span class="step">3</span><div><h2>參數測算</h2><p class="small muted" id="step3-sub">依你選的投資期限和目前的市場數據計算</p></div></div>
+
+  <section class="card" aria-labelledby="h-best">
+    <div class="row between"><h2 id="h-best"><span class="substep">3-1</span><span id="best-title">體檢滿分的建議設定值</span><span class="ifopen">如果現在開</span></h2><button id="btn-apply" class="primary" hidden>套用這組試算</button></div>
+    <div id="best-body"><div class="empty">需要市場數據。</div></div>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-in">
+      <div class="row between"><h2 id="h-in"><span class="substep">3-2</span>網格試算設定參數</h2><button type="button" id="btn-reset" class="small">還原範例</button></div>
+      <p class="note" id="example-note">預設範例</p>
+      <form id="form" autocomplete="off">
+        <div class="fields">
+          <label class="full">網格類別<select id="mode"><option value="futures">合約網格：可開槓桿，要付資金費</option><option value="spot">現貨網格：不開槓桿，沒有資金費</option></select></label>
+          <label>區間下限<input id="low" type="number" step="any" inputmode="decimal"></label>
+          <label>區間上限<input id="high" type="number" step="any" inputmode="decimal"></label>
+          <label>網格個數<input id="levels" type="number" step="1" min="3" inputmode="numeric"></label>
+          <label>槓桿倍數<input id="lev" type="number" step="0.5" min="1" inputmode="decimal"><span class="hint" id="lev-hint"></span></label>
+          <label>投資額（U）<input id="invest" type="number" step="any" inputmode="decimal"></label>
+          <label>額外保證金（U）<input id="extra" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label class="full">開單價<input id="entry" type="number" step="any" inputmode="decimal" placeholder="還沒開就留空，用現價"></label>
+        </div>
+        <details>
+          <summary>更多設定</summary>
+          <div class="fields">
+            <label>網格類型<select id="type"><option value="geo">等比</option><option value="arith">等差</option></select></label>
+            <label>單網格數量（BTC）<input id="qty" type="number" step="any" inputmode="decimal" placeholder="自動估算"><span class="hint">填了會蓋過槓桿與投資額的估算</span></label>
+            <label>派網顯示的強平價<input id="liqo" type="number" step="any" inputmode="decimal" placeholder="自動估算"></label>
+            <label>手續費（%）<input id="fee" type="number" step="any" inputmode="decimal"><span class="hint">合約 0.02、現貨 0.05；有邀請碼打 8 折</span></label>
+            <label>BTC 現價<input id="price" type="number" step="any" inputmode="decimal"></label>
+            <label>價格晃動程度（%）<input id="vol" type="number" step="any" inputmode="decimal"></label>
+            <label>資金費率（%／8 小時）<input id="r8" type="number" step="any" inputmode="decimal"></label>
+          </div>
+        </details>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="h-res">
+      <h2 id="h-res"><span class="substep">3-3</span>當前設定參數分析體檢<span class="ifopen">如果現在開</span></h2>
+      <div id="score-body"><div class="empty">填好參數就會出現結果。</div></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-scn">
+    <div class="row between"><h2 id="h-scn"><span class="substep">3-4</span>當前設定參數的情境測算<span class="ifopen">如果現在開</span></h2><span class="small muted" id="scn-sub"></span></div>
+    <div id="scn-body"><div class="empty">填好參數就會出現。</div></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-ai">
+    <div class="row between">
+      <h2 id="h-ai"><span class="step">4</span>請 Claude 用白話解釋</h2>
+      <button id="btn-ai" class="primary">幫我解釋</button>
+    </div>
+    <p class="small muted" id="ai-quota"></p>
+    <div id="ai-out" class="ai-out"></div>
+  </section>
+
+  <details class="card how">
+    <summary>怎麼算的？</summary>
+    <div class="body">
+      <p>晃動越大，網格成交越多；格子越密，每次賺越少。</p>
+      <p>做多要付資金費，跌越多、持倉越大，付越多。</p>
+      <p>賺賠只算從現在起的變化。強平價是估算，可在「更多設定」填派網的數字。</p>
+      <p>試算工具，不是投資建議。</p>
+    </div>
+  </details>
+</div>
+
+<script>
+/* Grid engine: long futures grid on BTC (Pionex-style). Pure functions. */
+const ENGINE = (() => {
+  const Y = 365;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (x, x0, x1, y0, y1) => y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0), 0, 1);
+
+  // Pionex "網格個數" = number of price levels; intervals = levels - 1 (verified against a live bot).
+  function buildGrid(p) {
+    const n = Math.max(2, Math.round(p.levels));
+    const k = n - 1;
+    const lv = new Array(n);
+    for (let i = 0; i < n; i++) {
+      lv[i] = p.type === "arith"
+        ? p.low + (p.high - p.low) * i / k
+        : p.low * Math.pow(p.high / p.low, i / k);
+    }
+    return { lv, k };
+  }
+
+  // Quantity per grid. Calibrated: Pionex sizes q ≈ investment × leverage × QK / Σ(buy levels).
+  const QK = 0.95;
+  function qtyPerGrid(p, g) {
+    if (p.qty > 0) return p.qty;
+    let s = 0;
+    for (let i = 0; i < g.k; i++) s += g.lv[i];
+    return p.invest * p.lev * QK / s;
+  }
+
+  function makeModel(p) {
+    const g = buildGrid(p);
+    const q = qtyPerGrid(p, g);
+    const lv = g.lv, k = g.k;
+    // number of sell levels strictly above price x (levels 1..k)
+    function nAbove(x) {
+      if (x < lv[0]) return k;
+      if (x >= lv[k]) return 0;
+      let lo = 0, hi = k; // find first index with lv[i] > x
+      while (lo < hi) { const m = (lo + hi) >> 1; if (lv[m] > x) hi = m; else lo = m + 1; }
+      return k - lo + 1 - (lo === 0 ? 1 : 0);
+    }
+    const pos = x => q * nAbove(x);
+    // F(x) = ∫_{lv[0]}^{x} pos(t) dt ; pos is a step function
+    const cum = new Array(k + 1); cum[0] = 0;
+    for (let i = 1; i <= k; i++) cum[i] = cum[i - 1] + q * (k - i + 1) * (lv[i] - lv[i - 1]);
+    function F(x) {
+      if (x <= lv[0]) return -q * k * (lv[0] - x);
+      if (x >= lv[k]) return cum[k];
+      let lo = 0, hi = k;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (lv[m] > x) hi = m; else lo = m + 1; }
+      const i = lo; // lv[i-1] <= x < lv[i]
+      return cum[i - 1] + q * (k - i + 1) * (x - lv[i - 1]);
+    }
+    // log-spacing at price x
+    function deltaAt(x) {
+      if (p.type === "arith") return Math.log(1 + (p.high - p.low) / k / x);
+      return Math.log(p.high / p.low) / k;
+    }
+    // net profit of one completed buy→sell cycle at price x
+    function profitPerArb(x) {
+      const r = Math.exp(deltaAt(x)) - 1;
+      return q * x * (r - p.fee * (2 + r));
+    }
+    // fee paid on one completed buy→sell cycle
+    function feePerArb(x) {
+      const r = Math.exp(deltaAt(x)) - 1;
+      return q * x * p.fee * (2 + r);
+    }
+    const inRange = x => x >= lv[0] && x <= lv[k];
+    // expected grid income per day at price x given daily vol sd
+    function incomeDay(x, sd) {
+      if (!inRange(x)) return 0;
+      const d = deltaAt(x);
+      return (sd * sd) / (2 * d * d) * profitPerArb(x);
+    }
+    const arbsDay = (x, sd) => inRange(x) ? (sd * sd) / (2 * deltaAt(x) ** 2) : 0;
+    const fundDay = (x, r8) => p.spot ? 0 : r8 * 3 * pos(x) * x; // spot grids hold real BTC: no funding
+    const equity = x => p.invest + p.extra + F(x) - F(p.entry);
+    const maint = x => p.spot ? -Infinity : p.mmr * pos(x) * x; // spot grids cannot be liquidated
+
+    function liqPrice() {
+      if (p.spot) return 0;
+      if (p.liqOverride > 0) return p.liqOverride;
+      let x = p.entry;
+      if (equity(x) <= maint(x)) return x;
+      let prev = x;
+      while (x > 1) {
+        prev = x; x *= 0.995;
+        if (equity(x) <= maint(x)) {
+          let a = x, b = prev;
+          for (let j = 0; j < 40; j++) { const m = (a + b) / 2; if (equity(m) <= maint(m)) a = m; else b = m; }
+          return (a + b) / 2;
+        }
+      }
+      return 0;
+    }
+    return { p, g, q, lv, k, pos, F, deltaAt, profitPerArb, feePerArb, incomeDay, arbsDay, fundDay, equity, maint, liqPrice, inRange, nAbove };
+  }
+
+  // Expected annual vol (%) from market snapshot
+  function expectedVol(m) {
+    const parts = [];
+    if (m.rv14 > 0) parts.push([m.rv14, 0.45]);
+    if (m.rv30 > 0) parts.push([m.rv30, 0.25]);
+    if (m.dvol > 0) parts.push([Math.max(5, m.dvol - 8), 0.30]); // DVOL historically overstates realized by ~8–10 pts
+    if (!parts.length) return 30;
+    const w = parts.reduce((s, a) => s + a[1], 0);
+    return parts.reduce((s, a) => s + a[0] * a[1], 0) / w;
+  }
+
+  // Path along a log-linear route; returns totals over H days
+  function pathRun(M, P0, PT, H, sd, r8, steps = 200) {
+    const openFee = M.p.isNew ? M.pos(P0) * P0 * 0.0005 : 0; // taker fee on the starting position of a new bot
+    let inc = 0, fund = 0, fee = 0, liq = false, liqAt = null;
+    const dt = H / steps;
+    for (let i = 0; i < steps; i++) {
+      const x = P0 * Math.exp(Math.log(PT / P0) * (i + 0.5) / steps);
+      inc += M.incomeDay(x, sd) * dt;
+      fee += M.arbsDay(x, sd) * M.feePerArb(x) * dt;
+      fund += M.fundDay(x, r8) * dt;
+      const xe = P0 * Math.exp(Math.log(PT / P0) * (i + 1) / steps);
+      if (!liq && M.equity(xe) + inc - fund <= M.maint(xe)) { liq = true; liqAt = xe; break; }
+    }
+    const capital = M.p.invest + M.p.extra;
+    const gross = inc + fee;
+    fee += openFee;
+    if (liq) return { PT, inc, gross, fee, fund, trend: -capital - inc + fund, total: -capital, ret: -1, liq, liqAt };
+    const trend = M.F(PT) - M.F(P0);
+    const total = inc - openFee - fund + trend;
+    return { PT, inc, gross, fee, fund, trend, total, ret: total / capital, liq };
+  }
+
+  // seeded RNG
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s += 0x6D2B79F5; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  // Student-t(4) scaled to unit variance: fat tails like BTC
+  function tdraw(r) { const z = gauss(r); let c = 0; for (let i = 0; i < 4; i++) { const g = gauss(r); c += g * g; } return z / Math.sqrt(c / 4) / Math.SQRT2; }
+
+  function monteCarlo(M, P0, H, sdDay, r8, driftH = 0, nPaths = 2000, perDay = 6, seed = 7) {
+    const r = rng(seed);
+    const n = Math.max(1, Math.round(H * perDay));
+    const dt = 1 / perDay;
+    const sdStep = sdDay * Math.sqrt(dt);
+    const mu = Math.log(1 + driftH) / n - 0.5 * sdStep * sdStep;
+    const capital = M.p.invest + M.p.extra;
+    const lo = M.lv[0], hi = M.lv[M.k];
+    const res = [];
+    let nLiq = 0, nBelow = 0, nAbove = 0, nProfit = 0, inRangeSum = 0;
+    for (let pth = 0; pth < nPaths; pth++) {
+      let x = P0, inc = 0, fund = 0, liq = false, below = false, above = false, inR = 0;
+      for (let i = 0; i < n; i++) {
+        const ret = mu + sdStep * tdraw(r);
+        const x2 = x * Math.exp(ret);
+        const mid = Math.sqrt(x * x2);
+        if (M.inRange(x) && M.inRange(x2)) {
+          const d = M.deltaAt(mid);
+          inc += (ret * ret) / (2 * d * d) * M.profitPerArb(mid);
+          inR++;
+        }
+        fund += M.fundDay(mid, r8) * dt;
+        x = x2;
+        if (x < lo) below = true;
+        if (x > hi) above = true;
+        if (M.equity(x) + inc - fund <= M.maint(x)) { liq = true; break; }
+      }
+      inRangeSum += inR / n;
+      let total;
+      if (liq) { total = -capital; nLiq++; }
+      else total = inc - fund + (M.F(x) - M.F(P0)) - (M.p.isNew ? M.pos(P0) * P0 * 0.0005 : 0);
+      if (below) nBelow++;
+      if (above) nAbove++;
+      if (total > 0) nProfit++;
+      res.push({ total, inc: liq ? 0 : inc, fund, PT: x });
+    }
+    const tot = res.map(o => o.total).sort((a, b) => a - b);
+    const q = f => tot[Math.min(tot.length - 1, Math.floor(f * tot.length))];
+    const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    return {
+      capital, totals: tot,
+      pProfit: nProfit / nPaths, pLiq: nLiq / nPaths, pBelow: nBelow / nPaths, pAbove: nAbove / nPaths,
+      inRange: inRangeSum / nPaths,
+      p10: q(0.10), p50: q(0.5), p90: q(0.9), mean: tot.reduce((s, v) => s + v, 0) / tot.length,
+      incMed: med(res.map(o => o.inc)), fundMed: med(res.map(o => o.fund)), paths: res
+    };
+  }
+
+  // ---------- Scoring ----------
+  function score(M, m, ctx) {
+    const P = ctx.price, sdA = ctx.volA / 100, sd = sdA / Math.sqrt(Y);
+    const s30 = sdA * Math.sqrt(Math.max(30, ctx.Hplan || 30) / Y); // spread over the planned holding period
+    const p = M.p;
+    const out = [];
+
+    // 1. spacing & fees (15)
+    const step = Math.exp(M.deltaAt(clamp(P, M.lv[0], M.lv[M.k]))) - 1;
+    const feeRatio = 2 * p.fee / step;
+    const A = M.arbsDay(clamp(P, M.lv[0], M.lv[M.k]), sd);
+    const feeS = feeRatio <= 0.15 ? 1 : lerp(feeRatio, 0.15, 0.6, 1, 0);
+    const fillS = A >= 6 ? 1 : A >= 1 ? 0.2 + 0.8 * (A - 1) / 5 : 0.2 * A;
+    out.push({ key: "spacing", name: "格距與手續費", max: 15, s: 15 * Math.min(feeS, fillS),
+      facts: { step, feeRatio, arbs: A, fee: p.fee } });
+
+    // 2. liquidation safety (15)
+    const liq = M.liqPrice();
+    const stress = Math.min(m.ytdLow > 0 ? m.ytdLow : Infinity, P * Math.exp(-3 * s30));
+    const xr = liq / stress;
+    const liqS = xr <= 0.85 ? 1 : xr <= 1 ? lerp(xr, 0.85, 1, 1, 0.4) : lerp(xr, 1, 1.15, 0.4, 0);
+    out.push({ key: "liq", name: "強平安全", max: 15, s: 15 * liqS, facts: { liq, stress, dist: 1 - liq / P } });
+
+    // 3. range fit (25)
+    let d = Math.log(P / p.low) / s30, u = Math.log(p.high / P) / s30;
+    let rangeS;
+    if (P < p.low || P > p.high) rangeS = 0;
+    else {
+      const fd = d < 0.25 ? 0.05 : d < 1 ? lerp(d, 0.25, 1, 0.05, 1) : d <= 2 ? 1 : Math.max(0.6, 1 - (d - 2) * 0.2);
+      const fu = u < 0.25 ? 0.05 : u < 1 ? lerp(u, 0.25, 1, 0.05, 1) : u <= 2.5 ? 1 : Math.max(0.5, 1 - (u - 2.5) * 0.15);
+      rangeS = fd * fu;
+    }
+    out.push({ key: "range", name: "區間與行情匹配", max: 25, s: 25 * rangeS, facts: { d, u, s30, outside: P < p.low ? "below" : P > p.high ? "above" : null } });
+
+    // 4. capital concentration (25)
+    const W = Math.log(p.high / p.low), Wstar = 2.5 * s30, rho = W / Wstar;
+    const concS = rho >= 0.7 && rho <= 1.4 ? 1 : rho > 1.4 ? Math.pow(1.4 / rho, 2) : Math.pow(rho / 0.7, 1.5);
+    out.push({ key: "conc", name: "資金集中度", max: 25, s: 25 * concS, facts: { W, Wstar, rho } });
+
+    // 5. funding vs volatility (20)
+    const xP = clamp(P, M.lv[0] * 1.000001, M.lv[M.k] * 0.999999);
+    const fDay = M.fundDay(P, ctx.r8);
+    const ppa = M.profitPerArb(xP);
+    const dd = M.deltaAt(xP);
+    let sdBe = 0;
+    if (fDay > 0 && ppa > 0) sdBe = Math.sqrt(fDay * 2 * dd * dd / ppa);
+    else if (fDay > 0) sdBe = Infinity;
+    const ratio = sdBe === 0 ? 9 : sd / sdBe;
+    const fundS = ratio >= 1.6 ? 1 : ratio >= 1 ? lerp(ratio, 1, 1.6, 0.35, 1) : lerp(ratio, 0.7, 1, 0, 0.35);
+    out.push({ key: "fund", name: "資金費與波動", max: 20, s: 20 * fundS,
+      facts: { fDay, incDay: M.incomeDay(P, sd), beVolA: sdBe * Math.sqrt(Y) * 100, ratio } });
+
+    const total = out.reduce((s, o) => s + o.s, 0);
+    return { total, parts: out, liq };
+  }
+
+  // ---------- Best configuration search ----------
+  function optimize(m, ctx, base) {
+    const P = ctx.price, sdA = ctx.volA / 100, s30 = sdA * Math.sqrt(Math.max(30, ctx.Hplan || 30) / Y);
+    let best = null;
+    const round = (x, s) => Math.round(x / s) * s;
+    for (const kd of [0.9, 1.1, 1.3, 1.5, 1.7]) {
+      for (const ku of [1.0, 1.2, 1.4, 1.7, 2.0, 2.4]) {
+        const low = round(P * Math.exp(-kd * s30), 500);
+        const high = round(P * Math.exp(ku * s30), 500);
+        for (const step of [0.0022, 0.0026, 0.003, 0.0035, 0.0042, 0.005, 0.006, 0.008]) {
+          const levels = Math.max(5, Math.round(Math.log(high / low) / Math.log(1 + step)) + 1);
+          // futures grids at 1–6x, plus a spot grid (no leverage, no funding, higher fee)
+          for (let lev = 0; lev <= 6; lev++) {
+            const spot = lev === 0;
+            const p = { ...base, low, high, levels, type: "geo", lev: spot ? 1 : lev, extra: 0, entry: P, qty: 0, liqOverride: 0,
+              spot, fee: spot ? (base.feeSpot ?? 0.0005) : (base.feeFut ?? base.fee), mmr: spot ? 0 : 0.005 };
+            const M = makeModel(p);
+            const sc = score(M, m, ctx);
+            // tie-break: higher expected net income per day per capital
+            const sd = sdA / Math.sqrt(Y);
+            const net = (M.incomeDay(P, sd) - M.fundDay(P, ctx.r8)) / p.invest;
+            const key = sc.total + net * 50;
+            if (!best || key > best.key) best = { key, p, sc, M, net };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  // ---------- Market regime ----------
+  function regime(m, ctx, best) {
+    const sig = [];
+    const lin = (x, x0, x1, y0, y1) => y0 + (y1 - y0) * Math.max(0, Math.min(1, (x - x0) / (x1 - x0)));
+    const add = (pts, max, d) => sig.push({ pts, max, d, lvl: pts / max >= 0.75 ? "good" : pts / max >= 0.4 ? "warn" : "bad" });
+    const v = ctx.volA;
+    add(v >= 35 ? 30 : v >= 22 ? lin(v, 22, 35, 12, 30) : lin(v, 12, 22, 0, 12), 30,
+      v >= 32 ? "價格晃動夠大，網格常成交。" : v >= 22 ? "價格晃動偏小，網格賺得比較少。" : "價格幾乎不動，網格賺不到錢。");
+    const r8p = ctx.r8 * 100;
+    if (ctx.spot) add(25, 25, "你用現貨網格，不用付資金費。");
+    else add(r8p <= 0.003 ? 25 : r8p <= 0.012 ? lin(r8p, 0.003, 0.012, 25, 10) : lin(r8p, 0.012, 0.03, 10, 0), 25,
+      r8p < 0 ? "資金費是負的，做多反而收錢。" : r8p <= 0.005 ? "資金費低，做多成本小。" : r8p <= 0.012 ? "資金費中等，會吃掉一部分網格收入。" : "資金費偏高，做多的人太多，成本高。");
+    const now = ctx.now || Date.now();
+    const soon = (m.events || []).filter(e => {
+      const t = Date.parse(e.date); return e.impact === "high" && t >= now - 864e5 && t - now <= 5 * 864e5;
+    });
+    const nearest = soon.length ? Math.min(...soon.map(e => (Date.parse(e.date) - now) / 864e5)) : 99;
+    add(!soon.length ? 15 : nearest <= 2 ? 3 : 8, 15,
+      soon.length ? soon.map(e => `${e.date.slice(5).replace("-", "/")} ${e.name}`).join("、") + "，前後容易大漲大跌。" : "未來 5 天沒有大事件。");
+    let down = false;
+    if (m.adx > 0) {
+      down = m.adx > 25 && m.ema200 > 0 && ctx.price < m.ema200;
+      add(down ? 0 : m.adx <= 20 ? 20 : m.adx <= 30 ? lin(m.adx, 20, 30, 20, 8) : lin(m.adx, 30, 45, 8, 0), 20,
+        down ? "正在下跌趨勢中，做多網格會越買越虧。" : m.adx > 25 ? "行情偏單邊，網格效率會下降。" : "價格在區間內來回震盪，適合網格。");
+    }
+    const rg = m.range14d;
+    if (rg && rg.high > rg.low) {
+      const pos = Math.max(0, Math.min(1, (ctx.price - rg.low) / (rg.high - rg.low)));
+      add(10 * (1 - pos), 10, pos <= 0.33 ? "價格在近兩週區間的下緣，開單價相對低。" : pos <= 0.66 ? "價格在近兩週區間的中間，開單價普通。" : "價格在近兩週區間的上緣，開單價偏高。");
+    }
+    const score = Math.round(sig.reduce((s, x) => s + x.pts, 0) / sig.reduce((s, x) => s + x.max, 0) * 100);
+    let verdict = score >= 75 ? "go" : score >= 50 ? "caution" : "wait";
+    if (down) verdict = "wait";
+    if (best) {
+      const sd = ctx.volA / 100 / Math.sqrt(Y);
+      const net = best.M.incomeDay(ctx.price, sd) - best.M.fundDay(ctx.price, ctx.r8);
+      if (net <= 0) verdict = "wait";
+      sig.push(net > 0 ? { lvl: "good", d: `用建議設定，每天預估淨賺約 ${net.toFixed(0)} U。` }
+        : { lvl: "bad", d: "現在用什麼設定，網格收入都抵不過資金費。" });
+    }
+    return { verdict, sig, score };
+  }
+
+  return { buildGrid, makeModel, expectedVol, pathRun, monteCarlo, score, optimize, regime, Y };
+})();
+
+
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = (x, d = 0) => (x == null || !isFinite(x)) ? "—" : Number(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (x, d = 0) => (x == null || !isFinite(x)) ? "—" : (x * 100).toFixed(d) + "%";
+  const sgn = (x, d = 0) => (x >= 0 ? "+" : "−") + fmt(Math.abs(x), d);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const EXAMPLE = { low: 80000, high: 126000, levels: 181, type: "geo", invest: 20000, lev: 3, extra: 11200, entry: 103821.3, qty: "", liqo: "", fee: 0.02, mode: "futures" };
+  const STORE = "btc-grid-params-v3";
+  const PARAM_IDS = ["low", "high", "levels", "invest", "lev", "extra", "entry", "qty", "liqo", "fee", "type", "mode"];
+  let market = null, triggerId = null, mcp = null, last = null, best = null;
+
+  // ---------- inputs ----------
+  // ---------- futures / spot grid ----------
+  function syncMode() {
+    const spot = $("mode").value === "spot";
+    for (const id of ["lev", "extra"]) {
+      $(id).disabled = spot;
+      const s = $(id + "-s"); if (s) s.disabled = spot;
+    }
+    if (spot) { $("lev").value = 1; $("extra").value = 0; }
+    $("lev-hint").textContent = spot ? "現貨網格不開槓桿" : "";
+  }
+  function onModeChange() {
+    const spot = $("mode").value === "spot", f = num("fee");
+    // carry the fee (and any referral discount) over: futures maker 0.02% ↔ spot 0.05%
+    if (f != null) $("fee").value = +(spot ? (f <= 0.02 + 1e-9 ? f * 2.5 : f) : (f >= 0.04 - 1e-9 ? f * 0.4 : f)).toFixed(4);
+    syncMode(); syncSliders();
+  }
+  function fillParams(o) {
+    for (const k of PARAM_IDS) if (k in o) $(k).value = o[k] ?? "";
+    syncMode(); syncSliders();
+  }
+
+  // ---------- sliders ----------
+  const r500 = x => Math.round(x / 500) * 500;
+  const SLIDERS = {
+    low: P => ({ min: r500(P * 0.4), max: r500(P * 1.2), step: 500 }),
+    high: P => ({ min: r500(P * 0.8), max: r500(P * 2), step: 500 }),
+    levels: () => ({ min: 3, max: 300, step: 1 }),
+    lev: () => ({ min: 1, max: 20, step: 0.5 }),
+    invest: () => ({ min: 100, max: 100000, step: 100 }),
+    extra: () => ({ min: 0, max: 50000, step: 100 })
+  };
+  function syncSlider(id) {
+    const s = $(id + "-s"); if (!s) return;
+    const P = num("price") || (market && market.price) || 80000;
+    const r = SLIDERS[id](P), v = num(id);
+    const min = Math.min(r.min, v ?? r.min), max = Math.max(r.max, v ?? r.max);
+    s.min = min; s.max = max; s.step = r.step;
+    if (v != null) s.value = v;
+    s.style.setProperty("--p", ((+s.value - min) / (max - min || 1) * 100).toFixed(1) + "%");
+  }
+  function syncSliders() { for (const id in SLIDERS) syncSlider(id); }
+  for (const id in SLIDERS) {
+    const s = document.createElement("input");
+    s.type = "range"; s.id = id + "-s"; s.className = "slider";
+    s.setAttribute("aria-label", $(id).closest("label").firstChild.textContent.trim() + "拉桦");
+    $(id).insertAdjacentElement("afterend", s);
+  }
+  function fillMarket() {
+    if (!market) return;
+    $("price").value = market.price || "";
+    $("vol").value = ENGINE.expectedVol(market).toFixed(1);
+    $("r8").value = market.funding8h ?? "";
+    syncSliders();
+  }
+  const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : null; };
+  function save() { try { const o = {}; for (const k of PARAM_IDS) o[k] = $(k).value; localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
+  function restore() {
+    try { const o = JSON.parse(localStorage.getItem(STORE) || "null"); if (!o) return false; fillParams(o); $("example-note").hidden = true; return true; }
+    catch (e) { return false; }
+  }
+  function collect() {
+    const p = {
+      low: num("low"), high: num("high"), levels: num("levels"), type: $("type").value,
+      invest: num("invest"), lev: num("lev"), extra: num("extra") || 0, entry: num("entry"),
+      qty: num("qty") || 0, liqOverride: num("liqo") || 0, fee: (num("fee") ?? 0.02) / 100, mmr: 0.005
+    };
+    p.spot = $("mode").value === "spot";
+    if (p.spot) { p.lev = 1; p.extra = 0; p.mmr = 0; }
+    p.feeFut = p.spot ? p.fee * 0.4 : p.fee; p.feeSpot = p.spot ? p.fee : p.fee * 2.5;
+    const c = { price: num("price"), volA: num("vol"), r8: (num("r8") ?? 0) / 100, drift: 0, H: 30, now: Date.now(), spot: p.spot };
+    const fe = validate(p, c);
+    const errs = [];
+    if (!(c.price > 0) || !(c.volA > 0)) errs.push("還沒有市場數據，請按「更新市場數據」，或在「更多設定」填入現價和價格晃動程度");
+    p.isNew = !(p.entry > 0);
+    if (p.isNew) p.entry = c.price;
+    return { p, c, errs, fe };
+  }
+
+  // ---------- input limits ----------
+  const LIMITS = {
+    low: [1000, 1e6], high: [1000, 1e6], levels: [3, 1000], lev: [1, 100], invest: [10, 1e8], extra: [0, 1e8],
+    entry: [1000, 1e6], qty: [0.00001, 100], liqo: [1, 1e6], fee: [0, 1], price: [1000, 1e6], vol: [1, 300], r8: [-1, 1]
+  };
+  const REQUIRED = ["low", "high", "levels", "lev", "invest"];
+  function rangeMsg(id, a, b) {
+    return { lev: `要在 ${a}～${b} 倍之間`, levels: `要在 ${a}～${b} 格之間`, invest: `至少 ${a} U`, extra: "不能是負數",
+      fee: "要在 0～1% 之間", vol: "要在 1～300 之間", r8: "要在 −1～1 之間", qty: "數量不合理", liqo: "價格不合理" }[id]
+      ?? `BTC 價格要在 ${fmt(a)}～${fmt(b)} 之間`;
+  }
+  function validate(p, c) {
+    const fe = {};
+    const raw = id => $(id).value.trim();
+    for (const id of Object.keys(LIMITS)) {
+      const s = raw(id);
+      if (s === "") { if (REQUIRED.includes(id)) fe[id] = "必填"; continue; }
+      const v = parseFloat(s), [a, b] = LIMITS[id];
+      if (!isFinite(v)) fe[id] = "請填數字";
+      else if (v < a || v > b) fe[id] = rangeMsg(id, a, b);
+    }
+    if (!fe.levels && !Number.isInteger(+raw("levels"))) fe.levels = "要是整數";
+    if (!fe.low && !fe.high && p.high <= p.low * 1.002) fe.high = "上限要比下限高";
+    if (!fe.low && !fe.high && !fe.levels && !fe.fee) {
+      const k = Math.round(p.levels) - 1;
+      const step = p.type === "arith" ? (p.high - p.low) / k / p.high : Math.pow(p.high / p.low, 1 / k) - 1;
+      if (step <= 2 * p.fee * 1.02) {
+        const maxLv = Math.max(2, Math.floor(Math.log(p.high / p.low) / Math.log(1 + 2 * p.fee * 1.1)) + 1);
+        fe.levels = `格子太密：每格只有 ${pct(step, 3)}，扣掉手續費就虧。最多約 ${maxLv} 格。`;
+      }
+    }
+    if (!fe.liqo && p.liqOverride > 0 && c.price > 0 && p.liqOverride >= c.price) fe.liqo = "做多的強平價一定低於現價";
+    return fe;
+  }
+  // checks that need the grid model
+  function validateModel(M, p, c) {
+    const fe = {};
+    if (p.qty > 0) {
+      let s = 0; for (let i = 0; i < M.k; i++) s += M.lv[i];
+      if (p.qty * s / p.lev > p.invest * 1.15) fe.qty = "這個數量，目前的投資額和槓桿買不起";
+    }
+    if (!p.isNew && !p.liqOverride && M.liqPrice() >= c.price) fe.extra = "照這組數字，網格現在已經爆倉了。請確認開單價、槓桿或保證金。";
+    return fe;
+  }
+  function showFieldErrors(fe) {
+    for (const id of Object.keys(LIMITS).concat(["type"])) {
+      const el = $(id), lab = el.closest("label");
+      let msg = lab.querySelector(".ferr");
+      if (fe[id]) {
+        el.setAttribute("aria-invalid", "true");
+        if (!msg) { msg = document.createElement("span"); msg.className = "ferr"; lab.appendChild(msg); }
+        msg.textContent = fe[id];
+        const det = el.closest("details"); if (det) det.open = true;
+      } else {
+        el.removeAttribute("aria-invalid");
+        if (msg) msg.remove();
+      }
+    }
+    const n = Object.keys(fe).length;
+    for (const id of ["best-body", "scn-body"]) $(id).classList.toggle("paused", n > 0);
+    return n;
+  }
+
+  // ---------- market ----------
+  const VERDICT = { go: ["可以開", "v-go"], caution: ["謹慎，先小部位", "v-caution"], wait: ["先別開", "v-wait"] };
+  function renderGate(reg, c) {
+    const g = $("gate");
+    document.body.classList.remove("gate-on", "gate-wait");
+    if (!reg || reg.verdict === "go") { g.hidden = true; return; }
+    const wait = reg.verdict === "wait";
+    document.body.classList.add("gate-on");
+    if (wait) document.body.classList.add("gate-wait");
+    const why = reg.sig.filter(s => s.lvl !== "good").map(s => `<li>${esc(s.d)}</li>`).join("");
+    const sup = ((market && market.supports) || []).filter(v => v < c.price).sort((a, b) => b - a).slice(0, 2);
+    g.className = "gate " + (wait ? "wait" : "caution");
+    g.innerHTML = `<div class="gt">${wait ? "不建議現在開單" : "現在開單要謹慎"}</div>
+      <p class="gkey">網格最後賺不賺，最主要看<b>開單價夠不夠低</b>。</p>
+      ${why ? `<ul class="why">${why}</ul>` : ""}
+      ${sup.length ? `<p>想等更好的開單價，可以留意 <b>${sup.map(v => fmt(v)).join("、")}</b> 附近（支撐位）。</p>` : ""}
+      <p class="gnote">下面的建議與測算，是「<b>如果你現在還是要開</b>」的參考${wait ? "" : "；要開就先小部位"}。</p>`;
+    g.hidden = false;
+  }
+  const volWord = v => v >= 32 ? "夠大" : v >= 22 ? "偏小，賺得少" : "太小，賺不到";
+  function renderMarket(reg, c) {
+    if (!market) return;
+    const m = market;
+    const t = Date.parse(m.updatedAt);
+    const hours = (Date.now() - t) / 36e5;
+    const age = hours >= 48 ? `${Math.round(hours / 24)} 天` : `${Math.max(1, Math.round(hours))} 小時`;
+    $("btn-refresh").classList.toggle("attn", !isFinite(t) || hours > 6);
+    $("mkt-time").innerHTML = isFinite(t)
+      ? `數據時間：${new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })}${hours > 6 ? ` <span class="stale">已過 ${age}，建議先更新再看結果</span>` : "（最新）"}`
+      : "";
+    const v = reg ? VERDICT[reg.verdict] : null;
+    const summary = "";
+    const vol = c && c.volA ? c.volA : ENGINE.expectedVol(m);
+    const r8 = c ? c.r8 * 100 : m.funding8h;
+    const evs = (m.events || []).filter(e => Date.parse(e.date) >= Date.now() - 864e5).slice(0, 4);
+    $("mkt-body").innerHTML = `
+      ${reg ? `<div class="mscore">${ring(reg.score, reg.verdict === "go" ? "var(--good)" : reg.verdict === "caution" ? "var(--warn)" : "var(--bad)")}<div class="mlabel"><span>現在開網格的適合度</span>${v ? `<div class="vchip ${v[1]}">${v[0]}</div>` : ""}</div></div>` : ""}
+      <div class="tiles">
+        <div class="tile"><div class="k">BTC 價格</div><div class="v">${fmt(c && c.price ? c.price : m.price)}</div><div class="s">今年最低 ${fmt(m.ytdLow)}</div></div>
+        <div class="tile"><div class="k">價格晃動程度</div><div class="v">${vol.toFixed(0)}%</div><div class="s">${volWord(vol)}</div></div>
+        <div class="tile"><div class="k">資金費</div><div class="v">${r8 != null ? (r8 * 3 * 100).toFixed(1) + " U" : "—"}</div><div class="s">每 1 萬 U 多單／天</div></div>
+      </div>
+      ${reg ? `<ul class="list">${reg.sig.map(s => `<li><span class="dot d-${s.lvl}"></span><span>${esc(s.d)}</span>${s.max ? `<span class="pts">${Math.round(s.pts)}/${s.max}</span>` : "<span></span>"}</li>`).join("")}</ul>` : ""}
+      ${evs.length ? `<p class="small muted">近期大事：${evs.map(e => esc(e.date.slice(5).replace("-", "/") + " " + e.name)).join("、")}</p>` : ""}`;
+  }
+
+  // ---------- result ----------
+  const grade = t => t >= 85 ? ["很好", "var(--good)"] : t >= 70 ? ["不錯", "var(--good)"] : t >= 50 ? ["普通", "var(--warn)"] : ["需要調整", "var(--bad)"];
+  function ring(total, color) {
+    const r = 42, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, total / 100));
+    return `<svg class="ring" viewBox="0 0 104 104" role="img" aria-label="${total.toFixed(0)} 分">
+      <circle cx="52" cy="52" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="9"/>
+      <circle cx="52" cy="52" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 52 52)"/>
+      <text x="52" y="60" text-anchor="middle" font-size="32" font-weight="700" fill="var(--ink)">${total.toFixed(0)}</text></svg>`;
+  }
+  // plain-language line for each check
+  function say(d, M, c) {
+    const f = d.facts, P = c.price, p = M.p;
+    switch (d.key) {
+      case "range":
+        if (f.outside === "below") return "已跌破下限，網格停了，只剩付資金費。";
+        if (f.outside === "above") return "已超過上限，倉位賣光，沒在賺。";
+        if (f.d < 1) return `離下限只剩 ${pct(1 - p.low / P, 1)}，一跌就出界。`;
+        if (f.u > 2.5) return `上限要漲 ${pct(p.high / P - 1)} 才碰到，上面的格子用不到。`;
+        if (f.u < 1) return `上限太近，漲 ${pct(p.high / P - 1, 1)} 就賣光。`;
+        return "上下空間剛好。";
+      case "conc":
+        if (f.rho > 1.4) return `太寬，收入只剩應有的 ${pct(1 / f.rho)}。寬度約 ${pct(Math.exp(f.Wstar) - 1)} 較好。`;
+        if (f.rho < 0.7) return "太窄，容易跑出去。";
+        return "剛好。";
+      case "fund":
+        if (p.spot) return `現貨網格不用付資金費，網格每天賺 ${fmt(f.incDay, 1)} U。`;
+        return `網格每天賺 ${fmt(f.incDay, 1)} U，資金費 ${fmt(f.fDay, 1)} U，` + (f.ratio < 1 ? "在虧。" : f.ratio < 1.6 ? "只多一點點。" : "划算。");
+      case "liq":
+        if (p.spot) return "現貨網格不會強平。";
+        if (!(f.liq >= 100)) return "槓桿低，幾乎不會強平。";
+        return `強平 ${fmt(f.liq)}（距現價 −${pct(f.dist)}），` + (f.liq > f.stress * 0.85 ? "太近，降槓桿或加保證金。" : "很安全。");
+      case "spacing":
+        if (f.feeRatio > 0.2) return `太密，手續費吃掉 ${pct(f.feeRatio)} 利潤。`;
+        if (f.arbs < 6) return `太疏，每天只成交 ${f.arbs.toFixed(1)} 次。`;
+        return `每格 ${pct(f.step, 2)}，每天成交約 ${f.arbs.toFixed(0)} 次，剛好。`;
+    }
+    return "";
+  }
+  const CHECK_NAMES = { range: "區間位置", conc: "區間寬度", fund: "資金費", liq: "爆倉風險", spacing: "格子疏密" };
+  const ORDER = ["range", "conc", "fund", "liq", "spacing"];
+  function ladder(M, c, liq) {
+    const p = M.p;
+    const lo = Math.min(liq > 0 ? liq : p.low, p.low, c.price) * 0.93, hi = Math.max(p.high, c.price) * 1.04;
+    const L = 10, R = 550, X = v => L + Math.log(v / lo) / Math.log(hi / lo) * (R - L);
+    const cl = v => Math.min(R - 30, Math.max(L + 30, X(v))).toFixed(1);
+    return `<svg class="ladder" viewBox="0 0 560 70" role="img" aria-label="價格位置圖">
+      <line x1="${L}" x2="${R}" y1="36" y2="36" stroke="var(--line)" stroke-width="2"/>
+      <rect x="${X(p.low).toFixed(1)}" y="28" width="${(X(p.high) - X(p.low)).toFixed(1)}" height="16" rx="3" fill="var(--band)"/>
+      <line x1="${X(c.price).toFixed(1)}" x2="${X(c.price).toFixed(1)}" y1="18" y2="54" stroke="var(--ink)" stroke-width="2"/>
+      <text x="${cl(c.price)}" y="13" text-anchor="middle" fill="var(--ink)">現價 ${fmt(c.price)}</text>
+      ${liq > lo ? `<line x1="${X(liq).toFixed(1)}" x2="${X(liq).toFixed(1)}" y1="24" y2="48" stroke="var(--bad)" stroke-width="2" stroke-dasharray="3 3"/>
+      <text x="${cl(liq)}" y="64" text-anchor="middle" fill="var(--bad)">強平 ${fmt(liq)}</text>` : ""}
+      <text x="${cl((p.low * p.high) ** .5)}" y="64" text-anchor="middle" fill="var(--accent)">你的區間</text>
+    </svg>`;
+  }
+  function renderScore(M, c, sc) {
+    const g = grade(sc.total);
+    const parts = Object.fromEntries(sc.parts.map(d => [d.key, d]));
+    const worst = ORDER.map(k => parts[k]).sort((a, b) => a.s / a.max - b.s / b.max)[0];
+    const head = sc.total >= 85 ? "適合現在的行情。" : `先改「${CHECK_NAMES[worst.key]}」。`;
+    $("score-body").innerHTML = `
+      <div class="scorehead">${ring(sc.total, g[1])}<div><div class="grade" style="color:${g[1]}">${g[0]}</div><p class="muted">${head}</p></div></div>
+      ${ladder(M, c, sc.liq)}
+      <ul class="checks">${ORDER.map(k => {
+        const d = parts[k], f = d.s / d.max, lvl = f >= 0.75 ? "good" : f >= 0.4 ? "warn" : "bad";
+        return `<li><span class="dot d-${lvl}"></span><span class="name">${CHECK_NAMES[k]}</span><span class="pts">${d.s.toFixed(0)}/${d.max}</span><span class="say">${esc(say(d, M, c))}</span></li>`;
+      }).join("")}</ul>`;
+  }
+
+  // ---------- what-if ----------
+  const HZ_ALL = [30, 90, 180, 360, 730, 1460];
+  let HZ = HZ_ALL; // only the periods up to the chosen investment period
+  let mcToken = 0;
+  const hzLabel = h => h === 730 ? "2 年後" : h === 1460 ? "4 年後" : `${h} 天後`;
+  const hzShort = h => h === 730 ? "2年" : h === 1460 ? "4年" : `${h}天`;
+  let scn = null, sel = { key: "flat", h: 90 };
+  function scenarioRows(M, c) {
+    const P0 = c.price, p = M.p, rows = [];
+    const add = (key, name, PT, base = false) => { if (PT > 0) rows.push({ key, name, PT, base }); };
+    add("brk-up", "突破上限 10%", p.high * 1.1);
+    add("top", "碰到上限（天）", p.high);
+    if (!p.isNew && Math.abs(p.entry / P0 - 1) > 0.03) add("entry", "回到開單價", p.entry, true);
+    add("u20", "漲 20%", P0 * 1.2);
+    add("u10", "漲 10%", P0 * 1.1);
+    add("flat", p.isNew ? "不漲不跌（＝開單價）" : "不漲不跌", P0, true);
+    add("d10", "跌 10%", P0 * 0.9);
+    add("d20", "跌 20%", P0 * 0.8);
+    add("bottom", "碰到下限（地）", p.low);
+    add("brk-dn", "跌破下限 10%", p.low * 0.9);
+    if (market && market.ytdLow > 0 && market.ytdLow < P0) add("ytd", "跌回今年低點", market.ytdLow);
+    rows.sort((a, b) => b.PT - a.PT);
+    const generic = k => /^[ud]\d/.test(k);
+    const out = [];
+    for (const r of rows) {
+      const i = out.findIndex(o => Math.abs(o.PT / r.PT - 1) < 0.015);
+      if (i < 0) out.push(r);
+      else if (generic(out[i].key) && !generic(r.key)) out[i] = r;
+    }
+    return out;
+  }
+  function heat(x) {
+    if (x.liq) return "background:var(--bad);color:#fff";
+    const a = Math.round(8 + 50 * Math.min(1, Math.abs(x.ret) / 0.3));
+    return `background:color-mix(in srgb, ${x.ret >= 0 ? "var(--good)" : "var(--bad)"} ${a}%, transparent)`;
+  }
+  function renderMC() {
+    const box = $("mc-table");
+    if (!box || !scn || !scn.mcs) return;
+    const mrow = (label, sub, f) => `<tr><th scope="row">${label}<span class="sub">${sub}</span></th>${scn.mcs.map(m => f(m)).join("")}</tr>`;
+    const uCell = v => `<td class="${v >= 0 ? "pos" : "neg"}">${sgn(v)} U</td>`;
+    const cmp = compareSpot(); scn.cmp = cmp;
+    scn.mcs.forEach(m => {
+      const ok = m.paths.filter(o => o.PT >= scn.entry).map(o => o.total).sort((a, b) => a - b);
+      const no = m.paths.filter(o => o.PT < scn.entry).map(o => o.total).sort((a, b) => a - b);
+      m.premShare = ok.length / m.paths.length;
+      m.premOk = ok.length ? ok[Math.floor(ok.length / 2)] : null;
+      m.premNo = no.length ? no[Math.floor(no.length / 2)] : null;
+    });
+    const premCell = (v, share) => v == null ? `<td class="muted">—</td>` : `<td class="${v >= 0 ? "pos" : "neg"}">${sgn(v)} U<span class="sub">佔 ${pct(share, share > 0 && share < 0.1 ? 1 : 0)}</span></td>`;
+    const trow = (label, sub, f) => `<tr><th scope="row">${label}${sub ? `<span class="sub">${sub}</span>` : ""}</th>${cmp.map(k => f(k)).join("")}</tr>`;
+    box.innerHTML = `<div class="tablewrap"><table class="mct" style="min-width:${220 + HZ.length * 100}px">
+          <thead><tr><th></th>${HZ.map(h => `<th>${hzLabel(h)}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${mrow("賺錢的機率", "", m => `<td><b class="${m.pProfit >= 0.5 ? "pos" : "neg"}">${pct(m.pProfit)}</b></td>`)}
+            ${mrow("一般情況", "中間值", m => uCell(m.p50))}
+            ${mrow("運氣差時", "最差 10%", m => uCell(m.p10))}
+            ${mrow("運氣好時", "最好 10%", m => uCell(m.p90))}
+            ${mrow("前提成立時", "到期 ≥ 開單價", m => premCell(m.premOk, m.premShare))}
+            ${mrow("前提不成立時", "到期 ＜ 開單價", m => premCell(m.premNo, 1 - m.premShare))}
+            ${mrow("爆倉的機率", "", m => `<td class="${m.pLiq > 0.001 ? "neg" : "muted"}">${pct(m.pLiq, 1)}</td>`)}
+            ${trow("漲跌主宰程度", "賺賠有幾成來自漲跌", k => `<td><b>${pct(k.share)}</b></td>`)}
+          </tbody></table></div>
+        <div class="vs">
+          <h3 class="dtitle">開網格 vs 握現貨</h3>
+          <p class="small muted">同樣 ${fmt(scn.cap)} U 全買現貨放著（不加槓桿、沒有資金費、不會爆倉），用同樣的走勢比較。</p>
+          <div class="tablewrap"><table class="mct" style="min-width:${220 + HZ.length * 100}px">
+            <thead><tr><th></th>${HZ.map(h => `<th>${hzLabel(h)}</th>`).join("")}</tr></thead>
+            <tbody>
+              ${trow("現貨賺錢的機率", "", k => `<td><b class="${k.sp >= 0.5 ? "pos" : "neg"}">${pct(k.sp)}</b></td>`)}
+              ${trow("現貨一般情況", "中間值", k => uCell(k.s50))}
+              ${trow("現貨運氣差時", "最差 10%", k => uCell(k.s10))}
+              ${trow("現貨運氣好時", "最好 10%", k => uCell(k.s90))}
+              ${trow("網格贏過現貨的機率", "", k => `<td><b>${pct(k.beat)}</b></td>`)}
+              ${trow("比較結果", "", k => `<td><span class="win ${k.win}">${WIN_WORD[k.win]}</span></td>`)}
+            </tbody></table></div>
+          <p class="vs-sum">${vsSummary(cmp)}</p>
+        </div>`;
+    markPlan(box, ".mct");
+  }
+  function compareSpot() {
+    const C = scn.cap, P0 = scn.P0, fee = 0.001; // spot buy + sell, 0.05% each
+    return scn.mcs.map(m => {
+      const spot = m.paths.map(o => C * (o.PT / P0 - 1) - C * fee);
+      const s = spot.slice().sort((a, b) => a - b);
+      const q = f => s[Math.min(s.length - 1, Math.floor(f * s.length))];
+      let beat = 0, at = 0, ag = 0, af = 0;
+      m.paths.forEach((o, i) => {
+        if (o.total > spot[i]) beat++;
+        at += Math.abs(o.total - o.inc + o.fund); ag += Math.abs(o.inc); af += Math.abs(o.fund);
+      });
+      const b = beat / s.length;
+      return { sp: spot.filter(v => v > 0).length / s.length, s50: q(0.5), s10: q(0.1), s90: q(0.9), beat: b,
+        share: at / ((at + ag + af) || 1), win: winOf(m, q(0.5), q(0.1)) };
+    });
+  }
+  const WIN_WORD = { grid: "網格較好", spot: "現貨較好", trade: "網格多賺但風險高", tie: "差不多" };
+  // compare the typical result and the bad-luck result of the grid against plain spot
+  function winOf(m, s50, s10) {
+    const close = (a, b) => Math.abs(a - b) <= Math.max(100, 0.1 * Math.max(Math.abs(a), Math.abs(b)));
+    const midGrid = !close(m.p50, s50) && m.p50 > s50, midSpot = !close(m.p50, s50) && s50 > m.p50;
+    const lowGrid = !close(m.p10, s10) && m.p10 > s10, lowSpot = !close(m.p10, s10) && s10 > m.p10;
+    if (midGrid && !lowSpot) return "grid";
+    if (midGrid && lowSpot) return "trade";
+    if (midSpot || lowSpot) return "spot";
+    return lowGrid ? "grid" : "tie";
+  }
+  function vsSummary(cmp) {
+    const word = { grid: "開網格較好", spot: "握現貨較好", trade: "網格平常多賺一點，但運氣差時虧得比現貨多", tie: "兩者差不多" };
+    const segs = [];
+    cmp.forEach((k, i) => {
+      const lastSeg = segs[segs.length - 1];
+      if (lastSeg && lastSeg.win === k.win) lastSeg.to = i; else segs.push({ win: k.win, from: i, to: i });
+    });
+    const span = g => g.from === g.to ? hzLabel(HZ[g.from]).replace("後", "") : `${hzShort(HZ[g.from])}～${hzShort(HZ[g.to])}`;
+    const shares = cmp.map(k => k.share);
+    const pi = HZ.indexOf(planH);
+    const mine = pi >= 0 ? `你的期限（${hzLabel(planH).replace("後", "")}）：<b>${word[cmp[pi].win]}</b>。` : "";
+    const lo = pct(Math.min(...shares)), hi = pct(Math.max(...shares));
+    return `${mine}${segs.length > 1 ? `各期間：${segs.map(g => `${span(g)}<b>${word[g.win]}</b>`).join("；")}。` : ""}賺賠有 <b>${lo === hi ? lo : `${lo}～${hi}`}</b> 來自漲跌。`;
+  }
+  function renderScenarios(M, c) {
+    HZ = HZ_ALL.filter(h => h <= planH);
+    const sd = c.volA / 100 / Math.sqrt(365), P0 = c.price;
+    const per = { 30: 6, 90: 3, 180: 2, 360: 1, 730: 0.5, 1460: 0.5 };
+    scn = {
+      sd, P0, entry: M.p.entry, cap: M.p.invest + M.p.extra,
+      rows: scenarioRows(M, c).map(r => ({ ...r, res: HZ.map(h => ENGINE.pathRun(M, P0, r.PT, h, sd, c.r8)) })),
+      mcs: null
+    };
+    if (!scn.rows.some(r => r.key === sel.key)) sel.key = "flat";
+    if (!HZ.includes(sel.h)) sel.h = planH;
+    const body = scn.rows.map(r => `<tr class="${r.base ? "base" : ""}">
+      <th scope="row"><div class="sname">${esc(r.name)}${r.base ? `<span class="tag">基準</span>` : ""}</div><div class="sprice num">${fmt(r.PT)}（${r.PT >= P0 ? "+" : "−"}${pct(Math.abs(r.PT / P0 - 1))}）</div></th>
+      ${r.res.map((x, j) => `<td><button type="button" class="cell${sel.key === r.key && sel.h === HZ[j] ? " sel" : ""}" data-k="${r.key}" data-h="${HZ[j]}" style="${heat(x)}" aria-label="${esc(r.name)}，${hzLabel(HZ[j])} ${x.liq ? "爆倉" : sgn(x.total) + " U"}"><span class="tot">${x.liq ? "爆倉" : sgn(x.total)}</span><span class="r">${x.liq ? "−100%" : (x.ret >= 0 ? "+" : "−") + pct(Math.abs(x.ret), 1)}</span></button></td>`).join("")}</tr>`).join("");
+    $("scn-sub").textContent = `從現價 ${fmt(P0)} 起算 · 本金 ${fmt(scn.cap)} U`;
+    $("scn-body").innerHTML = `
+      <p class="small muted">到那天 BTC 剛好在這個價位時的總賺賠。<b class="tap">點任一格看細項。</b></p>
+      <div class="tablewrap"><table class="matrix" style="min-width:${220 + HZ.length * 100}px">
+        <thead><tr><th>如果 BTC 到</th>${HZ.map(h => `<th>${hzLabel(h)}</th>`).join("")}</tr></thead>
+        <tbody>${body}</tbody></table></div>
+      <div id="scn-detail" class="detail"></div>
+      <div class="mcbox">
+        <h3 class="dtitle">隨機模擬：比較接近真實的情況</h3>
+        <p class="small muted">用現在的晃動程度（${c.volA.toFixed(0)}%）隨機跑 1,000 種走勢，看結果落在哪。</p>
+        <div id="mc-table"><div class="empty">隨機模擬計算中…</div></div>
+      </div>
+      <p class="small muted">${planH >= 730 ? "2 年以上假設市場條件不變，僅供參考。" : ""}手續費不含關閉時賣出持倉的費用。</p>`;
+    markPlan($("scn-body"), ".matrix");
+    renderDetail(M, c);
+    // run the simulations one horizon at a time so typing and sliders stay responsive
+    const token = ++mcToken, out = [];
+    const stepMC = i => {
+      if (token !== mcToken) return;
+      if (i >= HZ.length) { scn.mcs = out; renderMC(); return; }
+      out.push(ENGINE.monteCarlo(M, P0, HZ[i], sd, c.r8, 0, 1000, per[HZ[i]], 11));
+      setTimeout(() => stepMC(i + 1), 0);
+    };
+    setTimeout(() => stepMC(0), 40);
+  }
+  function renderDetail(M, c) {
+    const box = $("scn-detail");
+    if (!scn || !box) return;
+    const r = scn.rows.find(x => x.key === sel.key) || scn.rows[0];
+    const j = Math.max(0, HZ.indexOf(sel.h)), x = r.res[j];
+    const title = `<h3 class="dtitle">${esc(r.name)}・${hzLabel(HZ[j])}</h3>`;
+    // component bars
+    let bars;
+    if (x.liq) bars = `<p class="neg">這個情境會在 ${fmt(x.liqAt)} 附近爆倉，本金 ${fmt(scn.cap)} U 全部虧光。</p>`;
+    else {
+      const comps = [["漲跌損益", x.trend], ["網格收入", x.gross], ["手續費", -x.fee], ["資金費", -x.fund]];
+      const mx = Math.max(1, Math.abs(x.total), ...comps.map(a => Math.abs(a[1])));
+      const bar = (label, v, strong) => `<div class="cb${strong ? " strong" : ""}"><span>${label}</span><span class="ct"><i style="${v >= 0 ? "left" : "right"}:50%;width:${(Math.abs(v) / mx * 50).toFixed(1)}%;background:${v >= 0 ? "var(--good)" : "var(--bad)"}"></i></span><span class="num ${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${sgn(v)}</span></div>`;
+      bars = comps.map(a => bar(a[0], a[1])).join("") + bar("合計", x.total, true);
+      const tot = comps.reduce((s, a) => s + Math.abs(a[1]), 0) || 1;
+      bars += `<p class="small">這一格裡，<b>漲跌損益佔了 ${pct(Math.abs(x.trend) / tot)}</b>。</p>`;
+    }
+    // time curve: same target price, reached after d days
+    const days = [...new Set([...Array.from({ length: 60 }, (_, k) => Math.max(1, Math.round(planH * (k + 1) / 60))), ...HZ])].sort((a, b) => a - b);
+    const pts = days.map(d => { const z = ENGINE.pathRun(M, c.price, r.PT, d, scn.sd, c.r8); return { d, z }; });
+    const ser = {
+      total: pts.map(o => o.z.total),
+      net: pts.map(o => o.z.liq ? 0 : o.z.gross - o.z.fee),
+      fund: pts.map(o => -o.z.fund),
+      trend: pts.map(o => o.z.liq ? o.z.total : o.z.trend)
+    };
+    const all = [0, ...ser.total, ...ser.net, ...ser.fund, ...ser.trend];
+    let lo = Math.min(...all), hi = Math.max(...all);
+    if (hi - lo < 1) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const L = 52, R = 508, T = 10, B = 168;
+    const X = d => L + Math.sqrt(d / planH) * (R - L), Y = v => B - (v - lo) / (hi - lo) * (B - T);
+    const path = arr => arr.map((v, i) => `${i ? "L" : "M"}${X(days[i]).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+    const kfmt = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1) + "k" : v.toFixed(0);
+    const yt = [hi - pad, 0, lo + pad].filter((v, i, a) => a.findIndex(w => Math.abs(Y(w) - Y(v)) < 14) === i);
+    const marks = HZ.map(h => {
+      const i = days.indexOf(h); const v = ser.total[i];
+      return `<circle cx="${X(h).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${h === HZ[j] ? 5 : 3}" fill="${h === HZ[j] ? "var(--accent)" : "var(--ink)"}"/>`;
+    }).join("");
+    const chart = `<svg class="curve" viewBox="0 0 520 196" role="img" aria-label="${esc(r.name)}：等越久賺賠怎麼變">
+      ${yt.map(v => `<line x1="${L}" x2="${R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" ${v === 0 ? "" : 'stroke-dasharray="2 4"'}/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${kfmt(v)}</text>`).join("")}
+      <text x="${L}" y="188" text-anchor="middle">今天</text>
+      ${HZ.map(h => `<text x="${X(h).toFixed(1)}" y="188" text-anchor="middle">${hzShort(h)}</text>`).join("")}
+      <path d="${path(ser.trend)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <path d="${path(ser.fund)}" fill="none" stroke="var(--bad)" stroke-width="1.5"/>
+      <path d="${path(ser.net)}" fill="none" stroke="var(--good)" stroke-width="1.5"/>
+      <path d="${path(ser.total)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+      ${marks}
+    </svg>
+    <div class="legend small"><span><i style="background:var(--ink)"></i>合計</span><span><i style="background:var(--good)"></i>網格淨收入</span><span><i style="background:var(--bad)"></i>資金費</span><span><i class="dash"></i>漲跌損益</span></div>`;
+    const last360 = pts[pts.length - 1].z;
+    const lastD = days[days.length - 1];
+    const perDayNet = last360.liq ? 0 : (last360.gross - last360.fee) / lastD, perDayFund = last360.fund / lastD;
+    const verdict = last360.liq ? `<b class="neg">拖久了會爆倉</b>`
+      : perDayNet > perDayFund ? `<b class="pos">拖越久越有利</b>：網格每天淨賺 ${fmt(perDayNet, 1)} U ＞ 資金費 ${fmt(perDayFund, 1)} U`
+      : `<b class="neg">拖越久越吃虧</b>：網格每天淨賺 ${fmt(perDayNet, 1)} U ＜ 資金費 ${fmt(perDayFund, 1)} U`;
+    box.innerHTML = `${title}<div class="dgrid"><div class="bars">${bars}</div><div>${chart}<p class="small">${verdict}</p></div></div>`;
+  }
+  $("scn-body").addEventListener("click", e => {
+    const b = e.target.closest(".cell");
+    if (!b || !last) return;
+    sel = { key: b.dataset.k, h: +b.dataset.h };
+    document.querySelectorAll(".cell.sel").forEach(x => x.classList.remove("sel"));
+    b.classList.add("sel");
+    renderDetail(last.M, last.c);
+  });
+
+  // ---------- suggestion ----------
+  let planH = 30, bestToken = 0;
+  try { const v = +localStorage.getItem("btc-grid-plan"); if ([30, 90, 180, 360, 730, 1460].includes(v)) planH = v; } catch (e) {}
+  const PLAN_NOTE = { 30: "短期：區間可以收窄，到期再體檢。", 90: "到期後回來重新體檢。", 180: "區間要拉寬、槓桿要降低。" };
+  function syncPlan() {
+    document.querySelectorAll(".hzpick button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.plan === planH)));
+    sel.h = planH;
+    $("plan-note").textContent = PLAN_NOTE[planH] || "期限越長，網格收入越少；長期看多，握現貨更簡單。";
+    $("step3-sub").textContent = `依你選的投資期限（${hzLabel(planH).replace("後", "")}）和目前的市場數據計算`;
+  }
+  // highlight the column of the chosen investment period
+  function markPlan(root, tableSel) {
+    const i = HZ.indexOf(planH) + 2;
+    if (!root || i < 2) return;
+    root.querySelectorAll(`${tableSel} tr > :nth-child(${i})`).forEach(el => el.classList.add("plan"));
+    root.querySelectorAll(`${tableSel} thead th.plan`).forEach(th => th.insertAdjacentHTML("beforeend", `<span class="plan-tag">你的期限</span>`));
+  }
+  document.querySelector(".hzpick").addEventListener("click", e => {
+    const b = e.target.closest("button[data-plan]"); if (!b) return;
+    planH = +b.dataset.plan; syncPlan();
+    try { localStorage.setItem("btc-grid-plan", String(planH)); } catch (err) {}
+    run();
+  });
+  syncPlan();
+  function renderBest(M, c, sc, reg) {
+    if (!best) { $("best-body").innerHTML = `<div class="empty">需要市場數據。</div>`; $("btn-apply").hidden = true; return; }
+    const sd = c.volA / 100 / Math.sqrt(365);
+    const bp = best.p, bm = best.M;
+    const netB = bm.incomeDay(c.price, sd) - bm.fundDay(c.price, c.r8);
+    const netU = M.incomeDay(c.price, sd) - M.fundDay(c.price, c.r8);
+    const tile = (k, v) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const warn = "";
+    const plan = hzLabel(planH).replace("後", "");
+    let basis = `投資期限 ${plan}`;
+    if (market) {
+      const t = Date.parse(market.updatedAt);
+      if (isFinite(t)) basis = `依 ${new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} 市場數據・${basis}`;
+      const manual = Math.abs(c.price - market.price) > 1 || Math.abs(c.volA - ENGINE.expectedVol(market)) > 0.11 || Math.abs(c.r8 * 100 - (market.funding8h ?? 0)) > 1e-6;
+      if (manual) basis += "・含你手動改的市場數字";
+    }
+    // 100 is not always reachable: long periods need wide ranges whose grid income cannot cover funding
+    const full = best.sc.total >= 99.5;
+    $("best-title").textContent = full ? "體檢滿分的建議設定值" : "目前能爭取最高分的建議設定值";
+    const weakest = best.sc.parts.slice().sort((a, b) => a.s / a.max - b.s / b.max)[0];
+    const why = { fund: "期限長、區間寬，網格收入蓋不過資金費", range: "區間位置受現價限制", conc: "區間寬度受限", liq: "強平風險受限", spacing: bp.spot ? "現貨手續費較高，格子疏密難以兩全" : "格距受限" }[weakest.key];
+    $("best-body").innerHTML = `
+      <p class="basis">${basis}</p>
+      ${full ? "" : `<p class="cap-note">最高只能到 <b>${best.sc.total.toFixed(0)} 分</b>：${why}。</p>`}
+      <div class="sugg">
+        ${tile("區間", `${fmt(bp.low / 1000, 1)}k–${fmt(bp.high / 1000, 1)}k`)}
+        ${tile("網格個數", bp.levels + " 格")}
+        ${tile("類型", bp.spot ? "現貨網格" : "合約網格")}
+        ${tile("槓桿", bp.spot ? "不用" : bp.lev + " 倍")}
+        ${tile("預估強平價", bp.spot ? "不會強平" : best.sc.liq >= 100 ? fmt(best.sc.liq) : "幾乎不會")}
+      </div>
+      <p>每天淨賺 <b class="${netB >= 0 ? "pos" : "neg"}">${sgn(netB, 1)} U</b>・<b>${best.sc.total.toFixed(0)} 分</b><span class="muted">（你的設定：${sgn(netU, 1)} U・${sc.total.toFixed(0)} 分）</span></p>
+      <p id="best-mc" class="bestmc">模擬 ${plan}中…</p>
+      <p class="small muted">等比網格・不加保證金・投資額同你的設定。這只是建議值，下方的體檢與測算都以 3-2 你輸入的參數計算。</p>
+      ${warn}`;
+    $("btn-apply").hidden = false;
+    // check the suggestion against random price paths for the planned holding period
+    const token = ++bestToken, H = planH, perDay = { 30: 6, 90: 3, 180: 2, 360: 1, 730: 0.5, 1460: 0.5 }[H] || 1;
+    setTimeout(() => {
+      if (token !== bestToken || !$("best-mc")) return;
+      const mc = ENGINE.monteCarlo(bm, c.price, H, sd, c.r8, 0, 400, perDay, 7);
+      const C = bp.invest, spot = mc.paths.map(o => C * (o.PT / c.price - 1) - C * 0.001).sort((a, b) => a - b);
+      const s50 = spot[Math.floor(spot.length / 2)];
+      const chip = (k, v) => `<span class="chip"><span>${k}</span>${v}</span>`;
+      $("best-mc").innerHTML = `<span class="chiphead">模擬 ${plan}</span>`
+        + chip("賺錢機率", `<b class="${mc.pProfit >= 0.5 ? "pos" : "neg"}">${pct(mc.pProfit)}</b>`)
+        + chip("一般", `<b class="${mc.p50 >= 0 ? "pos" : "neg"}">${sgn(mc.p50)} U</b>`)
+        + chip("運氣差", `<b class="neg">${sgn(mc.p10)} U</b>`)
+        + chip("爆倉", `<b class="${mc.pLiq > 0.005 ? "neg" : ""}">${pct(mc.pLiq, 1)}</b>`)
+        + chip("握現貨一般", `<b class="${s50 >= 0 ? "pos" : "neg"}">${sgn(s50)} U</b>`);
+    }, 60);
+  }
+
+  // ---------- compute ----------
+  let timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(run, 180); save(); }
+  function run() {
+    const { p, c, errs, fe } = collect();
+    const m = market || {};
+    const blocked = msg => {
+      $("score-body").innerHTML = `<div class="empty">${esc(msg)}</div>`;
+      renderMarket(null, null);
+      renderGate(null, null);
+      last = null;
+    };
+    if (showFieldErrors(fe)) return blocked("紅色欄位的數字不合理，修正後才會重新計算。");
+    if (errs.length) return blocked(errs[0]);
+    const M = ENGINE.makeModel(p);
+    if (showFieldErrors(validateModel(M, p, c))) return blocked("紅色欄位的數字不合理，修正後才會重新計算。");
+    const sc = ENGINE.score(M, m, { ...c, Hplan: planH });
+    best = ENGINE.optimize(m, { ...c, Hplan: planH }, { ...p });
+    const reg = market ? ENGINE.regime(m, c, best) : null;
+    last = { p, c, M, sc, reg };
+    renderMarket(reg, c);
+    renderGate(reg, c);
+    renderScore(M, c, sc);
+    renderScenarios(M, c);
+    renderBest(M, c, sc, reg);
+  }
+
+  // the two calibration fields describe one specific bot; once its sizing changes they no longer apply
+  const SIZING = ["low", "high", "levels", "lev", "invest", "extra", "type", "mode"];
+  $("form").addEventListener("input", e => {
+    let id = e.target.id;
+    if (id.endsWith("-s")) {
+      id = id.slice(0, -2);
+      $(id).value = e.target.value;
+      e.target.style.setProperty("--p", ((+e.target.value - +e.target.min) / (+e.target.max - +e.target.min || 1) * 100).toFixed(1) + "%");
+    } else if (SLIDERS[id]) syncSlider(id);
+    else if (id === "price") syncSliders();
+    else if (id === "mode") onModeChange();
+    if (SIZING.includes(id) && ($("qty").value || $("liqo").value)) { $("qty").value = ""; $("liqo").value = ""; }
+    schedule();
+  });
+  $("form").addEventListener("change", schedule);
+  $("form").addEventListener("submit", e => e.preventDefault());
+  $("btn-reset").onclick = () => { fillParams(EXAMPLE); $("example-note").hidden = false; schedule(); };
+  $("btn-apply").onclick = () => {
+    if (!best || !last) return;
+    fillParams({ mode: best.p.spot ? "spot" : "futures", fee: +(best.p.fee * 100).toFixed(4), low: best.p.low, high: best.p.high, levels: best.p.levels, type: "geo", invest: last.p.invest, lev: best.p.lev, extra: 0, entry: "", qty: "", liqo: "" });
+    $("example-note").hidden = true;
+    schedule();
+    try { $("h-in").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+  };
+
+  // ---------- ask Claude ----------
+  function md(text) {
+    let html = "", inList = false;
+    const inline = s => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    for (const raw of esc(text).split("\n")) {
+      const l = raw.trim();
+      if (/^[-*•]\s+/.test(l)) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inline(l.replace(/^[-*•]\s+/, ""))}</li>`; continue; }
+      if (inList) { html += "</ul>"; inList = false; }
+      if (/^#{1,4}\s+/.test(l)) html += `<h4>${inline(l.replace(/^#{1,4}\s+/, ""))}</h4>`;
+      else if (l) html += `<p>${inline(l)}</p>`;
+    }
+    return html + (inList ? "</ul>" : "");
+  }
+  // ---------- server calls (Apps Script) ----------
+  const callErr = t => `<p class="callerr">${esc(t)}</p>`;
+  function refreshMsg(text, kind) { const el = $("refresh-status"); el.textContent = text; el.className = kind === "err" ? "callerr" : "small muted"; }
+  function gs(fn, ...args) {
+    // 研究室版：請外層的「資產紀錄與交易規劃」代為呼叫它的後端（Apps Script），不需要網址或通行碼
+    const MAP = { apiGetMarket: "api_gridGetMarket", apiUpdateMarket: "api_gridUpdateMarket", apiAskClaude: "api_gridAsk" };
+    return new Promise((resolve, reject) => {
+      if (window.parent === window || !MAP[fn]) return reject(new Error("not_apps_script"));
+      const id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const send = fn === "apiAskClaude" ? [args[1]] : [];          // 原本第一個參數是通行碼，研究室版不需要
+      const t = setTimeout(() => { delete GS_WAIT[id]; reject(new Error("timeout")); }, 6 * 60 * 1000);
+      GS_WAIT[id] = { resolve: v => { clearTimeout(t); resolve(v); }, reject: e => { clearTimeout(t); reject(e); } };
+      window.parent.postMessage({ type: "alp:rpc", id: id, fn: MAP[fn], args: send }, "*");
+    });
+  }
+  const GS_WAIT = {};
+  window.addEventListener("message", e => {
+    const d = e.data;
+    if (e.source !== window.parent || !d || d.type !== "alp:rpc:res" || !GS_WAIT[d.id]) return;
+    const w = GS_WAIT[d.id]; delete GS_WAIT[d.id];
+    if (d.ok) w.resolve(d.result); else w.reject(new Error(d.error || "server_error"));
+  });
+  const failText = e => e && e.message === "not_apps_script"
+    ? "目前無法調用：請從「資產紀錄與交易規劃 → 研究室」打開這個工具。"
+    : "無法調用：伺服器沒有回應或執行逾時，請稍後再試。";
+  const CODE_KEY = "btc-grid-access-code";
+  function accessCode() { try { return localStorage.getItem(CODE_KEY) || $("code").value; } catch (e) { return $("code").value; } }
+  $("code").addEventListener("input", () => { try { localStorage.setItem(CODE_KEY, $("code").value); } catch (e) {} });
+  function setQuota(q) {
+    if (!q) return;
+    $("ai-quota").textContent = `今天還可以解釋 ${q.aiLeft} 次（共 ${q.aiLimit} 次）。`;
+    $("upd-quota").textContent = `今天還能更新 ${q.updLeft} 次`;
+  }
+
+  // ---------- ask Claude ----------
+  let aiBusy = false;
+  function buildAIData() {
+    const { p, c, sc, reg, M } = last;
+    const sd = c.volA / 100 / Math.sqrt(365);
+    return {
+      today: new Date().toISOString().slice(0, 10),
+      plannedDays: planH,
+      premise: "使用者的前提：在 plannedDays 天內 BTC 會先震盪、之後上漲，到期時至少回到開單價。請以這個投資期限為主來評估，也提醒前提不成立時的結果。",
+      market: market ? { ...market, history: undefined, sources: undefined } : null,
+      used: { price: c.price, volatilityAnnualPct: c.volA, funding8hPct: c.r8 * 100 },
+      params: { mode: p.spot ? "spot grid (no leverage, no funding)" : "futures grid", low: p.low, high: p.high, levels: p.levels, type: p.type, invest: p.invest, leverage: p.lev, extraMargin: p.extra, entry: p.entry, qtyPerGridBTC: +M.q.toFixed(5) },
+      checks: sc.parts.map(d => ({ name: CHECK_NAMES[d.key], score: +d.s.toFixed(0), max: d.max, plain: say(d, M, c) })),
+      total: +sc.total.toFixed(0),
+      perDay: { gridIncomeU: +M.incomeDay(c.price, sd).toFixed(1), fundingU: +M.fundDay(c.price, c.r8).toFixed(1) },
+      capitalU: scn ? scn.cap : null,
+      scenariosTotalU_byDays: scn ? Object.fromEntries(scn.rows.map(r => [r.name + " @" + Math.round(r.PT), Object.fromEntries(HZ.map((h, j) => [h + "d", r.res[j].liq ? "liquidated" : { total: Math.round(r.res[j].total), trend: Math.round(r.res[j].trend), grid: Math.round(r.res[j].gross), fee: -Math.round(r.res[j].fee), funding: -Math.round(r.res[j].fund) }]))])) : null,
+      gridVsSpotByDays: scn && scn.cmp ? Object.fromEntries(HZ.map((h, j) => [h + "d", { trendShare: +scn.cmp[j].share.toFixed(2), spotChanceOfProfit: +scn.cmp[j].sp.toFixed(2), spotTypicalU: Math.round(scn.cmp[j].s50), spotBadLuckU: Math.round(scn.cmp[j].s10), spotGoodLuckU: Math.round(scn.cmp[j].s90), gridBeatsSpotChance: +scn.cmp[j].beat.toFixed(2) }])) : null,
+      simulationByDays: scn && scn.mcs ? Object.fromEntries(HZ.map((h, j) => [h + "d", { chanceOfProfit: +scn.mcs[j].pProfit.toFixed(2), chanceOfLiquidation: +scn.mcs[j].pLiq.toFixed(3), typicalU: Math.round(scn.mcs[j].p50), badLuckU: Math.round(scn.mcs[j].p10), goodLuckU: Math.round(scn.mcs[j].p90) }])) : null,
+      suggestion: best ? { plannedDays: planH, low: best.p.low, high: best.p.high, levels: best.p.levels, leverage: best.p.lev, score: +best.sc.total.toFixed(0), liq: Math.round(best.sc.liq) } : null,
+      marketSignal: reg ? { verdict: reg.verdict, notes: reg.sig.map(s => s.d) } : null
+    };
+  }
+  async function askAI() {
+    if (!last) { $("ai-out").textContent = "請先把參數填完整。"; return; }
+    if (aiBusy) return;
+    aiBusy = true; $("btn-ai").disabled = true;
+    $("ai-out").innerHTML = `<p class="muted">Claude 正在看數字…（大約 20～60 秒）</p>`;
+    try {
+      const r = await gs("apiAskClaude", accessCode(), buildAIData());
+      $("ai-out").innerHTML = r.ok ? md(r.text) : callErr(r.message);
+      setQuota(r.quota);
+    } catch (e) {
+      $("ai-out").innerHTML = callErr(failText(e));
+    } finally { aiBusy = false; $("btn-ai").disabled = false; }
+  }
+  $("btn-ai").onclick = askAI;
+
+  // ---------- update market data ----------
+  let updating = false;
+  $("btn-refresh").onclick = async () => {
+    if (updating) return;
+    updating = true; $("btn-refresh").disabled = true;
+    refreshMsg("Claude 正在上網查最新數據，大約 1～2 分鐘…");
+    try {
+      const r = await gs("apiUpdateMarket", accessCode());
+      if (r.ok) {
+        if (r.market) { market = r.market; fillMarket(); run(); }
+        if (r.warning) refreshMsg("已更新價格數據，但" + r.warning + "。", "err");
+        else refreshMsg(r.note || "已更新，結果已重新計算。");
+      } else refreshMsg(r.message, "err");
+      setQuota(r.quota);
+    } catch (e) {
+      refreshMsg(failText(e), "err");
+    } finally { updating = false; $("btn-refresh").disabled = false; }
+  };
+
+  // ---------- boot ----------
+  for (const [id, [a, b]] of Object.entries(LIMITS)) { $(id).min = a; $(id).max = b; }
+  try { $("code").value = localStorage.getItem(CODE_KEY) || ""; } catch (e) {}
+  if (!restore()) fillParams(EXAMPLE);
+  run();
+  gs("apiGetMarket").then(r => {
+    $("codebox").hidden = !r.needCode;
+    setQuota(r.quota);
+    if (r.market) { market = r.market; fillMarket(); run(); }
+    else $("mkt-body").innerHTML = `<div class="empty">還沒有市場數據，請按「更新市場數據」。</div>`;
+  }).catch(e => {
+    $("mkt-body").innerHTML = `<div class="empty">${esc(failText(e))}也可以在「更多設定」自己填入現價、價格晃動程度和資金費率。</div>`;
+  });
+})();
+</script>
+</body>
+</html>

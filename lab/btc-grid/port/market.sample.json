@@ -1,0 +1,28 @@
+{
+  "_note": "示意用的市場數據（格式與 Code.gs buildMarket_() 回傳的 market 物件相同；數字大致取自 2026-10-23 的一次更新，部分欄位為示意）。實際使用時由 Apps Script 的 apiGetMarket／apiUpdateMarket 提供。",
+  "updatedAt": "2026-10-23T09:00:00.000Z",
+  "price": 81600,
+  "rv7": 18.5, "rv14": 20.2, "rv30": 28.8, "rv365": 43,
+  "dvol": 37.5,
+  "funding8h": 0.0087,
+  "range14d": { "low": 79676, "high": 84100 },
+  "yearOpen": 87570, "ytdLow": 58300, "cycleHigh": 126200,
+  "ema50": 84300, "ema100": 86800, "ema200": 75994,
+  "adx": 11,
+  "events": [
+    { "date": "2026-10-28", "name": "FOMC 利率決議", "impact": "high" },
+    { "date": "2026-10-30", "name": "BTC 月度選擇權到期", "impact": "medium" }
+  ],
+  "supports": [79676, 80819],
+  "resistances": [84100, 86500],
+  "regime": { "summary": "價格在區間內震盪，晃動偏小；資金費中等。" },
+  "sources": [
+    { "title": "價格與日K：Coinbase", "url": "https://exchange.coinbase.com" },
+    { "title": "資金費率：OKX", "url": "" },
+    { "title": "DVOL：Deribit", "url": "https://www.deribit.com" }
+  ],
+  "history": [
+    { "date": "2026-10-22", "price": 82900, "rv14": 21.0, "dvol": 38.1, "funding8h": 0.0091 },
+    { "date": "2026-10-23", "price": 81600, "rv14": 20.2, "dvol": 37.5, "funding8h": 0.0087 }
+  ]
+}
