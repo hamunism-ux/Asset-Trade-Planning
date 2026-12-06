@@ -508,7 +508,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.56';
+const APP_UI_VER = '3.57';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1871,7 +1871,7 @@ function vAsset() {
   const openK = st => sum(st.os.filter(o => (o.status === ST.PLAN || o.status === ST.PLACED) && hi.known.indexOf(o.acct) >= 0), o => o.qty);
   const sK = openK(sS), bK = openK(sB);
   let h = `<h1><button class="btn sm" data-act="back">← 資產總覽</button> ${logo(n, 26)} ${esc(n)} <small>${esc(A.acct)} · 現價 ${a.price ? fpx(a.price, n) + perUnit(n) : '沒有價格'}</small><span class="sp"></span><button class="btn primary" data-act="aiOpen">🤖 AI 診斷${AI.busy[A.acct + '|' + n] ? '（分析中…）' : ''}</button></h1>
-    <div class="chips" style="margin-bottom:12px">${s.assets.map(x => `<button class="chipbtn ${x.name === n ? 'on' : ''}" data-act="pickAsset" data-asset="${esc(x.name)}">${logo(x.name, 16)}${esc(x.name)}</button>`).join('')}</div>`;
+    <div class="chips" style="margin-bottom:12px">${tradeAssets().filter(x => x.name !== n).concat(A.am[n] ? [A.am[n]] : []).sort((x, y) => s.assets.indexOf(x) - s.assets.indexOf(y)).map(x => `<button class="chipbtn ${x.name === n ? 'on' : ''}" data-act="pickAsset" data-asset="${esc(x.name)}">${logo(x.name, 16)}${esc(x.name)}</button>`).join('')}</div>`;
   const kvS = st => `${fq(st.q, n)}<small>${st.n} 張</small>`;
   h += `<div class="grid g3">
     <div class="card"><h2>賣單（越漲越賣）<span class="sp"></span><button class="btn sm" data-act="simGo" data-side="賣">情境模擬</button></h2>
@@ -2123,14 +2123,14 @@ function ladderChart(host, buckets, o) {
 // ═════════════ 掛單簿 ═════════════
 function vOrders() {
   const s = A.s, f = A.of, q = f.q.trim().toLowerCase();
-  if (f.asset !== '全部' && !s.assets.some(a => a.name === f.asset)) f.asset = '全部';
+  if (f.asset !== '全部' && !tradeAssets().some(a => a.name === f.asset)) f.asset = '全部';
   const base = s.orders.filter(o => inAcct(o) && (f.asset === '全部' || o.asset === f.asset) && (f.side === '全部' || o.side === f.side));
   const cnt = st => base.filter(o => o.status === st).length;
   const list = base.filter(o => f.st[o.status] && (!f.hint || o.hint === f.hint) &&
     (!q || o.id.toLowerCase().indexOf(q) >= 0 || (o.note || '').toLowerCase().indexOf(q) >= 0 || String(o.price).indexOf(q) >= 0));
   let h = `<h1>掛單簿 <small>${list.length} / ${s.orders.filter(inAcct).length} 張</small><span class="sp"></span><button class="btn" data-act="ordersPdf" ${list.length ? '' : 'disabled'}>⬇ 匯出 PDF</button><button class="btn" data-act="addOrder">＋ 新增掛單</button></h1>
   <div class="filters">
-    <select data-act="ofAsset"><option value="全部">全部資產</option>${s.assets.map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+    <select data-act="ofAsset"><option value="全部">全部資產</option>${tradeAssets().map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
     <div class="seg">${['全部', '賣', '買'].map(x => `<button data-act="ofSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x + '單'}</button>`).join('')}</div>
     <div class="chips">${STATUSES.map(st => `<button class="chipbtn ${f.st[st] ? 'on' : ''}" data-act="ofSt" data-v="${st}">${st}<span class="c">${cnt(st)}</span></button>`).join('')}</div>
     <select data-act="ofHint"><option value="">全部提示</option>${Object.keys(HINT).map(k => `<option value="${k}" ${f.hint === k ? 'selected' : ''}>${HINT[k]}</option>`).join('')}</select>
@@ -2308,7 +2308,7 @@ function openAddOrder() {
   const s = A.s, acct = A.acct;
   modal(`<h3>新增掛單</h3><div class="fg">
     <label>帳戶<select id="nAc"><option selected>${esc(A.acct)}</option></select></label>
-    <label>資產<select id="nAs">${s.assets.map(a => `<option ${a.name === (A.of.asset !== '全部' ? A.of.asset : A.asset) ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+    <label>資產<select id="nAs">${tradeAssets().map(a => `<option ${a.name === (A.of.asset !== '全部' ? A.of.asset : A.asset) ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
     <label>方向<select id="nSd"><option>賣</option><option>買</option></select></label>
     <label>狀態<select id="nSt"><option>規劃</option><option>已掛單</option></select></label>
     <label>設定價格（<span id="nCcy"></span>）<input type="number" step="any" id="nP"></label>
@@ -2416,9 +2416,10 @@ function simAt(X) {
   return { X: X, n: list.length, q: q, usd: usd, avg: q ? usd / q : null, after: after,
     total: after === null ? null : (sell ? after * X + usd : after * X) };
 }
-/** 可以推演階梯掛單的資產：排除私募基金、實體貴金屬、不動產、現金、借款 */
+/** 可以掛單交易／推演的資產：排除私募基金、實體貴金屬、不動產、現金、借款（掛單簿、掛單成交狀態、情境模擬共用） */
 const SIM_SKIP = ['基金', '貴金屬', '不動產', '現金', '負債'];
 const simAssets = () => A.s.assets.filter(a => SIM_SKIP.indexOf(catOf(a)) < 0);
+const tradeAssets = simAssets;
 function vSim() {
   const s = A.s, okA = simAssets();
   if (!okA.length) { view().innerHTML = '<h1>掛單情境模擬</h1><div class="card empty">這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。</div>'; return; }
@@ -2618,12 +2619,12 @@ function simAddConfirm() {
 // ═════════════ 成交紀錄 ═════════════
 function vTrades() {
   const s = A.s, f = A.tf;
-  if (f.asset !== '全部' && !s.assets.some(a => a.name === f.asset)) f.asset = '全部';
+  if (f.asset !== '全部' && !tradeAssets().some(a => a.name === f.asset)) f.asset = '全部';
   const list = s.trades.filter(t => inAcct(t) && (f.asset === '全部' || t.asset === f.asset) && (f.side === '全部' || t.side === f.side))
     .sort((a, b) => (b.time || 0) - (a.time || 0) || (b.id > a.id ? 1 : -1));
   let h = `<h1>掛單成交狀態 <small>${list.length} 筆</small><span class="sp"></span><button class="btn" data-act="addTrade">＋ 新增成交</button></h1>
   <p class="small muted" style="margin-top:-6px">掛單簿裡的單登記為「已成交」時的紀錄，用來計算階梯計畫的完成度與兌現。實際的買賣帳請看「真實交易紀錄」。</p>
-  <div class="filters"><select data-act="tfAsset"><option value="全部">全部資產</option>${s.assets.map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+  <div class="filters"><select data-act="tfAsset"><option value="全部">全部資產</option>${tradeAssets().map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
   <div class="seg">${['全部', '賣', '買'].map(x => `<button data-act="tfSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x === '賣' ? '賣出' : '買入'}</button>`).join('')}</div></div>`;
   // 當前掛單計畫的合計（這個帳戶全部資產，不受上面的篩選影響）
   let realized = 0, spent = 0, openSellV = 0, openBuyV = 0;
@@ -2664,7 +2665,7 @@ function openTrade(id) {
   modal(`<h3>${t ? '編輯掛單成交' : '新增掛單成交'}</h3>
     ${t && t.oid ? `<p class="muted small">對應掛單 ${esc(t.oid)}</p>` : '<p class="muted small">這裡只記掛單計畫的成交。不在掛單簿裡的實際交易（市價單、定投…）請記在「真實交易紀錄」。</p>'}
     <div class="fg"><label>帳戶<select id="tA"><option selected>${esc(A.acct)}</option></select></label>
-      <label>資產<select id="tS">${s.assets.map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <label>資產<select id="tS">${tradeAssets().filter(a => a.name !== asset).concat(t && A.am[asset] ? [A.am[asset]] : tradeAssets().filter(a => a.name === asset)).sort((x, y) => s.assets.indexOf(x) - s.assets.indexOf(y)).map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>方向<select id="tD"><option ${t && t.side === '買' ? 'selected' : ''}>買</option><option ${t && t.side === '賣' ? 'selected' : ''}>賣</option></select></label>
       <label>成交時間${t && !t.time ? '<span class="muted">（空白 = 2026 以前）</span>' : ''}<input type="datetime-local" id="tT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
       <label>成交價（<span class="tCcy"></span>）<input type="number" step="any" id="tP" value="${t ? t.price : ''}"></label>
