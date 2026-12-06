@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>資產紀錄與交易規劃 Asset Records & Trade Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -469,15 +469,59 @@
   .rzs input[type=range]::-moz-range-thumb { pointer-events: auto; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); cursor: ew-resize; }
   .rzs input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 600px) { .rzs { margin-left: 50px; } }
+
+  /* ═══ 手機版面（v3.60）：上方一列精簡工具列、下方分頁列；電腦版不受影響 ═══ */
+  .nico { display: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .mlang { display: none; float: right; font-size: 12px; }
+  .updb { position: fixed; left: 50%; top: calc(var(--hdrH, 64px) + 10px); transform: translateX(-50%); z-index: 46; background: var(--ink); color: #fff; border: 0; border-radius: 999px;
+    padding: 9px 18px; font: inherit; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(23,33,43,.22); cursor: pointer; white-space: nowrap; }
+  @media (max-width: 640px) {
+    header.top { flex-wrap: nowrap; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
+    header.top .brand { display: none; }
+    header.top .tools { margin-left: 0; flex: 1; min-width: 0; gap: 6px; justify-content: flex-end; }
+    .tools .acctPick { margin-right: auto; min-width: 0; }
+    .tools #gAcct { max-width: 112px; font-weight: 600; }
+    .tools #gCcy { max-width: 66px; }
+    .tools .btn.sm { padding-left: 8px; padding-right: 8px; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; order: 0; flex-basis: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0; padding: 3px 2px calc(3px + env(safe-area-inset-bottom)); overflow: visible; background: rgba(251,252,253,.94);
+      -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); box-shadow: 0 -.5px 0 rgba(23,33,43,.18); }
+    nav .ngrp { display: contents; }
+    nav button, nav button:hover, nav button.on, nav button.on:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 50px; padding: 4px 0 2px; font-size: 0; font-weight: 500; color: #7c8794; background: transparent; box-shadow: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+    nav button.on, nav button.on:hover { color: var(--ink); }
+    nav button::after { content: attr(data-s); font-size: 10.5px; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; }
+    body.en nav button::after { content: attr(data-se); font-size: 10px; letter-spacing: 0; }
+    nav button.on::after { font-weight: 650; }
+    nav .nico { display: block; width: 23px; height: 23px; }
+    nav button.on .nico { stroke-width: 2.1; }
+    main { padding: 14px 12px calc(86px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 19px; }
+    .toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
+    #qsum { left: 10px; right: 10px; bottom: calc(70px + env(safe-area-inset-bottom)); }
+    .batch { bottom: calc(70px + env(safe-area-inset-bottom)); max-width: calc(100vw - 20px); }
+    .modal { align-items: flex-end; padding: 0; }
+    .dlg { width: 100% !important; max-width: 100%; max-height: calc(100% - 28px - env(safe-area-inset-top)); border-radius: 16px 16px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); }
+    .pai { top: 0; width: 100vw; z-index: 45; padding-top: env(safe-area-inset-top); }
+    .paif { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    .kv { grid-template-columns: max-content minmax(0, 1fr); }
+    .kv span { white-space: nowrap; }
+    .kv b small { display: block; margin-left: 0; }
+    .updb { top: calc(var(--hdrH, 52px) + 8px); }
+    .grid > *, .kpis > * { min-width: 0; }
+    #gLang { display: none; }
+    .mlang { display: inline-flex; }
+    h2 { flex-wrap: wrap; row-gap: 6px; }
+  }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.2" fill="#d99a00"/><rect x="7.5" y="7" width="5" height="12" rx="1.2" fill="#1e9e6e"/><rect x="14" y="1.5" width="5" height="17.5" rx="1.2" fill="#17212b"/></svg><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
-    <span class="ngrp"><button data-v="overview" class="on">資產總覽</button><button data-v="real">真實交易紀錄</button></span>
-    <span class="ngrp"><button data-v="orders">掛單簿</button><button data-v="trades">掛單成交狀態</button><button data-v="sim">掛單情境模擬</button></span>
-    <span class="ngrp"><button data-v="calendar">投資人行事曆</button><button data-v="settings">設定</button></span>
+    <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
+    <span class="ngrp"><button data-v="orders" data-s="掛單" data-se="Orders"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="18" r="1.1"/></svg>掛單簿</button><button data-v="trades" data-s="成交" data-se="Fills"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>掛單成交狀態</button><button data-v="sim" data-s="模擬" data-se="Sim"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 20v-4M10.3 20v-7M14.6 20v-10M19 20V5"/></svg>掛單情境模擬</button></span>
+    <span class="ngrp"><button data-v="calendar" data-s="行事曆" data-se="Calendar"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>投資人行事曆</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
   </nav>
   <div class="tools">
     <button class="btn sm pxb" id="pxB" title="現價取得的時間，點一下看明細與更新">現價 —</button>
@@ -508,7 +552,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.59';
+const APP_UI_VER = '3.60';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -977,6 +1021,45 @@ function syncWire() {
   new MutationObserver(() => { if (A.needRender && $('modal').classList.contains('hidden')) { A.needRender = false; render(); } })
     .observe($('modal'), { attributes: true, attributeFilter: ['class'] });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 自動更新：打開、回到畫面、每 30 分鐘問一次 version.json，有新版就自動重新載入
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pwaUpdateCheck(); });
+  setTimeout(() => pwaUpdateCheck(true), 2500);
+  setInterval(() => { if (document.visibilityState === 'visible') pwaUpdateCheck(); }, 30 * 60 * 1000);
+  const lv = LS.get('uiVer', null);
+  if (lv && lv !== APP_UI_VER) setTimeout(() => toast('已更新到 v' + APP_UI_VER), 900);
+  LS.set('uiVer', APP_UI_VER);
+  window.__alp = { ver: APP_UI_VER, updateCheck: pwaUpdateCheck };   // 除錯用：在主控台看版本、手動檢查更新
+}
+/** 版本號比較：a 比 b 新就回傳 true（'3.60' > '3.59'） */
+function verNewer(a, b) {
+  const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+  return false;
+}
+/** 手機／離線版：GitHub 上有新版介面就重新載入（正在填表、開著視窗或同步中時改成顯示提示，點一下再更新） */
+function pwaUpdateCheck(force) {
+  if (GAS || !/^https?:$/.test(location.protocol) || (navigator.onLine === false)) return;
+  if (!force && Date.now() - (pwaUpdateCheck._t || 0) < 60 * 1000) return;
+  pwaUpdateCheck._t = Date.now();
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.ver || !verNewer(j.ver, APP_UI_VER)) return;
+    const tried = LS.get('updTry', null);
+    if (tried && tried.v === j.ver && Date.now() - tried.t < 10 * 60 * 1000) return;   // 剛為這版重新載入過（網站還在更新），稍後再試
+    const go = () => {
+      LS.set('updTry', { v: j.ver, t: Date.now() });
+      const reg = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}) : Promise.resolve();
+      Promise.race([reg, new Promise(r => setTimeout(r, 2500))]).then(() => location.reload());
+    };
+    const ae = document.activeElement;
+    const idle = $('modal').classList.contains('hidden') && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) && !SY.busy &&
+      !Object.keys(PAI.busy).length && A.view !== 'sim';
+    if (idle) return go();
+    if ($('updBanner')) return;
+    const b = document.createElement('button'); b.id = 'updBanner'; b.type = 'button'; b.className = 'updb';
+    b.textContent = '有新版 v' + j.ver + '，點這裡更新';
+    b.onclick = () => { b.remove(); go(); };
+    document.body.appendChild(b);
+  }).catch(() => {});
 }
 
 /** 介面呼叫伺服器的唯一入口。手機離線版：能在本機做的變更立刻生效並排入同步；其他的需要連線 */
@@ -1082,7 +1165,7 @@ function verBanner() {
   if (GAS === false) return;
   const old = $('verBanner'); if (old) old.remove();
   const sv = A.raw && A.raw.ver;
-  if (!sv || sv === APP_UI_VER || !/^https?:/.test(SELF_URL)) return;
+  if (!sv || !verNewer(sv, APP_UI_VER) || !/^https?:/.test(SELF_URL)) return;
   const b = document.createElement('div'); b.id = 'verBanner';
   b.style.cssText = 'position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:45;background:var(--ink);color:#fff;padding:8px 14px;border-radius:9px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2)';
   b.innerHTML = `介面有新版（伺服器 v${esc(sv)}，目前介面 v${APP_UI_VER}）　<a href="${esc(SELF_URL)}" target="_top" style="color:#ffd166;font-weight:600">重新載入</a>　<span style="cursor:pointer;opacity:.7;margin-left:6px" onclick="this.parentNode.remove()">✕</span>`;
@@ -1536,7 +1619,9 @@ function nwHtml() {
   return h + '</div>';
 }
 function nwSvg(pts, mode) {
-  const W = 1000, H = 230, L = 96, Rm = 14, T = 12, B = 26;
+  // 手機（窄畫面）用實際寬度畫，字才不會被縮得太小
+  const vw = ($('view') && $('view').clientWidth) || 1000, small = vw < 600;
+  const W = small ? Math.max(280, vw - 58) : 1000, H = small ? 190 : 230, L = small ? 58 : 96, Rm = 14, T = 12, B = 26;
   const t0 = pts[0].t, t1 = pts[pts.length - 1].t, span = Math.max(t1 - t0, 864e5);
   const xs = p => pts.length === 1 ? (L + W - Rm) / 2 : L + (p.t - t0) / span * (W - L - Rm);
   const cats = CATS.filter(c => c !== '負債' && pts.some(p => p.cats[c]));
@@ -1548,7 +1633,7 @@ function nwSvg(pts, mode) {
   let g = '';
   for (let v = lo; v <= hi + step / 2; v += step) g += `<line x1="${L}" x2="${W - Rm}" y1="${ys(v)}" y2="${ys(v)}" stroke="${Math.abs(v) < step / 2 ? '#c5cdd6' : '#ebeef2'}"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end" font-size="11" fill="#8a95a1">${esc(fcompact(v))}</text>`;
   // x 軸日期（最多 6 個）
-  const nT = Math.min(6, pts.length), idx = [];
+  const nT = Math.min(small ? 4 : 6, pts.length), idx = [];
   for (let i = 0; i < nT; i++) idx.push(Math.round(i * (pts.length - 1) / Math.max(1, nT - 1)));
   [...new Set(idx)].forEach(i => { const p = pts[i]; g += `<text x="${xs(p)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#8a95a1">${esc(p.d.slice(5).replace('-', '/'))}</text>`; });
   let body = '';
@@ -1576,16 +1661,16 @@ function nwWire() {
   const cs = [...svg.querySelectorAll('circle')];
   const show = e => {
     if (!A.fogOpen) return;   // 霧化中不顯示明細
-    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000;
+    const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * vb.width;
     let best = 0, bd = 1e9; cs.forEach((c, i) => { const d = Math.abs(+c.getAttribute('cx') - x); if (d < bd) { bd = d; best = i; } });
     const p = pts[best], prev = pts[best - 1], c = cs[best]; if (!p) return;
     const cur = $('nwCur'); cur.setAttribute('x1', c.getAttribute('cx')); cur.setAttribute('x2', c.getAttribute('cx')); cur.style.display = '';
     tip.innerHTML = `<b>${esc(p.d)}</b>${p.src === '手動' ? ' <span class="muted">手動</span>' : ''}<br>淨資產 <b>${fusd(p.net)}</b><br><span class="muted">總資產 ${fusd(p.tot)}${p.liab ? ' · 負債 ' + fusd(p.liab) : ''}</span>` +
       (prev ? `<br>比前一點 <b class="${p.net - prev.net >= 0 ? 'up' : 'dn'}">${fsign(p.net - prev.net)}</b>${p.pe !== null ? `<br><span class="muted">價格與匯率 ${fsign(p.pe)} · 數量 ${fsign(p.net - prev.net - p.pe)}</span>` : ''}` : '');
     tip.style.display = 'block';
-    const bx = box.getBoundingClientRect(), cx = +c.getAttribute('cx') / 1000 * r.width;
+    const bx = box.getBoundingClientRect(), cx = +c.getAttribute('cx') / vb.width * r.width;
     tip.style.left = Math.min(Math.max(cx - tip.offsetWidth / 2, 0), bx.width - tip.offsetWidth) + 'px';
-    tip.style.top = Math.max(0, +c.getAttribute('cy') / 230 * r.height - tip.offsetHeight - 12) + 'px';
+    tip.style.top = Math.max(0, +c.getAttribute('cy') / vb.height * r.height - tip.offsetHeight - 12) + 'px';
   };
   svg.addEventListener('mousemove', show);
   svg.addEventListener('click', show);
@@ -2202,7 +2287,9 @@ function qsPaint() {
   document.querySelectorAll('td.qs').forEach(td => td.classList.toggle('on', A.qs.has(td.dataset.qs)));
   renderQs();
 }
-const QS = { drag: false, add: true, last: null };
+const QS = { drag: false, add: true, last: null, touchT: 0 };
+// 手機：點一下就加入／移出加總（不用拖曳、不清掉之前選的）
+document.addEventListener('touchstart', () => { QS.touchT = Date.now(); }, { passive: true });
 document.addEventListener('mousedown', e => {
   const td = e.target.closest && e.target.closest('td.qs');
   if (!td) {
@@ -2216,10 +2303,11 @@ document.addEventListener('mousedown', e => {
     const a = cells.findIndex(c => c.dataset.qs === QS.last), b = cells.findIndex(c => c.dataset.qs === k);
     if (a >= 0 && b >= 0) { cells.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(c => A.qs.add(c.dataset.qs)); qsPaint(); return; }
   }
-  if (!(e.metaKey || e.ctrlKey)) A.qs.clear();
+  const touch = Date.now() - QS.touchT < 1000;
+  if (!(e.metaKey || e.ctrlKey || touch)) A.qs.clear();
   QS.add = !A.qs.has(k);
   if (QS.add) A.qs.add(k); else A.qs.delete(k);
-  QS.drag = true; QS.last = k;
+  QS.drag = !touch; QS.last = k;
   qsPaint();
 });
 document.addEventListener('mouseover', e => {
@@ -2670,7 +2758,7 @@ function openTrade(id) {
       <label>資產<select id="tS">${tradeAssets().filter(a => a.name !== asset).concat(t && A.am[asset] ? [A.am[asset]] : tradeAssets().filter(a => a.name === asset)).sort((x, y) => s.assets.indexOf(x) - s.assets.indexOf(y)).map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>方向<select id="tD"><option ${t && t.side === '買' ? 'selected' : ''}>買</option><option ${t && t.side === '賣' ? 'selected' : ''}>賣</option></select></label>
       <label>成交時間${t && !t.time ? '<span class="muted">（空白 = 2026 以前）</span>' : ''}<input type="datetime-local" id="tT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
-      <label>成交價（<span class="tCcy"></span>）<input type="number" step="any" id="tP" value="${t ? t.price : ''}"></label>
+      <label><span>成交價（<span class="tCcy"></span>）</span><input type="number" step="any" id="tP" value="${t ? t.price : ''}"></label>
       <label>數量<input type="number" step="any" id="tQ" value="${t ? t.qty : ''}"></label>
       <input type="hidden" id="tF" value="${t && t.fee !== null ? t.fee : ''}">
       <label>交易所<input type="text" id="tE" value="${esc(t ? t.exch : s.settings.defExch)}"></label>
@@ -2753,7 +2841,7 @@ function openHoldEdit(asset) {
 function vSettings() {
   const s = A.s, st = s.settings;
   const cnt = (list, a) => list.filter(x => x.acct === a).length;
-  let h = `<h1>設定 <small>網頁 v${esc(APP_UI_VER)}${A.raw && A.raw.ver ? ' · 伺服器 v' + esc(A.raw.ver) : ''}${A.raw && A.raw.ver && A.raw.ver !== APP_UI_VER ? ' <span class="muted">（介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &amp;fresh=1 重新整理）</span>' : ''}</small></h1><div class="grid g2">
+  let h = `<h1>設定 <button class="btn sm mlang" type="button" data-no-i18n onclick="document.getElementById('gLang').click()" title="中文／English">中文／English</button> <small>網頁 v${esc(APP_UI_VER)}${A.raw && A.raw.ver ? ' · 伺服器 v' + esc(A.raw.ver) : ''}${A.raw && A.raw.ver && A.raw.ver !== APP_UI_VER ? ' <span class="muted">（介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &amp;fresh=1 重新整理）</span>' : ''}</small></h1><div class="grid g2">
   <div class="card"><h2>帳戶</h2>
     <div class="tw"><table><thead><tr><th class="l">名稱</th><th>掛單</th><th>掛單成交</th><th>真實交易</th><th>持倉列</th><th class="l">密碼</th><th></th></tr></thead><tbody>
     ${st.accounts.map(a => `<tr><td class="l"><span class="avaname"><button class="avabtn" data-act="avaPick" data-a="${esc(a)}" title="${isLocked(a) ? '請先切換到該帳戶並輸入密碼' : '換頭像'}">${avaHtml(a, 26)}</button><b>${esc(a)}</b></span>${a === A.acct ? ' <span class="pending" style="background:var(--accent-wash);color:var(--accent-ink)">目前</span>' : ''}</td>
@@ -3400,7 +3488,7 @@ function openReal(id) {
       <label>方向<select id="rD"><option ${t && t.side === '賣' ? 'selected' : ''}>買</option><option ${t && t.side === '賣' ? 'selected' : ''}>賣</option></select></label>
       <label>時間<input type="datetime-local" id="rT" value="${t ? (t.time ? toLocalInput(t.time) : '') : toLocalInput()}"></label>
       <label>價格<input type="number" step="any" id="rP" value="${t ? t.price : ''}" placeholder="轉入／轉出可填 0"></label>
-      <label>數量（<span class="rUnit"></span>）<input type="number" step="any" id="rQ" value="${t ? t.qty : ''}"></label>
+      <label><span>數量（<span class="rUnit"></span>）</span><input type="number" step="any" id="rQ" value="${t ? t.qty : ''}"></label>
       <label>價格的幣別<select id="rC">${['USD', 'TWD', 'CNY', 'HKD'].map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
       <label>類型<select id="rK"><option value="法幣">法幣（用錢買賣）</option><option value="幣幣">幣幣（用別的幣換，不算投入）</option><option value="轉帳">轉帳（送出／收到）</option></select></label>
       <input type="hidden" id="rF" value="${t && t.fee !== null ? t.fee : ''}">
@@ -3537,7 +3625,7 @@ function realChart() {
   // x ticks: years
   const d0 = new Date(x0), d1 = new Date(x1); const span = (x1 - x0) / 864e5;
   if (span > 500) { for (let y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) { const t = new Date(y, 0, 1).getTime(); const x = X(t); svg += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#f0efe9"/><text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${y}</text>`; } }
-  else { const n = 6; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n, x = X(t), d = new Date(t); svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${d.getFullYear()}-${pad(d.getMonth() + 1)}${span < 120 ? '-' + pad(d.getDate()) : ''}</text>`; } }
+  else { const n = small ? 3 : 6; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n, x = X(t), d = new Date(t); svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${d.getFullYear()}-${pad(d.getMonth() + 1)}${span < 120 ? '-' + pad(d.getDate()) : ''}</text>`; } }
   // 基準時間：之前只記了基準量、沒有逐筆紀錄 → 淡淡的底色＋虛線
   const hb = A.s.holdings.find(h => h.acct === A.acct && h.asset === asset);
   if (hb && hb.t0 && hb.t0 > x0) {
@@ -4536,6 +4624,8 @@ GOOGLEFINANCE 代碼或 CoinGecko ID（有市價的才填）⇒GOOGLEFINANCE tic
 
 // 含數字／變數的樣板（先整句比對，不中再試這些）
 const I18N_RULES = [
+  [/^有新版 v(.+?)，點這裡更新$/, 'New version v$1 — tap to update'],
+  [/^已更新到 v(.+)$/, 'Updated to v$1'],
   [/^⚠ (.+) 的現價暫時抓不到（CoinGecko、Kraken、Coinbase、GOOGLEFINANCE 都沒回應），顯示的是(.*) 的舊價$/, '⚠ $1: live price unavailable (CoinGecko, Kraken, Coinbase and GOOGLEFINANCE all failed); showing the price from$2'],
   [/^更新 (\d\d:\d\d)$/, 'Updated $1'],
   [/^總資產 (.+) · 負債 (.+)$/, 'Total assets $1 · liabilities $2'],
