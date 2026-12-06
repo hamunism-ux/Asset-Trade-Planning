@@ -10,16 +10,21 @@
 ## 檔案
 | 路徑 | 說明 |
 |---|---|
-| `widgets/01-flywheel.fragment.html` | 元件 1（手寫；文案裡的「每月約 1.1 億美元」「近期約 0.7–1.0x」要手動更新） |
+| `templates/01-flywheel.tpl.html` | 元件 1 模板（文字寫原則；「參考」一行的 mNAV 高點與最新值由 build.py 從資料算出） |
 | `templates/02-leverage-calculator.tpl.html` | 元件 2 模板（`__CFG__` 等由 build.py 填入） |
 | `templates/03-history-explorer.tpl.html` | 元件 3 模板（`__DATA__` 等由 build.py 填入） |
-| `widgets/02-*.fragment.html`、`widgets/03-*.fragment.html`、`index.html` | build.py 產生，不要手改 |
+| `widgets/*.fragment.html`、`index.html` | build.py 產生，不要手改（頁首的「看 MSTR 的幾個原則」在 build.py 的 `PRINCIPLES`） |
 | `data/mstr_weekly.json`、`.csv` | 每週資料：`date, mstr_close, btc_close, mnav_ev, btc_held, basic_shares_m, debt_plus_pref_b, cash_b` |
 | `shared/theme-shim.css` | 元件用的 CSS 變數（index.html 再覆寫成 App 的配色與字體） |
 | `scripts/build.py` | `--fetch` 從三個公開 GitHub 資料集抓資料、算 mNAV；不加參數只重新組裝 |
 
-## 更新資料
-`cd lab/mstr && python3 scripts/build.py --fetch`（需要 git 與網路，只用 Python 標準函式庫），然後 commit、push。改了模板或片段後跑 `python3 scripts/build.py`。
+## 更新資料（自動）
+- **每天自動**：`.github/workflows/mstr-data.yml` 每天 01:37 UTC（台北 09:37）跑 `build.py --fetch`，有新資料才提交並要求 GitHub Pages 重新部署。也可以在 GitHub 的 Actions 頁按「Run workflow」手動跑。
+- 每週資料（持幣、股數、債務、優先股、現金）之後，若比特幣與 MSTR 每日收盤有更新的日子，會補一個「最新交易日」的點（持幣等沿用最後一週）。
+- 在研究室裡打開時，圖表再加上 App 的即時價格當作「今天」的點（標「即時」），試算器也以即時價格為基準。
+- 文字只寫原則；會變的數字（試算器的基準與假設、飛輪的 mNAV 參考、「MSTR 高點至今」「近一年」的區間）都由 build.py 從資料算出。
+- 手動：`cd lab/mstr && python3 scripts/build.py --fetch`（需要 git 與網路，只用 Python 標準函式庫）。改了模板後跑 `python3 scripts/build.py`。
+- 本機要改 lab/mstr 前先 `git pull --rebase`，避免和每天的自動提交衝突（衝突時重跑 build.py 即可）。
 
 ## 已定案的口徑（來自交接文件 v1，不重新討論）
 - 歷史圖的 mNAV 用 Strategy 官方 enterprise 口徑：（市值＋債務＋優先股－現金）÷ 持幣價值。

@@ -1,0 +1,81 @@
+<div class="mstr-w mstr-fw">
+<style>
+.mstr-fw .fw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:.5rem 0}
+.mstr-fw .fw-col{border:0.5px solid var(--border);border-radius:12px;padding:14px}
+.mstr-fw .fw-hd{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;margin-bottom:4px}
+.mstr-fw .fw-sub{font-size:13px;color:var(--text-secondary);margin-bottom:12px}
+.mstr-fw .fw-st{border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.5}
+.mstr-fw .fw-st b{font-weight:500}
+.mstr-fw .fw-ar{text-align:center;font-size:14px;color:var(--text-muted);line-height:1.4}
+.mstr-fw .fw-loop{margin-top:8px;font-size:12px;text-align:center}
+.mstr-fw .fw-good .fw-st{background:var(--bg-success);color:var(--text-success)}
+.mstr-fw .fw-bad .fw-st{background:var(--bg-danger);color:var(--text-danger)}
+.mstr-fw .fw-ex{margin-top:12px;font-size:12px;color:var(--text-secondary);border-top:0.5px solid var(--border);padding-top:10px;line-height:1.6}
+.mstr-fw .fw-box{border:0.5px solid var(--border);border-radius:12px;padding:14px;margin-top:4px}
+.mstr-fw .fw-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.mstr-fw .fw-cd{background:var(--bg-neutral);border-radius:8px;padding:10px}
+.mstr-fw .fw-cl{font-size:12px;color:var(--text-secondary)}
+.mstr-fw .fw-cv{font-size:18px;font-weight:500}
+@media (max-width:560px){.mstr-fw .fw-grid{grid-template-columns:1fr}}
+</style>
+<h2 class="sr-only">MSTR 飛輪模式在順風（溢價）與逆風（折價）時的運作對照，附溢價滑桿試算</h2>
+<div class="fw-grid">
+<div class="fw-col fw-good">
+<div class="fw-hd" style="color:var(--text-success)"><span aria-hidden="true">↗</span>順風：mNAV 大於 1</div>
+<div class="fw-sub">股價比手上的幣還貴（有溢價）</div>
+<div class="fw-st"><b>1. 比特幣漲，市場搶著買 MSTR</b><br>股價漲得比幣還多，溢價擴大</div>
+<div class="fw-ar">↓</div>
+<div class="fw-st"><b>2. 趁股價高，增發新股、發債</b><br>用「貴的股票」換現金</div>
+<div class="fw-ar">↓</div>
+<div class="fw-st"><b>3. 拿現金去買更多比特幣</b><br>募到的錢比稀釋掉的還多</div>
+<div class="fw-ar">↓</div>
+<div class="fw-st"><b>4. 每股含幣量變多</b><br>老股東沒出錢，持幣卻增加</div>
+<div class="fw-loop" style="color:var(--text-success)">↻ 故事更好聽 → 溢價更高 → 回到 1</div>
+<div class="fw-ex">例：每股本來含 1 顆幣，股價卻值 2 顆幣。賣 1 股換回 2 顆幣，公司整體含幣變多，每股含幣量上升。</div>
+</div>
+<div class="fw-col fw-bad">
+<div class="fw-hd" style="color:var(--text-danger)"><span aria-hidden="true">↘</span>逆風：mNAV 小於 1</div>
+<div class="fw-sub">股價比手上的幣還便宜（折價）</div>
+<div class="fw-st"><b>1. 比特幣跌，MSTR 跌得更兇</b><br>槓桿放大跌幅，溢價變折價</div>
+<div class="fw-ar">↓</div>
+<div class="fw-st"><b>2. 增發股票變成賠本生意</b><br>賣 1 股換不回 1 股的幣，越賣越稀釋</div>
+<div class="fw-ar">↓</div>
+<div class="fw-st"><b>3. 股息、利息照樣要付</b><br>固定支出不會跟著股價變少，只能動用美元儲備、再融資或賣幣</div>
+<div class="fw-ar">↓</div>
+<div class="fw-st"><b>4. 市場怕稀釋、怕賣幣</b><br>沒人想付溢價，股價再跌</div>
+<div class="fw-loop" style="color:var(--text-danger)">↻ 折價更深 → 籌錢更難 → 回到 1</div>
+<div class="fw-ex">例：每股含 1 顆幣，股價只值 0.8 顆。賣 1 股只換回 0.8 顆，每股含幣量下降，老股東被稀釋。</div>
+</div>
+</div>
+<div class="fw-box">
+<div style="font-size:14px;font-weight:500;margin-bottom:4px">自己試試：增發 10% 新股去買幣，對老股東是賺還是賠？</div>
+<div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">假設公司有 100 顆幣、100 股（每股 1 顆幣），拖動溢價倍數</div>
+<div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary)">
+<span>mNAV</span>
+<input type="range" data-fw="m" min="0.5" max="2.5" step="0.05" value="1.8" style="flex:1" aria-label="mNAV 溢價倍數">
+<span data-fw="mv" style="min-width:48px;text-align:right;font-weight:500;color:var(--text-primary)"></span>
+</div>
+<div class="fw-cards">
+<div class="fw-cd"><div class="fw-cl">賣 10 股換到</div><div class="fw-cv" data-fw="r1"></div></div>
+<div class="fw-cd"><div class="fw-cl">增發後每股含幣</div><div class="fw-cv" data-fw="r2"></div></div>
+<div class="fw-cd" data-fw="box"><div class="fw-cl">老股東</div><div class="fw-cv" data-fw="r3"></div></div>
+</div>
+<div style="font-size:12px;color:var(--text-muted);margin-top:10px;line-height:1.6">原則：增發後每股含幣量的變化＝（1＋增發比例 × mNAV）÷（1＋增發比例）－1。mNAV 剛好等於 1 時不賺不賠；溢價越高，增發對老股東越有利。<br>__MNAV_REF__</div>
+</div>
+<script>
+(function(){
+const root=document.currentScript.closest('.mstr-fw');
+const q=k=>root.querySelector('[data-fw="'+k+'"]');
+function calc(v){v=parseFloat(v);q('mv').textContent=v.toFixed(2)+'x';
+const got=10*v,per=(100+got)/110,chg=(per-1)*100;
+q('r1').textContent=got.toFixed(1)+' 顆幣';
+q('r2').textContent=per.toFixed(3)+' 顆';
+const r3=q('r3'),box=q('box');
+if(Math.abs(chg)<0.05){r3.textContent='不賺不賠';r3.style.color='var(--text-secondary)';box.style.background='var(--bg-neutral)';}
+else if(chg>0){r3.textContent='賺 '+chg.toFixed(1)+'%';r3.style.color='var(--text-success)';box.style.background='var(--bg-success)';}
+else{r3.textContent='賠 '+Math.abs(chg).toFixed(1)+'%';r3.style.color='var(--text-danger)';box.style.background='var(--bg-danger)';}}
+q('m').addEventListener('input',e=>calc(e.target.value));
+calc(q('m').value);
+})();
+</script>
+</div>

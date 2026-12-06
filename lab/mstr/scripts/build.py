@@ -56,6 +56,14 @@ def fetch(src):
         mnav = (m * sh + debt + pref - cash) / (held * b)   # Strategy 官方口徑（enterprise mNAV）
         out.append([r["date"], round(m, 2), round(b), round(mnav, 3), round(held), round(sh / 1e6, 1),
                     round((debt + pref) / 1e9, 2), round(cash / 1e9, 2)])
+    # 每週資料之後，比特幣與 MSTR 每日收盤若有更新的日子，補一個「最新」點（持幣、股數、債務、現金沿用最後一週）
+    last = out[-1]
+    both = sorted(k for k in D if k in B and k > last[0])
+    if both:
+        k = both[-1]; m = D[k]; b = B[k]
+        held = last[4]; sh = last[5] * 1e6; senior = last[6] * 1e9; cash = last[7] * 1e9
+        mnav = (m * sh + senior - cash) / (held * b)
+        out.append([k, round(m, 2), round(b), round(mnav, 3), held, last[5], last[6], last[7]])
     return out
 
 
@@ -97,8 +105,19 @@ def page(title, body, last):
             "p.asof{font:12px/1.6 var(--font-sans);color:var(--text-muted);margin:0 0 4px}"
             "h1{font:600 18px var(--font-sans);color:var(--text-primary);margin:30px 0 4px;scroll-margin-top:10px}"
             "p.lead{font:13.5px/1.6 var(--font-sans);color:var(--text-secondary);margin:0 0 8px}"
+            ".pr{font:13px/1.7 var(--font-sans);color:var(--text-secondary);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin:10px 0 0}"
+            ".pr>b{color:var(--text-primary);font-weight:600;font-size:14px}.pr ol{margin:6px 0 0;padding-left:20px}.pr li{margin:3px 0}.pr li b{color:var(--text-primary);font-weight:600}"
             "@media (max-width:560px){body{padding:14px 14px 32px}h1{font-size:17px;margin-top:26px}}</style>\n"
             f"</head>\n<body>\n{body}\n</body>\n</html>\n")
+
+
+PRINCIPLES = """<div class="pr"><b>看 MSTR 的幾個原則</b><ol>
+<li><b>三層放大</b>：MSTR 的漲跌 ≈ 比特幣 × 財務槓桿 × 溢價（mNAV）變化。三者同方向時放大，方向相反時互相抵消，而且三層都是雙向的。</li>
+<li><b>mNAV 決定增發是加分還是減分</b>：大於 1 時增發買幣會提高每股含幣量；小於 1 時同樣的動作會稀釋老股東。</li>
+<li><b>槓桿跟著幣價變</b>：負債和優先股金額固定，比特幣越便宜，槓桿越高、波動越大；比特幣越貴，槓桿反而越低。</li>
+<li><b>固定支出不會跟著變少</b>：利息與優先股股息要用美元付，幣價低、折價時壓力最大，可能被迫增發或賣幣。</li>
+<li><b>長期看每股含幣量</b>：總持幣量一直增加不代表股東變好，要看每一股背後的比特幣有沒有變多。</li>
+</ol></div>"""
 
 
 def fmt_b(x):
@@ -110,12 +129,23 @@ def assemble():
     arr, d0 = compact(series)
     last = dt.date.fromisoformat(series[-1][0])
     yago = last - dt.timedelta(days=364)
+    peak = max(series, key=lambda r: r[1])                 # MSTR 收盤最高的那週
+    top = max(series[20:], key=lambda r: r[3])             # mNAV 最高（略過 2020 年軟體本業佔比大的時期）
     tpl = open(os.path.join(HERE, "templates/03-history-explorer.tpl.html"), encoding="utf-8").read()
     frag3 = (tpl.replace("__DATA__", arr)
                 .replace("__D0__", f"{d0.year},{d0.month - 1},{d0.day}")
                 .replace("__RANGE__", f"{d0.year}/{d0.month}–{last.year}/{last.month}/{last.day}")
-                .replace("__LAST__", last.isoformat()).replace("__YAGO__", yago.isoformat()))
+                .replace("__LAST__", last.isoformat()).replace("__YAGO__", yago.isoformat())
+                .replace("__PEAK__", peak[0])
+                .replace("__LATEST__", json.dumps({"held": series[-1][4], "shares": round(series[-1][5] * 1e6), "senior": round(series[-1][6] * 1e9), "cash": round(series[-1][7] * 1e9)}, separators=(",", ":"))))
     open(os.path.join(HERE, "widgets/03-history-explorer.fragment.html"), "w", encoding="utf-8").write(frag3)
+
+    # 飛輪：參考數字由資料算出（不寫死日期與數值）
+    tpl1 = open(os.path.join(HERE, "templates/01-flywheel.tpl.html"), encoding="utf-8").read()
+    ymd = lambda r: dt.date.fromisoformat(r[0])
+    ref = (f"參考（官方口徑）：近年高點 {top[3]:.2f}x（{ymd(top).year}/{ymd(top).month}），"
+           f"最新 {series[-1][3]:.2f}x（{last.year}/{last.month}/{last.day}）")
+    open(os.path.join(HERE, "widgets/01-flywheel.fragment.html"), "w", encoding="utf-8").write(tpl1.replace("__MNAV_REF__", ref))
 
     # 槓桿試算器：參數用最新一週（持幣、現金、債務＋優先股、股數、比特幣價格），基準 mNAV＝實際股價 ÷ 每股淨值
     d, m, b, mn, held, sh, senior, cash = series[-1]
@@ -125,7 +155,7 @@ def assemble():
     p0, m0 = cfg["p0"], cfg["m0"]
     r = lambda x: int(round(x / 1000) * 1000)
     # 情境按鈕：k＝比特幣相對基準的倍數（收到 App 的即時價格時，網頁會改成相對即時價格）
-    presets = [(f"{last.month}/{last.day} 週收盤", p0, m0, None), ("反彈 +50%", r(p0 * 1.5), 1.3, 1.5), ("回到牛市（×2）", r(p0 * 2), 1.8, 2), ("再跌 25%", r(p0 * 0.75), 0.8, 0.75)]
+    presets = [(f"{last.month}/{last.day} 收盤", p0, m0, None), ("反彈 +50%", r(p0 * 1.5), 1.3, 1.5), ("回到牛市（×2）", r(p0 * 2), 1.8, 2), ("再跌 25%", r(p0 * 0.75), 0.8, 0.75)]
     note = (f"以 {last.year}/{last.month}/{last.day} 為基準（比特幣 {b:,.0f} 美元、MSTR 約 {m:.0f} 美元）。"
             f"假設：{held:,.0f} 顆幣、約 {fmt_b(cash * 10)} 億美元現金、約 {fmt_b(senior * 10)} 億美元債務與優先股、約 {sh / 100:.2f} 億股。")
     tpl2 = open(os.path.join(HERE, "templates/02-leverage-calculator.tpl.html"), encoding="utf-8").read()
@@ -141,7 +171,8 @@ def assemble():
         ("03-history-explorer", "MSTR 歷史走勢與 mNAV", "滑過看每週數值，按住拖曳比較一段期間的漲跌拆解。", "歷史走勢"),
     ]
     blocks = [f"<nav class=\"mx\">" + "".join(f"<a href=\"#{k}\">{s}</a>" for k, _, _, s in widgets) + "</nav>",
-              f"<p class=\"asof\">資料截至 {last.year}/{last.month}/{last.day}（每週收盤）。只說明機制，不構成投資建議。</p>"]
+              f"<p class=\"asof\">資料截至 {last.year}/{last.month}/{last.day}（每週收盤，最後一點是最新交易日；每天自動更新）。只說明機制，不構成投資建議。</p>",
+              PRINCIPLES]
     for key, title, lead, _ in widgets:
         frag = open(os.path.join(HERE, f"widgets/{key}.fragment.html"), encoding="utf-8").read()
         blocks.append(f"<section id=\"{key}\">\n<h1>{title}</h1>\n<p class=\"lead\">{lead}</p>\n{frag}</section>")

@@ -1,0 +1,30 @@
+# 研究室「MSTR 分析」：每天自動抓最新的比特幣與 MSTR 資料、重新組裝頁面（lab/mstr/），有變動才提交
+name: MSTR 分析資料每日更新
+on:
+  schedule:
+    - cron: '37 1 * * *'   # 每天 01:37 UTC（台北 09:37）：美股收盤、上游資料更新之後
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: mstr-data
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 抓資料並組裝
+        run: python3 lab/mstr/scripts/build.py --fetch --src "$RUNNER_TEMP/mstr-src"
+      - name: 有新資料就提交並更新網站
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add lab/mstr
+          if git diff --cached --quiet; then echo "沒有新資料"; exit 0; fi
+          git commit -m "MSTR 分析：資料更新（$(tail -1 lab/mstr/data/mstr_weekly.csv | cut -d, -f1)）"
+          git pull --rebase -q origin main
+          git push
+          # 機器人的提交不一定會觸發 GitHub Pages 重新部署，主動要求一次
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

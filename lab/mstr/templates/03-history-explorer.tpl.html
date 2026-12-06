@@ -28,7 +28,7 @@
 <button data-range="2020-08-14,2021-02-12">2020–21 首輪牛市</button>
 <button data-range="2021-11-12,2022-12-30">2022 熊市</button>
 <button data-range="2022-12-30,2024-11-22">2023–24 大漲</button>
-<button data-range="2025-07-18,__LAST__">2025 高點至今</button>
+<button data-range="__PEAK__,__LAST__">MSTR 高點至今</button>
 <button data-range="__YAGO__,__LAST__">近一年</button>
 <button data-range="clear">清除</button>
 </div>
@@ -41,22 +41,26 @@
 <div class="hx-br"><span class="hx-lb">MSTR</span><div class="hx-tk"><div class="hx-md"></div><div class="hx-fl" data-hx="fm"></div></div><span class="hx-pc" data-hx="cm">—</span></div>
 <div data-hx="sx" style="font-size:13px;color:var(--text-secondary);margin-top:8px;line-height:1.6"></div>
 </div>
-<div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6">每週收盤，__RANGE__。mNAV 用 Strategy 官方口徑：（市值＋債務＋優先股－現金）÷ 持幣價值。2021 年以前軟體本業佔比較大，mNAV 偏高。資料整理自公開 GitHub 資料集，並與 Strategy 官網近期數值核對。</div>
+<div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6">每週收盤，__RANGE__（最後一點是最新一個交易日；在研究室裡打開時，另外加上 App 的即時價格）。mNAV 用 Strategy 官方口徑：（市值＋債務＋優先股－現金）÷ 持幣價值。2021 年以前軟體本業佔比較大，mNAV 偏高。資料整理自公開 GitHub 資料集，並與 Strategy 官網近期數值核對。</div>
 <script>
 (function(){
 const root=document.currentScript.closest('.mstr-hx');
 const $=k=>root.querySelector('[data-hx="'+k+'"]');
-const R=__DATA__;
+const R=__DATA__,LATEST=__LATEST__;
 const D0=Date.UTC(__D0__),DAY=864e5;
-const P=R.map(r=>({t:D0+r[0]*DAY,m:r[1],b:r[2],n:r[3],h:r[4]*1000,s:r[5]*1e6}));
-const NS='http://www.w3.org/2000/svg',svg=$('ch');
+const BASE=R.map(r=>({t:D0+r[0]*DAY,m:r[1],b:r[2],n:r[3],h:r[4]*1000,s:r[5]*1e6}));
+let live=null;
+function init(P){
+const NS='http://www.w3.org/2000/svg',old=$('ch'),svg=old.cloneNode(false);old.replaceWith(svg);
 // 窄畫面（手機）用較窄的座標寬度，字才不會被縮得太小
 const SW=svg.getBoundingClientRect().width,VW=SW>0&&SW<560?420:680,FS=VW<680?12:11;
 svg.setAttribute('viewBox','0 0 '+VW+' 440');
 const L=50,RR=VW-12,N=P.length,T0=P[0].t,T1=P[N-1].t;
 const X=t=>L+(t-T0)/(T1-T0)*(RR-L);
 const lg=(v,lo,hi,y0,h)=>y0+h-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo))*h;
-const PM={y:14,h:196,lo:10,hi:600},PB={y:232,h:80,lo:8000,hi:140000},PN={y:334,h:72,lo:0.4,hi:4.6};
+const mx=k=>Math.max.apply(null,P.map(p=>p[k])),mn=k=>Math.min.apply(null,P.map(p=>p[k]));
+// 刻度範圍跟著資料走（價格創新高、新低時不會畫出圖外）
+const PM={y:14,h:196,lo:Math.min(10,mn('m')*.9),hi:Math.max(600,mx('m')*1.1)},PB={y:232,h:80,lo:Math.min(8000,mn('b')*.9),hi:Math.max(140000,mx('b')*1.1)},PN={y:334,h:72,lo:Math.min(0.4,mn('n')*.9),hi:Math.max(4.6,mx('n')*1.05)};
 const yM=v=>lg(v,PM.lo,PM.hi,PM.y,PM.h),yB=v=>lg(v,PB.lo,PB.hi,PB.y,PB.h),yN=v=>PN.y+PN.h-(v-PN.lo)/(PN.hi-PN.lo)*PN.h;
 function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e}
 function tx(x,y,s,a){const e=el('text',Object.assign({x,y,'font-size':FS,fill:'var(--text-secondary)','font-family':'var(--font-sans)'},a||{}));e.textContent=s;return e}
@@ -81,7 +85,7 @@ tx(L+6,PN.y+13,'mNAV　綠＝溢價　紅＝折價',{'font-weight':500});
 const ch=el('line',{x1:0,x2:0,y1:PM.y,y2:PN.y+PN.h,stroke:'var(--text-secondary)','stroke-width':0.8,opacity:0});
 const dm=el('circle',{r:3.5,fill:'#7F77DD',opacity:0}),db=el('circle',{r:3.5,fill:'#BA7517',opacity:0}),dn=el('circle',{r:3.5,fill:'var(--text-primary)',opacity:0});
 function show(i){const p=P[i],x=X(p.t);
-$('rd').textContent=fd(p.t);$('rm').textContent='$'+p.m.toFixed(2);$('rb').textContent='$'+p.b.toLocaleString();
+$('rd').textContent=fd(p.t)+(p.live?' 即時':'');$('rm').textContent='$'+p.m.toFixed(2);$('rb').textContent='$'+p.b.toLocaleString();
 $('rn').textContent=p.n.toFixed(2)+'x';$('rn').style.color=p.n>=1?'#1D9E75':'#E24B4A';
 $('rh').textContent=(p.h/1e4).toFixed(1)+' 萬顆';$('rs').textContent=(p.h/p.s).toFixed(5);
 ch.setAttribute('x1',x);ch.setAttribute('x2',x);ch.setAttribute('opacity',1);
@@ -106,15 +110,28 @@ $('sx').textContent=s}
 function clr(){selR.setAttribute('opacity',0);$('st').textContent='在圖上按住拖曳，選一段期間';$('ss').textContent='或點上面的按鈕，直接看幾段代表性行情';
 ['cb','cn','cs','cm'].forEach(k=>$(k).textContent='—');['fb','fn','fs','fm'].forEach(k=>$(k).style.width=0);$('sx').textContent=''}
 function near(ds){const t=Date.parse(ds+'T00:00:00Z');let b=0;P.forEach((p,i)=>{if(Math.abs(p.t-t)<Math.abs(P[b].t-t))b=i});return b}
-root.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>{
+root.querySelectorAll('[data-range]').forEach(btn=>btn.onclick=()=>{
 if(btn.dataset.range==='clear'){clr();return}
-const [a,b]=btn.dataset.range.split(','),i=near(a),j=near(b);range(i,j);show(j)}));
+const [a,b]=btn.dataset.range.split(','),i=near(a),j=near(b===BASE_LAST?'9999-12-31':b);range(i,j);show(j)});
 let s0=null;
 svg.addEventListener('pointerdown',e=>{s0=idx(e);try{svg.setPointerCapture(e.pointerId)}catch(_){};show(s0)});
 svg.addEventListener('pointermove',e=>{const i=idx(e);show(i);if(s0!==null&&i!==s0)range(s0,i)});
 svg.addEventListener('pointerup',()=>{s0=null});
 svg.addEventListener('pointerleave',()=>{if(s0===null)show(N-1)});
 clr();show(N-1);
+}
+const BASE_LAST='__LAST__';
+init(BASE);
+// 放在「資產紀錄與交易規劃 → 研究室」裡時：用 App 的即時價格加一個今天的點（持幣、股數、債務、現金沿用最新資料）
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='alp:data'||!Array.isArray(d.assets))return;
+const A=n=>d.assets.find(a=>String(a.name).toUpperCase()===n);
+const toUsd=a=>!a||!(a.price>0)?null:a.ccy==='USD'?a.price:(d.fx&&d.fx[a.ccy]>0?a.price/d.fx[a.ccy]:null);
+const bp=toUsd(A('BTC')),mp=toUsd(A('MSTR'));if(!bp||!mp)return;
+const td=new Date(),now=Date.UTC(td.getFullYear(),td.getMonth(),td.getDate()),last=BASE[BASE.length-1];if(now<=last.t)return;
+const k=bp+','+mp;if(live===k)return;live=k;
+const n=(mp*LATEST.shares+LATEST.senior-LATEST.cash)/(LATEST.held*bp);
+init(BASE.concat([{t:now,m:mp,b:bp,n:n,h:LATEST.held,s:LATEST.shares,live:true}]))});
+try{parent!==window&&parent.postMessage({type:'alp:get'},'*')}catch(_){}
 })();
 </script>
 </div>

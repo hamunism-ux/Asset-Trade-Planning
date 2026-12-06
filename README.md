@@ -62,7 +62,7 @@
 - **後端**：伺服器程式也是載入器從 GitHub 讀，**不用重新部署**。只有載入器本身（`Loader.gs`）改版時，才需要到「部署 → 管理部署作業」把部署編輯成新版本。
 
 ### 研究室的內建工具
-放在 `lab/<工具>/`，由 GitHub Pages 提供，在 `gas/App.html` 的 `LAB_BUILTIN` 登記（`src` 指到 Pages 網址）。目前有 `lab/mstr/`（MSTR 分析，說明與資料更新方式見該資料夾的 README）。
+放在 `lab/<工具>/`，由 GitHub Pages 提供，在 `gas/App.html` 的 `LAB_BUILTIN` 登記（`src` 指到 Pages 網址）。目前有 `lab/mstr/`（MSTR 分析，資料由 `.github/workflows/mstr-data.yml` 每天自動更新，說明見該資料夾的 README）。
 
 ### 發佈流程（維護者）
 1. 只改 `gas/App.html`（介面）與 `gas/core.js`（伺服器），兩邊的版本號（`APP_UI_VER`、`APP_VER`）一起加一。
@@ -73,4 +73,4 @@
    - 只能用滑鼠的操作（滑過、拖曳、⌘／Shift＋點）要有點一下就能完成的替代方式。
    - 新分頁要在 nav 按鈕加 `data-s`（中文短名）、`data-se`（英文短名）和 `.nico` 圖示。
    - 圖表依實際寬度畫，窄畫面減少刻度與字數。
-4. commit、push 到 `main`。電腦版與手機版都會自動更新。
+4. commit，`git pull --rebase`（研究室的資料每天由 GitHub Actions 自動提交），再 push 到 `main`。電腦版與手機版都會自動更新。
