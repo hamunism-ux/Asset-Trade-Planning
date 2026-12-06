@@ -450,6 +450,10 @@
   .paia { margin: 6px 0 14px; }
   .paibusy { display: flex; align-items: center; gap: 8px; color: var(--ink2); margin: 10px 0; }
   @media (min-width: 1100px) { body.pai-open main { max-width: none; margin: 0 460px 0 0; } }
+  .bsq { margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .bsq .l { font-size: 12px; color: var(--muted); }
+  .bsq .v { font-size: 20px; font-weight: 600; margin: 2px 0; }
+  .bsq .v small { font-size: 12.5px; font-weight: 400; color: var(--ink2); }
 </style>
 </head>
 <body>
@@ -489,7 +493,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.47';
+const APP_UI_VER = '3.48';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1636,29 +1640,43 @@ function openBsEdit(name) {
   const follow = !!(h && h.mode === '真實交易'), q = holdingOf(name), mp = manualish(ra);
   const today = shortDay(Date.now());
   modal(`<h3>${logo(name, 20)} ${esc(name)}</h3>
-    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」<br>${follow ? '持倉跟隨真實交易紀錄' : `持倉更新日：${esc(h && h.time ? shortDay(h.time) : '—')}`}${mp && ra.mdate ? ` · 估值日期：${esc(ra.mdate)}` : ''}</p>
+    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」<br>${follow ? '持倉跟隨真實交易紀錄' : '持倉＝基準＋之後的真實交易'}${mp && ra.mdate ? ` · 估值日期：${esc(ra.mdate)}` : ''}</p>
     <div class="fg"><label>名稱<input type="text" id="bN" value="${esc(name)}"></label><label>備註<input type="text" id="bM" value="${esc(ra.note || '')}" placeholder="例如 債權人、帳戶、用途"></label>
-      <label class="${mp ? '' : 'full'}">持有數量（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value="${q === null ? '' : q}" ${follow ? 'disabled' : ''}></label>
       ${mp ? `<label>單價／估值（${esc(ra.ccy)}）<input type="number" step="any" id="bP" value="${ra.manual > 0 ? ra.manual : ''}"></label><label>估值日期<input type="date" id="bD" value="${esc(ra.mdate || today)}"></label>` : ''}</div>
-    ${follow ? '<p class="muted small">這個資產的持倉跟隨真實交易紀錄，要改數量請到「真實交易紀錄」記帳，或到「設定 → 持倉」改成手動。</p>' : ''}
+    <div class="bsq">${bsQtyHtml(name, h, follow, q)}</div>
+    ${follow ? '' : `<div id="bQwrap" style="${q === null ? '' : 'display:none'}"><div class="fg"><label class="full">${q === null ? '設定持有數量' : '新的基準數量'}（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value=""></label></div>
+      <p class="muted small" style="margin-top:4px">${q === null ? '基準時間＝現在；之後「真實交易紀錄」的買賣會自動加減。' : '會把基準改成這個數量、基準時間＝現在；之前的交易不再累計，之後的買賣照常加減。通常只有對帳時（例如交易所實際餘額和這裡不同）才需要。'}</p></div>`}
     <div class="foot">${!manualish(ra) && ['現金', '負債'].indexOf(catOf(a)) < 0 ? '<button class="btn" data-m="go" style="margin-right:auto">資產頁 →</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     if (act === 'go') { closeModal(); return go('asset', { asset: name }); }
+    if (act === 'toReal') { closeModal(); A.rf.asset = name; return go('real'); }
+    if (act === 'rebase') { const w = $('bQwrap'); if (w) { w.style.display = ''; $('bQ').focus(); } return; }
     if (act !== 'ok') return;
-    const nq = follow ? null : num($('bQ').value);
-    if (!follow && nq === null) return toast('請填數量', true);
+    const raw = follow || !$('bQ') ? '' : $('bQ').value.trim();
+    const nq = raw === '' ? null : num(raw);
+    if (raw !== '' && nq === null) return toast('數量格式不對', true);
     const np = mp ? num($('bP').value) : null, nd = mp ? $('bD').value : '';
     if (mp && np !== null && !(np > 0)) return toast('價格要大於 0', true);
     const nn = $('bN').value.trim(), nm = $('bM').value.trim();
     if (!nn) return toast('名稱不能空白', true);
     const steps = [], cur = /^[A-Za-z0-9.\-]{1,12}$/.test(nn) ? nn.toUpperCase() : nn;
     if (cur !== name || nm !== (ra.note || '')) steps.push(['api_updateAssetInfo', [name, { name: nn, note: nm }]]);
-    if (!follow && nq !== q) steps.push(['api_saveHolding', [{ acct: A.acct, asset: cur, qty: nq, time: Date.now() }]]);
+    if (!follow && nq !== null) steps.push(['api_saveHolding', [{ acct: A.acct, asset: cur, qty: nq, time: Date.now() }]]);
     if (mp && (np !== (ra.manual > 0 ? ra.manual : null) || (np !== null && nd !== (ra.mdate || '')))) steps.push(['api_setManualPrice', [cur, np === null ? '' : np, nd]]);
     closeModal();
     if (!steps.length) return;
     const run = i => i >= steps.length ? (toast('已更新'), render()) : call(steps[i][0], steps[i][1], () => run(i + 1));
     run(0);
   });
+}
+/** 資產負債表編輯視窗裡的持有數量：只呈現結果與算法，不直接改 */
+function bsQtyHtml(name, h, follow, q) {
+  const u = esc(unitOf(name)), f = v => fq(v, name);
+  if (q === null) return `<div class="l">持有數量</div><div class="v muted">還沒設定</div>`;
+  let how;
+  if (follow) { const st = realStats(name); how = `跟隨真實交易紀錄：買入 ${f(st.bq)} − 賣出 ${f(st.sq)}`; }
+  else how = `基準 ${f(h.qty)}（${esc(h.time ? shortDay(h.time) : '未填日期')}）${h.buy ? ' ＋ 之後買入 ' + f(h.buy) : ''}${h.sell ? ' − 之後賣出 ' + f(h.sell) : ''}${!h.buy && !h.sell ? '，之後沒有交易' : ''}`;
+  return `<div class="l">持有數量</div><div class="v">${f(q)} <small>${u}</small></div><div class="how muted small">${how}</div>
+    <div class="small" style="margin-top:6px"><span class="tlink" data-m="toReal">看這個資產的真實交易 →</span>${follow ? '' : '　·　<span class="tlink" data-m="rebase">重設基準數量…</span>'}</div>`;
 }
 /** 新增一個項目（資產、現金、不動產、負債）並設定持有數量 */
 function openBsAdd() {
@@ -4214,6 +4232,10 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+看這個資產的真實交易 →⇒See this asset's trades →
+重設基準數量…⇒Reset base quantity…
+設定持有數量⇒Set quantity
+新的基準數量⇒New base quantity
 選單一資產可以看淨部位、成本與歷史價格圖。在「數量」「金額」格子上拖曳選取，右下角會即時加總。⇒Pick a single asset to see net position, cost and the price chart. Drag over Qty or Amount cells to see a running total.
 成交會同時自動寫進「真實交易紀錄」並標示待確認。⇒Fills are also written to the Trade Ledger automatically and flagged pending.
 由掛單成交自動寫入，請確認價格與數量⇒Written automatically from a fill — please confirm price and quantity
