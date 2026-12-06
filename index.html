@@ -516,7 +516,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.58';
+const APP_UI_VER = '3.59';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2037,8 +2037,8 @@ function ladderChart(host, buckets, o) {
   s += `<text x="${x0 - padL + 4}" y="${padT - 12}" fill="#4b5866" font-weight="600">每層數量（${u}）</text>`;
   s += `<text x="${x0 - padL + 4}" y="${top2 - 12}" fill="#4b5866" font-weight="600">${sell ? '累計兌現' : '累計花費'}（${ccyFor(o.asset)}，不含暫停）</text>`;
   const segs = [['f', COL.filled], ['p', COL.placed], ['n', COL.plan], ['z', COL.paused]];
-  // 對照用的「目前掛單」（不算進累計）：和模擬的柱子並排，已掛單＝綠、規劃＝灰藍斜線
-  if (hasX) s += `<defs><pattern id="xnPat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#dfe6ee"/><line x1="0" y1="0" x2="0" y2="5" stroke="#8a9bb0" stroke-width="2"/></pattern></defs>`;
+  // 對照用的「目前掛單」（不算進累計）：和模擬的柱子並排，已掛單＝綠框加斜線、已規劃＝綠框
+  if (hasX) s += `<defs><pattern id="xpPat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="${COL.placed}" stroke-width="1.6"/></pattern></defs>`;
   const bwX = hasX ? Math.max(1.5, Math.min(18, (band - Math.max(2, band * 0.22)) / 2)) : bw;
   // 並排對照時，每個價位之間畫細黑虛線隔開
   if (hasX) for (let i = 1; i < n; i++) { const xs = (x0 + band * i).toFixed(1); s += `<line x1="${xs}" x2="${xs}" y1="${padT}" y2="${padT + H1}" stroke="#17212b" stroke-width=".6" stroke-dasharray="2 3" stroke-opacity=".55"/><line x1="${xs}" x2="${xs}" y1="${top2}" y2="${top2 + H2}" stroke="#17212b" stroke-width=".6" stroke-dasharray="2 3" stroke-opacity=".35"/>`; }
@@ -2049,10 +2049,10 @@ function ladderChart(host, buckets, o) {
     if (xq > 0) {
       const xx = main ? cx + 1 : cx - bwX / 2;
       let a2 = 0;
-      [['xp', COL.placed, ''], ['xn', 'url(#xnPat)', ' stroke="#8a9bb0" stroke-width="1"']].forEach(sg => {
+      [['xp', 'url(#xpPat)'], ['xn', '#fff']].forEach(sg => {
         const q = b[sg[0]] || 0; if (!(q > 0)) return;
-        const yb = y1(a2), yt = y1(a2 + q);
-        s += `<rect x="${xx.toFixed(1)}" y="${yt.toFixed(1)}" width="${bwX.toFixed(1)}" height="${Math.max(0, yb - yt - (a2 ? 0 : 0)).toFixed(1)}" fill="${sg[1]}" fill-opacity="${sg[0] === 'xp' ? '.75' : '1'}"${sg[2]} rx="2"/>`;
+        const yb = y1(a2), yt = y1(a2 + q), hh = Math.max(0, yb - yt - 1.2);
+        s += `<rect x="${(xx + .6).toFixed(1)}" y="${(yt + .6).toFixed(1)}" width="${Math.max(1, bwX - 1.2).toFixed(1)}" height="${hh.toFixed(1)}" fill="${sg[1]}" stroke="${COL.placed}" stroke-width="1.2" rx="1.5" data-x="${sg[0]}"/>`;
         a2 += q;
       });
     }
@@ -2520,7 +2520,7 @@ function simRender() {
   const incl = p.incl, showEx = !incl && lsGet('ladder.simShowEx', '1') === '1';
   const exOpen = S.existing.filter(o => o.status === ST.PLAN || o.status === ST.PLACED);
   $('smLeg').innerHTML = `<span><i style="background:var(--plan)"></i>模擬的新掛單</span>${incl ? '<span><i style="background:var(--placed)"></i>既有未成交</span>' : ''}` +
-    (showEx ? '<span><i style="background:var(--placed);opacity:.75"></i>目前已掛單</span><span><i style="background:repeating-linear-gradient(45deg,#8a9bb0 0 2px,#dfe6ee 2px 4px)"></i>目前已規劃</span>' : '') +
+    (showEx ? '<span><i style="background:repeating-linear-gradient(45deg,var(--placed) 0 1.5px,#fff 1.5px 4px);border:1.2px solid var(--placed);box-sizing:border-box"></i>目前已掛單</span><span><i style="background:#fff;border:1.2px solid var(--placed);box-sizing:border-box"></i>目前已規劃</span>' : '') +
     `<span class="sp"></span>${incl ? '' : `<button class="chipbtn${showEx ? ' on' : ''}" data-x="showEx" title="在圖上並排顯示掛單簿裡這組的規劃與已掛單（只是對照，不算進累計）">顯示目前掛單 <span class="c">${exOpen.length}</span></button>`}<span class="muted">上：每張數量　下：${sell ? '累計兌現' : '累計花費'}</span>`;
   $('smLeg').onclick = e => { if (!e.target.closest('[data-x=showEx]')) return; lsSet('ladder.simShowEx', showEx ? '0' : '1'); simRender(); };;
   const m = {};
