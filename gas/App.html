@@ -448,6 +448,11 @@
   .bsq .v small { font-size: 12.5px; font-weight: 400; color: var(--ink2); }
   table.holdt tr.clk { cursor: pointer; }
   table.holdt tr.clk:hover td { background: var(--surface); }
+  .nwfog { cursor: pointer; }
+  .nwfog > .sum, .nwfog > .box { filter: blur(10px); transition: filter .18s ease; user-select: none; -webkit-user-select: none; }
+  .nwfog.open > .sum, .nwfog.open > .box { filter: none; user-select: auto; -webkit-user-select: auto; }
+  .nwfog.open { cursor: default; }
+  @media (prefers-reduced-motion: reduce) { .nwfog > .sum, .nwfog > .box { transition: none; } }
 </style>
 </head>
 <body>
@@ -487,7 +492,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.50';
+const APP_UI_VER = '3.51';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1506,11 +1511,11 @@ function nwHtml() {
   if (!pts.length) return h + `<div class="empty small">${all.length ? '這段期間沒有紀錄，換「全部」看看。' : '還沒有任何紀錄。啟用每日自動記錄後，每天會多一個點；也可以按「📍 立即記錄」先記今天的。'}</div></div>`;
   const a = pts[0], z = pts[pts.length - 1], dv = z.net - a.net;
   const pe = pts.slice(1).reduce((x, p) => x + (p.pe || 0), 0), qe = dv - pe;
-  h += `<div class="sum"><span>淨資產 <b class="big">${fusd(z.net)}</b> <small class="muted">${esc(z.d)}</small></span>`;
+  h += `<div class="nwfog${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'}"><div class="sum"><span>淨資產 <b class="big">${fusd(z.net)}</b> <small class="muted">${esc(z.d)}</small></span>`;
   if (pts.length > 1) h += `<span>期間變動 <b class="${dv >= 0 ? 'up' : 'dn'}">${fsign(dv)}${a.net ? `（${dv >= 0 ? '+' : '−'}${nf(Math.abs(dv / a.net) * 100, 1)}%）` : ''}</b></span>
     <span class="muted">價格與匯率 <b class="${pe >= 0 ? 'up' : 'dn'}">${fsign(pe)}</b> · 數量變動 <b class="${qe >= 0 ? 'up' : 'dn'}">${fsign(qe)}</b></span>`;
   else h += `<span class="muted">目前只有 1 個點，之後每天會自動多一個。</span>`;
-  h += `</div><div class="box" id="nwBox">${nwSvg(pts, mode)}<div class="tip" id="nwTip"></div></div>`;
+  h += `</div><div class="box" id="nwBox">${nwSvg(pts, mode)}<div class="tip" id="nwTip"></div></div></div>`;
   if (mode === 'cat') { const used = CATS.filter(c => pts.some(p => p.cats[c])); h += '<div class="lg">' + used.map(c => `<span><i style="background:${CAT_COLOR[c]}"></i>${esc(c)}</span>`).join('') + '</div>'; }
   return h + '</div>';
 }
@@ -1554,6 +1559,7 @@ function nwWire() {
   const pts = nwPts().filter(p => p.t >= Date.now() - ({ '3m': 92, '1y': 366, all: 1e6 }[lsGet(NW_RANGE, 'all')] || 1e6) * 864e5);
   const cs = [...svg.querySelectorAll('circle')];
   const show = e => {
+    if (!A.fogOpen) return;   // 霧化中不顯示明細
     const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1000;
     let best = 0, bd = 1e9; cs.forEach((c, i) => { const d = Math.abs(+c.getAttribute('cx') - x); if (d < bd) { bd = d; best = i; } });
     const p = pts[best], prev = pts[best - 1], c = cs[best]; if (!p) return;
@@ -4839,7 +4845,7 @@ document.addEventListener('click', e => {
     case 'holdNew': return openHoldEdit(null);
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
     case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
-    case 'fogToggle': A.fogOpen = !A.fogOpen; { const k = document.querySelector('.kpis.fog'); if (k) { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; } } return;
+    case 'fogToggle': A.fogOpen = !A.fogOpen; document.querySelectorAll('.kpis.fog, .nwfog').forEach(k => { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; }); if (!A.fogOpen) { const t = $('nwTip'); if (t) t.style.display = 'none'; } return;
     case 'paiOpen': return PAI.open ? paiClose() : paiOpen();
     case 'paiClose': return paiClose();
     case 'paiStart': return paiStart();
