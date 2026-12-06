@@ -446,6 +446,8 @@
   .bsq .l { font-size: 12px; color: var(--muted); }
   .bsq .v { font-size: 20px; font-weight: 600; margin: 2px 0; }
   .bsq .v small { font-size: 12.5px; font-weight: 400; color: var(--ink2); }
+  table.holdt tr.clk { cursor: pointer; }
+  table.holdt tr.clk:hover td { background: var(--surface); }
 </style>
 </head>
 <body>
@@ -485,7 +487,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.48';
+const APP_UI_VER = '3.49';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1171,18 +1173,16 @@ function derive() {
   });
   s.trades.forEach(t => t.amt = (t.price || 0) * (t.qty || 0));
   s.real.forEach(t => t.amt = (t.price || 0) * (t.qty || 0));
+  // 持倉（v3.49 統一）：基準持倉量（沒填＝0）＋基準時間之後的所有真實交易（沒有基準時間＝全部交易都算）。
+  // 有真實交易但沒有持倉列的資產也補一列（基準 0）。舊版「跟隨真實交易」＝基準 0、沒有基準時間。
+  const hk = new Set(s.holdings.map(h => h.acct + '|' + h.asset));
+  s.real.forEach(t => { const k = t.acct + '|' + t.asset; if (t.acct && t.asset && !hk.has(k)) { hk.add(k); s.holdings.push({ acct: t.acct, asset: t.asset, qty: null, time: null, note: '', mode: '手動', virtual: true }); } });
   s.holdings.forEach(h => {
+    const legacy = h.mode === '真實交易';
+    const base = legacy ? 0 : (h.qty || 0), t0 = legacy ? null : (h.time || null);
     let b = 0, sl = 0;
-    if (h.mode === '真實交易') {
-      // 跟隨真實交易紀錄：估計持倉 = 買入總量 − 賣出總量
-      let pos = 0; s.real.forEach(t => { if (t.acct === h.acct && t.asset === h.asset) pos += (t.side === '買' ? 1 : -1) * (t.qty || 0); });
-      h.buy = 0; h.sell = 0; h.est = roundTo(pos, qdOf(h.asset)); return;
-    }
-    // 手動：基準持倉量＋基準時間之後的真實交易（掛單成交會自動寫進真實交易，所以不另外算掛單成交）
-    if (h.qty !== null && h.time) s.real.forEach(t => {
-      if (t.acct === h.acct && t.asset === h.asset && t.time && t.time > h.time) { if (t.side === '買') b += t.qty || 0; else sl += t.qty || 0; }
-    });
-    h.buy = b; h.sell = sl; h.est = h.qty === null ? null : h.qty + b - sl;
+    s.real.forEach(t => { if (t.acct === h.acct && t.asset === h.asset && (t0 === null || (t.time && t.time > t0))) { if (t.side === '買') b += t.qty || 0; else sl += t.qty || 0; } });
+    h.base = base; h.t0 = t0; h.buy = b; h.sell = sl; h.est = roundTo(base + b - sl, qdOf(h.asset));
   });
 }
 const inAcct = x => x.acct === A.acct;
@@ -1588,7 +1588,7 @@ function balanceSheet(acct) {
     const ra = rawAsset(a.name), h = A.s.holdings.find(x => x.acct === acct && x.asset === a.name);
     const vn = ra.price ? q * ra.price : null;
     const v = a.price ? toTot(q * a.price, a.name) : null;
-    rows.push({ a: a, ra: ra, cat: catOf(a), q: q, vn: vn, v: v, liab: catOf(a) === '負債', follow: !!(h && h.mode === '真實交易'), upd: h && h.mode !== '真實交易' ? h.time : null });
+    rows.push({ a: a, ra: ra, cat: catOf(a), q: q, vn: vn, v: v, liab: catOf(a) === '負債', follow: false, upd: h ? h.t0 : null });
   });
   const tot = sum(rows.filter(r => !r.liab), r => r.v || 0), liab = sum(rows.filter(r => r.liab), r => r.v || 0);
   rows.sort((x, y) => (y.v === null ? -1 : y.v) - (x.v === null ? -1 : x.v));
@@ -1629,30 +1629,24 @@ function bsHtml(bs) {
 function openBsEdit(name) {
   const a = A.am[name], ra = rawAsset(name); if (!a) return;
   const h = A.s.holdings.find(x => x.acct === A.acct && x.asset === name);
-  const follow = !!(h && h.mode === '真實交易'), q = holdingOf(name), mp = manualish(ra);
+  const q = holdingOf(name), mp = manualish(ra);
   const today = shortDay(Date.now());
   modal(`<h3>${logo(name, 20)} ${esc(name)}</h3>
-    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」<br>${follow ? '持倉跟隨真實交易紀錄' : '持倉＝基準＋之後的真實交易'}${mp && ra.mdate ? ` · 估值日期：${esc(ra.mdate)}` : ''}</p>
+    <p class="muted small">${esc(catOf(a))} · 以 ${esc(ra.ccy)} 計價 · 帳戶「${esc(A.acct)}」<br>持倉＝基準＋之後的真實交易${mp && ra.mdate ? ` · 估值日期：${esc(ra.mdate)}` : ''}</p>
     <div class="fg"><label>名稱<input type="text" id="bN" value="${esc(name)}"></label><label>備註<input type="text" id="bM" value="${esc(ra.note || '')}" placeholder="例如 債權人、帳戶、用途"></label>
       ${mp ? `<label>單價／估值（${esc(ra.ccy)}）<input type="number" step="any" id="bP" value="${ra.manual > 0 ? ra.manual : ''}"></label><label>估值日期<input type="date" id="bD" value="${esc(ra.mdate || today)}"></label>` : ''}</div>
-    <div class="bsq">${bsQtyHtml(name, h, follow, q)}</div>
-    ${follow ? '' : `<div id="bQwrap" style="${q === null ? '' : 'display:none'}"><div class="fg"><label class="full">${q === null ? '設定持有數量' : '新的基準數量'}（${esc(unitOf(name))}）<input type="number" step="any" id="bQ" value=""></label></div>
-      <p class="muted small" style="margin-top:4px">${q === null ? '基準時間＝現在；之後「真實交易紀錄」的買賣會自動加減。' : '會把基準改成這個數量、基準時間＝現在；之前的交易不再累計，之後的買賣照常加減。通常只有對帳時（例如交易所實際餘額和這裡不同）才需要。'}</p></div>`}
+    <div class="bsq">${bsQtyHtml(name, h, q)}</div>
     <div class="foot">${!manualish(ra) && ['現金', '負債'].indexOf(catOf(a)) < 0 ? '<button class="btn" data-m="go" style="margin-right:auto">資產頁 →</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     if (act === 'go') { closeModal(); return go('asset', { asset: name }); }
     if (act === 'toReal') { closeModal(); A.rf.asset = name; return go('real'); }
-    if (act === 'rebase') { const w = $('bQwrap'); if (w) { w.style.display = ''; $('bQ').focus(); } return; }
+    if (act === 'rebase') { closeModal(); return openHoldEdit(name); }
     if (act !== 'ok') return;
-    const raw = follow || !$('bQ') ? '' : $('bQ').value.trim();
-    const nq = raw === '' ? null : num(raw);
-    if (raw !== '' && nq === null) return toast('數量格式不對', true);
     const np = mp ? num($('bP').value) : null, nd = mp ? $('bD').value : '';
     if (mp && np !== null && !(np > 0)) return toast('價格要大於 0', true);
     const nn = $('bN').value.trim(), nm = $('bM').value.trim();
     if (!nn) return toast('名稱不能空白', true);
     const steps = [], cur = /^[A-Za-z0-9.\-]{1,12}$/.test(nn) ? nn.toUpperCase() : nn;
     if (cur !== name || nm !== (ra.note || '')) steps.push(['api_updateAssetInfo', [name, { name: nn, note: nm }]]);
-    if (!follow && nq !== null) steps.push(['api_saveHolding', [{ acct: A.acct, asset: cur, qty: nq, time: Date.now() }]]);
     if (mp && (np !== (ra.manual > 0 ? ra.manual : null) || (np !== null && nd !== (ra.mdate || '')))) steps.push(['api_setManualPrice', [cur, np === null ? '' : np, nd]]);
     closeModal();
     if (!steps.length) return;
@@ -1661,14 +1655,18 @@ function openBsEdit(name) {
   });
 }
 /** 資產負債表編輯視窗裡的持有數量：只呈現結果與算法，不直接改 */
-function bsQtyHtml(name, h, follow, q) {
+function bsQtyHtml(name, h, q) {
   const u = esc(unitOf(name)), f = v => fq(v, name);
-  if (q === null) return `<div class="l">持有數量</div><div class="v muted">還沒設定</div>`;
-  let how;
-  if (follow) { const st = realStats(name); how = `跟隨真實交易紀錄：買入 ${f(st.bq)} − 賣出 ${f(st.sq)}`; }
-  else how = `基準 ${f(h.qty)}（${esc(h.time ? shortDay(h.time) : '未填日期')}）${h.buy ? ' ＋ 之後買入 ' + f(h.buy) : ''}${h.sell ? ' − 之後賣出 ' + f(h.sell) : ''}${!h.buy && !h.sell ? '，之後沒有交易' : ''}`;
-  return `<div class="l">持有數量</div><div class="v">${f(q)} <small>${u}</small></div><div class="how muted small">${how}</div>
-    <div class="small" style="margin-top:6px"><span class="tlink" data-m="toReal">看這個資產的真實交易 →</span>${follow ? '' : '　·　<span class="tlink" data-m="rebase">重設基準數量…</span>'}</div>`;
+  return `<div class="l">持有數量</div><div class="v">${q === null ? '—' : f(q)} <small>${u}</small></div><div class="how muted small">${holdHow(h, name)}</div>
+    <div class="small" style="margin-top:6px"><span class="tlink" data-m="toReal">看這個資產的真實交易 →</span>　·　<span class="tlink" data-m="rebase">調整基準…</span></div>`;
+}
+/** 持倉的算法說明：基準 X（日期）＋ 之後買入 − 之後賣出 */
+function holdHow(h, name) {
+  if (!h) return '還沒有持倉設定';
+  const f = v => fq(v, name);
+  const b = h.t0 ? `基準 ${f(h.base)}（${esc(shortDay(h.t0))}）` : (h.base ? `基準 ${f(h.base)}（沒有基準時間）` : '基準 0');
+  const tr = (h.buy ? ' ＋ ' + (h.t0 ? '之後' : '') + '買入 ' + f(h.buy) : '') + (h.sell ? ' − ' + (h.t0 ? '之後' : '') + '賣出 ' + f(h.sell) : '');
+  return b + (tr || (h.t0 ? '，之後沒有交易' : '，沒有交易'));
 }
 /** 新增一個項目（資產、現金、不動產、負債）並設定持有數量 */
 function openBsAdd() {
@@ -2642,45 +2640,58 @@ function openTrade(id) {
 // ═════════════ 持倉（在設定頁）═════════════
 function holdSection() {
   const s = A.s;
-  const rows = s.holdings.filter(h => !isLocked(h.acct));
-  const have = new Set(s.holdings.map(h => h.acct + '|' + h.asset));
-  const missing = [];
-  s.orders.forEach(o => { const k = o.acct + '|' + o.asset; if (!have.has(k) && missing.indexOf(k) < 0) missing.push(k); });
-  let h = `<h2 style="margin-top:4px">持倉 <small class="muted" style="font-weight:400">每個資產可選「手動」或「跟隨真實交易紀錄」</small></h2>
-  <div class="small muted" style="margin-bottom:8px"><b>手動</b>：在「基準持倉量」填你在交易所看到的實際數量（按 Enter 或離開欄位就會儲存，基準時間＝現在），之後「真實交易紀錄」裡的買入會加、賣出會減（掛單成交也會自動寫進真實交易）。<b>跟隨真實交易紀錄</b>：持倉 = 真實交易紀錄的買入總量 − 賣出總量，不用手動維護。2026 以前的原表成交（沒有日期）不會影響持倉。</div>`;
-  h += `<div class="tw"><table><thead><tr><th class="l">帳戶</th><th class="l">資產</th><th class="l">模式</th><th>基準持倉量</th><th class="l">基準時間</th><th>之後買入</th><th>之後賣出</th><th>持倉</th><th>現價</th><th>持倉價值</th><th>未成交賣單</th><th>未成交買單</th><th>全部成交後</th><th></th></tr></thead><tbody>`;
-  if (!rows.length) h += '<tr><td colspan="13" class="empty">還沒有持倉資料</td></tr>';
+  const rows = s.holdings.filter(h => h.acct === A.acct && !isLocked(h.acct)).sort((x, y) => (A.am[x.asset] ? 0 : 1) - (A.am[y.asset] ? 0 : 1) || (s.assets.findIndex(a => a.name === x.asset) - s.assets.findIndex(a => a.name === y.asset)));
+  let h = `<h2 style="margin-top:4px">持倉 <span class="sp"></span><button class="btn sm" data-act="holdNew">＋ 新增資產的基準</button></h2>
+  <p class="small muted" style="margin:0 0 8px">持倉＝基準持倉量＋基準時間之後的所有真實交易。沒有設基準的（例如從第一筆交易就完整記帳的 BTC）＝ 全部交易加總。基準通常納入資產時設一次就好，點一列可以修改。</p>`;
+  h += `<div class="tw"><table class="holdt"><thead><tr><th class="l">資產</th><th>基準持倉量</th><th class="l">基準時間</th><th>之後買入</th><th>之後賣出</th><th>目前持倉</th><th></th></tr></thead><tbody>`;
+  if (!rows.length) h += '<tr><td colspan="7" class="empty">還沒有持倉資料</td></tr>';
   rows.forEach(r => {
-    const a = A.am[r.asset] || {}, n = r.asset;
-    const sS = sideStats(n, '賣', o => o.acct === r.acct), sB = sideStats(n, '買', o => o.acct === r.acct);
-    const real = r.mode === '真實交易';
-    h += `<tr><td class="l">${esc(r.acct)}</td><td class="l">${logo(n, 16)} <b>${esc(n)}</b></td>
-      <td class="l"><select data-act="holdMode" data-acct="${esc(r.acct)}" data-asset="${esc(n)}" style="height:28px"><option value="手動" ${real ? '' : 'selected'}>手動</option><option value="真實交易" ${real ? 'selected' : ''}>跟隨真實交易</option></select></td>
-      <td>${real ? '<span class="muted small">依真實交易</span>' : `<input class="in" style="border-color:var(--line);background:${r.qty === null ? 'var(--plan-bg)' : '#fff'};width:120px" data-act="holdQty" data-acct="${esc(r.acct)}" data-asset="${esc(n)}" type="number" step="any" value="${r.qty === null ? '' : r.qty}" placeholder="填入持倉">`}</td>
-      <td class="l">${real ? '' : `<span class="tlink" data-act="holdTime" data-acct="${esc(r.acct)}" data-asset="${esc(n)}">${r.time ? fdate(r.time) : '設定'}</span>`}</td>
+    const n = r.asset;
+    h += `<tr class="clk" data-act="holdEdit" data-asset="${esc(n)}"><td class="l">${logo(n, 16)} <b>${esc(n)}</b></td>
+      <td>${r.t0 || r.base ? fq(r.base, n) : '<span class="muted">—</span>'}</td>
+      <td class="l">${r.t0 ? esc(fdate(r.t0)) : '<span class="muted">全部交易</span>'}</td>
       <td>${r.buy ? '+' + fq(r.buy, n) : ''}</td><td>${r.sell ? '−' + fq(r.sell, n) : ''}</td>
-      <td><b>${r.est === null ? '—' : fq(r.est, n)}</b></td><td>${a.price ? fpx(a.price, n) : '—'}</td><td>${r.est !== null && a.price ? fusd(r.est * a.price, n) : '—'}</td>
-      <td>${fq(sS.openQ, n)}</td><td>${fq(sB.openQ, n)}</td><td>${r.est !== null ? fq(r.est - sS.openQ + sB.openQ, n) : '—'}</td>
-      <td><button class="ibtn" data-act="holdDel" data-acct="${esc(r.acct)}" data-asset="${esc(n)}" title="移除">✕</button></td></tr>`;
+      <td><b>${fq(r.est, n)}</b> <small class="muted">${esc(unitOf(n))}</small></td><td><button class="ibtn" title="修改基準">✎</button></td></tr>`;
   });
-  h += '</tbody></table></div>';
-  h += `<div class="card mt"><h2>新增持倉列</h2><div class="row">
-    <select id="hA"><option>${esc(A.acct)}</option></select>
-    <select id="hS">${s.assets.map(a => `<option>${esc(a.name)}</option>`).join('')}</select>
-    <input type="number" step="any" id="hQ" placeholder="持倉量（跟隨模式可留空）" style="width:180px"><select id="hM"><option value="手動">手動</option><option value="真實交易">跟隨真實交易</option></select><button class="btn" data-act="holdAdd">新增</button></div>
-    ${missing.length ? `<p class="small muted" style="margin-bottom:0">有掛單但還沒有持倉列：${missing.map(k => esc(k.replace('|', ' '))).join('、')}</p>` : ''}</div>`;
-  return h;
+  return h + '</tbody></table></div>';
 }
-function openHoldTime(acct, asset) {
-  const r = A.s.holdings.find(x => x.acct === acct && x.asset === asset);
-  modal(`<h3>基準時間：${esc(acct)} ${esc(asset)}</h3><p class="small muted">基準持倉量是「這個時間點」的實際持倉；晚於這個時間的成交才會加減。</p>
-    <div class="fg"><label class="full">基準時間<input type="datetime-local" id="hT" value="${toLocalInput(r && r.time)}"></label></div>
-    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+/** 修改（或新增）某資產的基準持倉量與基準時間 */
+function openHoldEdit(asset) {
+  const s = A.s, acct = A.acct;
+  const have = new Set(s.holdings.filter(h => h.acct === acct).map(h => h.asset));
+  const pick = !asset;
+  const opts = s.assets.filter(a => !have.has(a.name) || (s.holdings.find(h => h.acct === acct && h.asset === a.name) || {}).virtual);
+  if (pick && !opts.length) return toast('所有資產都已經有持倉設定', true);
+  const cur0 = asset || opts[0].name;
+  const h0 = s.holdings.find(h => h.acct === acct && h.asset === cur0);
+  const raw = h0 && !h0.virtual && h0.mode !== '真實交易' ? h0 : null;
+  modal(`<h3>${pick ? '新增資產的基準' : logo(asset, 20) + ' ' + esc(asset) + ' 的基準持倉'}</h3>
+    <p class="muted small">持倉＝基準持倉量＋基準時間之後的所有真實交易。基準時間留空＝全部真實交易都算（基準量通常就是 0）。設定好之後通常不用再改，除非發現哪裡弄錯。</p>
+    <div class="fg">${pick ? `<label class="full">資產<select id="heA">${opts.map(a => `<option>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
+      <label>基準持倉量<input type="number" step="any" id="heQ" value="${raw && raw.qty !== null ? raw.qty : ''}" placeholder="0"></label>
+      <label>基準時間<input type="datetime-local" id="heT" value="${raw && raw.time ? toLocalInput(raw.time) : ''}"></label></div>
+    <div class="small" style="margin-top:4px"><span class="tlink" data-m="now">基準時間設為現在</span>　·　<span class="tlink" data-m="clr">清空（全部交易都算）</span></div>
+    <div class="bsq" id="heP"></div>
+    <div class="foot">${!pick && raw ? '<button class="btn danger" data-m="del" style="margin-right:auto">移除基準</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    const a = pick ? $('heA').value : asset;
+    if (act === 'now') { $('heT').value = toLocalInput(Date.now()); return prev(); }
+    if (act === 'clr') { $('heT').value = ''; $('heQ').value = ''; return prev(); }
+    if (act === 'del') return confirmBox(`移除 ${a} 的基準`, '只會清掉基準持倉量與基準時間，持倉改成「全部真實交易加總」。交易紀錄不受影響。', '移除', () => { closeModal(); call('api_deleteHolding', [acct, a], () => { toast('已移除基準'); render(); }); });
     if (act !== 'ok') return;
-    const t = fromLocalInput($('hT').value);
+    const qs = $('heQ').value.trim(), q = qs === '' ? '' : num(qs), t = fromLocalInput($('heT').value);
+    if (qs !== '' && q === null) return toast('數量格式不對', true);
+    if (q !== '' && q !== 0 && !t) return toast('有基準持倉量時，請設定基準時間（那個數量是哪個時間點的）', true, 6000);
     closeModal();
-    call('api_saveHolding', [{ acct: acct, asset: asset, time: t }], () => { toast('已儲存'); render(); });
+    call('api_saveHolding', [{ acct: acct, asset: a, qty: q, time: t || '', mode: '手動' }], () => { toast('基準已儲存'); render(); });
   });
+  const prev = () => {
+    const a = pick ? $('heA').value : asset, qs = $('heQ').value.trim(), base = num(qs) || 0, t0 = fromLocalInput($('heT').value) || null;
+    let b = 0, sl = 0;
+    s.real.forEach(t => { if (t.acct === acct && t.asset === a && (t0 === null || (t.time && t.time > t0))) { if (t.side === '買') b += t.qty || 0; else sl += t.qty || 0; } });
+    $('heP').innerHTML = `<div class="l">儲存後的持倉</div><div class="v">${fq(base + b - sl, a)} <small>${esc(unitOf(a))}</small></div><div class="how muted small">${holdHow({ base: base, t0: t0, buy: b, sell: sl }, a)}</div>`;
+  };
+  ['heQ', 'heT', 'heA'].forEach(id => { const el = $(id); if (el) { el.addEventListener('input', prev); el.addEventListener('change', prev); } });
+  prev();
 }
 
 // ═════════════ 設定 ═════════════
@@ -3253,13 +3264,11 @@ function vReal() {
     h += '<div class="kpis" style="margin-bottom:12px">';
     assets.forEach(a => {
       const st = realStats(a.name), hold = s.holdings.find(x => x.acct === A.acct && x.asset === a.name), hq = hold && hold.est !== null && hold.est !== undefined ? hold.est : null;
-      const follow = hold && hold.mode === '真實交易';
-      const diff = hq !== null ? st.pos - hq : null, tol = Math.pow(10, -qdOf(a.name)) / 2;
       h += `<div class="kpi"${assets.length === 1 ? ' style="max-width:560px"' : ''}><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b>　${st.n} 筆</div>
         <div class="kv" style="margin-top:4px"><span>淨部位</span><b class="${st.pos < 0 ? 'down' : ''}">${fq(st.pos, a.name)} ${esc(unitOf(a.name))}<small>${a.price ? '市值 ' + fusd(st.pos * a.price, a.name) : ''}</small></b>
         <span>法幣淨投入</span><b class="${st.net <= 0 ? 'up' : ''}">${st.net > 0 ? fusd(st.net, a.name) : '已全部回本'}<small>${st.net > 0 ? (st.unitCost ? '剩餘部位每單位成本 ' + fp(st.unitCost, a.name) : '') : '多收回 ' + fusd(-st.net, a.name) + '，剩餘部位成本 0'}</small></b>
-        <span>設定的持倉</span><b>${follow ? `<span class="muted small">跟隨真實交易</span> ${fq(hq, a.name)}` : hq === null ? '<span class="muted">未設定</span>' : fq(hq, a.name)}${!follow && diff !== null && Math.abs(diff) > tol ? `<small class="${diff > 0 ? 'up' : 'down'}">差 ${diff > 0 ? '+' : ''}${fq(diff, a.name)}</small>` : ''}</b></div>
-        ${follow ? '' : `<div style="margin-top:6px" class="small"><span class="tlink" data-act="realFollow" data-asset="${esc(a.name)}">讓持倉跟隨真實交易紀錄</span>${diff === null || Math.abs(diff) > tol ? `　·　<span class="tlink" data-act="realToHold" data-asset="${esc(a.name)}">只把現在的淨部位 ${fq(st.pos, a.name)} 填進手動持倉</span>` : ''}</div>`}</div>`;
+        <span>目前持倉</span><b>${hq === null ? '<span class="muted">—</span>' : fq(hq, a.name) + ' ' + esc(unitOf(a.name))}<small>${esc(holdHow(hold, a.name))}</small></b></div>
+        <div style="margin-top:6px" class="small"><span class="tlink" data-act="holdEdit" data-asset="${esc(a.name)}">調整基準 →</span></div></div>`;
     });
     h += '</div>';
   }
@@ -3329,7 +3338,7 @@ function renderRealBatch() {
 function openReal(id) {
   const s = A.s, t = id ? A.raw.real.find(x => x.id === id) : null;
   const asset = t ? t.asset : (A.rf.asset !== '全部' ? A.rf.asset : A.asset);
-  modal(`<h3>${t ? '編輯交易 ' + esc(t.id) : '新增真實交易'}</h3>
+  modal(`<h3>${t ? '編輯交易' : '新增真實交易'}</h3>
     ${t && t.source === '掛單成交' ? `<p class="muted small">由掛單成交自動寫入${t.confirmed ? '' : '，儲存後視同已確認'}。</p>` : '<p class="muted small">實際在交易所或券商成交的買賣。價格與手續費用該資產的計價幣別。</p>'}
     <div class="fg"><label>帳戶<select id="rA"><option selected>${esc(A.acct)}</option></select></label>
       <label>資產<select id="rS">${s.assets.map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
@@ -4224,6 +4233,20 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+＋ 新增資產的基準⇒＋ Add a base for an asset
+新增資產的基準⇒Add a base for an asset
+調整基準…⇒Adjust base…
+調整基準 →⇒Adjust base →
+目前持倉⇒Current holding
+儲存後的持倉⇒Holding after saving
+基準時間設為現在⇒Set base time to now
+清空（全部交易都算）⇒Clear (count all trades)
+移除基準⇒Remove base
+基準已儲存⇒Base saved
+已移除基準⇒Base removed
+全部交易⇒All trades
+修改基準⇒Edit base
+還沒有持倉設定⇒No holding set
 看這個資產的真實交易 →⇒See this asset's trades →
 重設基準數量…⇒Reset base quantity…
 設定持有數量⇒Set quantity
@@ -4790,24 +4813,19 @@ document.addEventListener('click', e => {
     case 'doneToggle': A.doneOpen = !A.doneOpen; render(); { const el = $('doneCard'); if (el && A.doneOpen) el.scrollIntoView({ block: 'nearest' }); } return;
     case 'doneAdd': return openDone(null);
     case 'doneEdit': return openDone(d.id);
-    case 'realFollow': return call('api_saveHolding', [{ acct: A.acct, asset: d.asset, mode: '真實交易' }], () => { toast(`${d.asset} 的持倉改為跟隨真實交易紀錄`); render(); });
     case 'rfLog': A.rf.log = A.rf.log === false ? true : false; return realChart();
     case 'phRefresh': PH.cache[A.rf.asset] = null; PH.fail[A.rf.asset] = ''; LS.del(phKey(A.rf.asset)); phLoad(A.rf.asset, true); return realChart();
     case 'lkGo': return doUnlock();
     case 'acctLock': return lockNow(d.a);
     case 'acctPw': return openPassword(d.a);
-    case 'realToHold': { const st = realStats(d.asset); return confirmBox(`更新 ${d.asset} 的持倉`, `把「設定 → 持倉」裡 ${esc(A.acct)} 的 ${esc(d.asset)} 基準持倉設為 <b>${fq(st.pos, d.asset)}</b>，基準時間＝現在。`, '更新', () => call('api_saveHolding', [{ acct: A.acct, asset: d.asset, qty: roundTo(st.pos, qdOf(d.asset)), time: Date.now() }], () => { toast('持倉已更新'); render(); })); }
     case 'rbConfirm': return call('api_confirmReal', [[...A.rsel]], () => { toast('已確認'); A.rsel.clear(); render(); });
     case 'rbDel': return confirmBox(`刪除 ${A.rsel.size} 筆真實交易`, '刪除後無法復原。', '刪除', () => call('api_deleteReal', [[...A.rsel]], () => { toast('已刪除'); A.rsel.clear(); render(); }));
     case 'rbClear': A.rsel.clear(); return render();
     case 'editTrade': return openTrade(d.id);
     case 'addTrade': return openTrade(null);
-    case 'holdTime': return openHoldTime(d.acct, d.asset);
     case 'holdDel': return confirmBox(`移除 ${d.acct} ${d.asset} 的持倉列`, '只會移除持倉設定，不會影響掛單與成交紀錄。', '移除', () => call('api_deleteHolding', [d.acct, d.asset], () => render()));
-    case 'holdAdd': {
-      const q = num($('hQ').value);
-      return call('api_saveHolding', [{ acct: $('hA').value, asset: $('hS').value, qty: q, time: q === null ? null : Date.now(), mode: $('hM').value }], () => { toast('已新增'); render(); });
-    }
+    case 'holdEdit': return openHoldEdit(d.asset);
+    case 'holdNew': return openHoldEdit(null);
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
     case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
     case 'fogToggle': A.fogOpen = !A.fogOpen; { const k = document.querySelector('.kpis.fog'); if (k) { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; } } return;
@@ -4870,8 +4888,6 @@ document.addEventListener('change', e => {
       return render();
     }
     case 'note': return call('api_updateOrder', [d.id, { note: el.value }], () => toast('備註已儲存'), { silent: false });
-    case 'holdQty': return call('api_saveHolding', [{ acct: d.acct, asset: d.asset, qty: el.value, time: Date.now() }], () => { toast('持倉已儲存，基準時間 = 現在'); render(); });
-    case 'holdMode': return call('api_saveHolding', [{ acct: d.acct, asset: d.asset, mode: el.value }], () => { toast(el.value === '真實交易' ? '持倉改為跟隨真實交易紀錄' : '持倉改為手動'); render(); });
   }
 });
 document.addEventListener('input', e => {

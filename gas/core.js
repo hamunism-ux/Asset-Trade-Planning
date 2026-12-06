@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.48';
+const APP_VER = '3.49';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -365,6 +365,7 @@ function api_load() {
   ensureTable_('DONE');
   fixRealKinds_();
   try { backfillRealFromFills_(); } catch (e) { console.warn('backfill real', e); }
+  try { unifyHoldings_(); } catch (e) { console.warn('unify holdings', e); }
   const settings = readSettings_();
   const ai = aiCfg_();
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
@@ -827,18 +828,14 @@ function aiContext_(acct, asset) {
   const L = [];
   L.push(`今天：${Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')}（${tz}）`);
   L.push(`帳戶：${acct}　資產：${asset}　現價：${cur || '未知'} ${a.ccy}（來源：${a.source || '無'}）。以下所有價格與金額都以 ${a.ccy} 計價。`);
-  if (hold && str_(hold.mode) === '真實交易') {
-    const rl = readT_('REAL').filter(r => str_(r.acct) === acct && str_(r.asset) === asset);
-    const pos = rl.reduce((x, r) => x + (str_(r.side) === '買' ? 1 : -1) * (num_(r.qty) || 0), 0);
-    L.push(`估計目前持倉：${round_(pos, a.qd)} ${asset}（依真實交易紀錄的淨部位）${cur ? '，市值約 ' + Math.round(pos * cur) + ' ' + a.ccy : ''}`);
-  } else if (hold && num_(hold.qty) !== null) {
-    let b = 0, s2 = 0;
-    const t0 = hold.time instanceof Date ? hold.time.getTime() : null;
-    // v3.46：手動持倉＝基準＋之後的真實交易（掛單成交也會自動寫進真實交易，不會重複算）
-    if (t0) readT_('REAL').forEach(l => { if (str_(l.acct) === acct && str_(l.asset) === asset && l.time instanceof Date && l.time.getTime() > t0) { if (str_(l.side) === '買') b += num_(l.qty) || 0; else s2 += num_(l.qty) || 0; } });
-    const est = num_(hold.qty) + b - s2;
-    L.push(`估計目前持倉：${round_(est, a.qd)} ${asset}（基準 ${num_(hold.qty)} @ ${fmtD(hold.time) || '未填日期'}，之後買入 ${round_(b, a.qd)}、賣出 ${round_(s2, a.qd)}）${cur ? '，市值約 ' + Math.round(est * cur) + ' ' + a.ccy : ''}`);
-  } else L.push('持倉：使用者尚未設定');
+  {
+    const br = holdBreak_(acct, readT_('HOLD'), readT_('REAL'))[asset];
+    if (br) {
+      const est = br.base + br.buy - br.sell;
+      L.push(`估計目前持倉：${round_(est, a.qd)} ${asset}（基準 ${br.base}${br.t0 ? ' @ ' + Utilities.formatDate(new Date(br.t0), tz, 'yyyy-MM-dd') : '（沒有基準時間，全部真實交易都算）'}，之後買入 ${round_(br.buy, a.qd)}、賣出 ${round_(br.sell, a.qd)}）${cur ? '，市值約 ' + Math.round(est * cur) + ' ' + a.ccy : ''}`);
+    } else L.push('持倉：使用者尚未設定');
+  }
+
   [['賣', '賣單（價格由低到高）'], ['買', '買單（價格由高到低）']].forEach(sd => {
     const os = orders.filter(o => o.side === sd[0]).sort((x, y) => sd[0] === '買' ? y.price - x.price : x.price - y.price);
     if (!os.length) { L.push(`\n${sd[1]}：無`); return; }
@@ -1920,22 +1917,38 @@ function readSnaps_() {
   try { return snapRows_().map(x => ({ d: x.d, acct: x.acct, net: x.net, tot: x.tot, liab: x.liab, fx: x.fx, pe: x.pe, cats: x.cats, src: x.src })).sort((a, b) => a.d < b.d ? -1 : 1); }
   catch (e) { console.warn('snaps', e); return []; }
 }
-/** 伺服器端的持倉估計（和網頁同一套算法：手動＝基準＋之後的真實交易；跟隨＝真實交易買入−賣出） */
-function holdingsEst_(acct) {
-  const logs = readT_('LOG'), real = readT_('REAL'), out = {};
-  readT_('HOLD').filter(h => str_(h.acct) === acct && str_(h.asset)).forEach(h => {
-    const asset = str_(h.asset);
-    if (str_(h.mode) === '真實交易') {
-      let pos = 0; real.forEach(t => { if (str_(t.acct) === acct && str_(t.asset) === asset) pos += (str_(t.side) === '買' ? 1 : -1) * (num_(t.qty) || 0); });
-      out[asset] = pos; return;
-    }
-    const q = num_(h.qty); if (q === null) return;
-    const t0 = h.time instanceof Date ? h.time.getTime() : null;
-    let b = 0, sl = 0;
-    if (t0) real.forEach(t => { if (str_(t.acct) === acct && str_(t.asset) === asset && t.time instanceof Date && t.time.getTime() > t0) { if (str_(t.side) === '買') b += num_(t.qty) || 0; else sl += num_(t.qty) || 0; } });
-    out[asset] = q + b - sl;
+/**
+ * 持倉（v3.49 統一算法，和網頁相同）：持倉＝基準持倉量（沒填＝0）＋基準時間之後的所有真實交易（沒有基準時間＝全部交易都算）。
+ * 有真實交易但沒有持倉列的資產也算。回傳 { 資產: 數量 }；holdBreak_ 另外回傳基準與之後買賣。
+ */
+function holdBreak_(acct, hold, real) {
+  const out = {};
+  const add = (asset, h) => { if (out[asset]) return; const legacy = h && str_(h.mode) === '真實交易';
+    out[asset] = { base: legacy ? 0 : (h ? num_(h.qty) || 0 : 0), t0: legacy || !h || !(h.time instanceof Date) ? null : h.time.getTime(), buy: 0, sell: 0 }; };
+  hold.filter(h => str_(h.acct) === acct && str_(h.asset)).forEach(h => add(str_(h.asset), h));
+  real.filter(t => str_(t.acct) === acct && str_(t.asset)).forEach(t => add(str_(t.asset), null));
+  real.forEach(t => {
+    if (str_(t.acct) !== acct) return;
+    const o = out[str_(t.asset)]; if (!o) return;
+    if (o.t0 !== null && !(t.time instanceof Date && t.time.getTime() > o.t0)) return;
+    if (str_(t.side) === '買') o.buy += num_(t.qty) || 0; else o.sell += num_(t.qty) || 0;
   });
   return out;
+}
+function holdingsEst_(acct) {
+  const br = holdBreak_(acct, readT_('HOLD'), readT_('REAL')), out = {};
+  Object.keys(br).forEach(k => out[k] = br[k].base + br[k].buy - br[k].sell);
+  return out;
+}
+/** 一次性：舊版「跟隨真實交易」的持倉列改成「基準 0、沒有基準時間」（算法相同） */
+function unifyHoldings_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('HOLD_UNIFY_1')) return;
+  const rows = readT_('HOLD');
+  let n = 0;
+  rows.forEach(r => { if (str_(r.mode) === '真實交易') { r.qty = ''; r.time = ''; r.mode = '手動'; n++; } });
+  if (n) writeT_('HOLD', rows);
+  props.setProperty('HOLD_UNIFY_1', new Date().toISOString() + ' ' + n);
 }
 /** 記錄快照。acct 空白＝所有帳戶。回傳記錄結果文字 */
 function snapshotAll_(src, acct) {
@@ -2430,5 +2443,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;
