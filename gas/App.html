@@ -508,7 +508,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.57';
+const APP_UI_VER = '3.58';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2014,8 +2014,10 @@ function ladderChart(host, buckets, o) {
   const H1 = o.h1 || (small ? 160 : 220), H2 = o.h2 || (small ? 74 : 100), GAP = 38, padL = small ? 48 : 62, padR = 12, padT = 24, padB = 24;
   const H = padT + H1 + GAP + H2 + padB, x0 = padL, pw = W - padL - padR, n = buckets.length, band = pw / n;
   const bw = Math.max(1.5, Math.min(26, band - Math.max(2, band * 0.22)));
+  // x 軸方向：o.asc＝價格由低到高（左→右）。累計一律從最接近現價的那端開始算（買單＝從高價往低價）
+  const ascX = o.asc !== undefined ? !!o.asc : o.side !== '買', cumRev = o.side === '買' && ascX;
   let cq = 0, cv = 0;
-  buckets.forEach(b => { const q = b.f + b.p + b.n; cq += q; cv += q * b.price; b.cq = cq; b.cv = cv; b.tot = q + b.z; });
+  (cumRev ? buckets.slice().reverse() : buckets).forEach(b => { const q = b.f + b.p + b.n; cq += q; cv += q * b.price; b.cq = cq; b.cv = cv; b.tot = q + b.z; });
   const qMax = niceMax(Math.max(...buckets.map(b => Math.max(b.tot, b.ghost || 0, (b.xp || 0) + (b.xn || 0)))) * 1.08);
   const hasX = buckets.some(b => (b.xp || 0) + (b.xn || 0) > 0);
   const cMax = niceMax(cv * 1.05);
@@ -2064,12 +2066,12 @@ function ladderChart(host, buckets, o) {
   buckets.forEach((b, i) => { path += (i ? 'L' : 'M') + (x0 + band * (i + 0.5)).toFixed(1) + ',' + y2(b.cv).toFixed(1); });
   const fx = x0 + band * 0.5, lx = x0 + band * (n - 0.5);
   s += `<path d="${path}L${lx.toFixed(1)},${top2 + H2}L${fx.toFixed(1)},${top2 + H2}Z" fill="#2f6aa3" opacity=".1"/><path d="${path}" fill="none" stroke="#2f6aa3" stroke-width="2" stroke-linejoin="round"/>`;
-  s += `<text x="${lx}" y="${y2(cv) - 7}" text-anchor="end" fill="#1f4f7d" font-weight="600">${fusd(cv, o.asset)}</text>`;
+  s += cumRev ? `<text x="${fx}" y="${y2(cv) - 7}" text-anchor="start" fill="#1f4f7d" font-weight="600">${fusd(cv, o.asset)}</text>` : `<text x="${lx}" y="${y2(cv) - 7}" text-anchor="end" fill="#1f4f7d" font-weight="600">${fusd(cv, o.asset)}</text>`;
   const every = Math.max(1, Math.ceil(n / Math.max(1, pw / (small ? 46 : 58))));
   buckets.forEach((b, i) => { if (i % every) return; s += `<text x="${x0 + band * (i + 0.5)}" y="${top2 + H2 + 16}" text-anchor="middle" fill="#8a95a1">${compact(b.price)}</text>`; });
   const posOf = price => {
     if (!price) return null;
-    const ps = buckets.map(b => b.price), asc = o.side !== '買';
+    const ps = buckets.map(b => b.price), asc = ascX;
     if (asc ? price < ps[0] : price > ps[0]) return { x: x0 + 1, e: 'l' };
     if (asc ? price > ps[n - 1] : price < ps[n - 1]) return { x: x0 + pw - 1, e: 'r' };
     for (let i = 0; i < n - 1; i++) {
@@ -2517,8 +2519,8 @@ function simRender() {
   r.forEach(x => { m[x.price] = { price: x.price, f: 0, p: 0, n: x.qty, z: 0 }; });
   if (incl) exOpen.forEach(o => { const b = m[o.price] = m[o.price] || { price: o.price, f: 0, p: 0, n: 0, z: 0 }; b.p += o.qty || 0; });
   else if (showEx) exOpen.forEach(o => { const b = m[o.price] = m[o.price] || { price: o.price, f: 0, p: 0, n: 0, z: 0 }; if (o.status === ST.PLACED) b.xp = (b.xp || 0) + (o.qty || 0); else b.xn = (b.xn || 0) + (o.qty || 0); });
-  const buckets = Object.values(m).sort((a, b) => sell ? a.price - b.price : b.price - a.price);
-  ladderChart($('smChart'), buckets, { side: S.side, cur: S.price, scen: S.scen, asset: n, labels: { n: '模擬', p: '既有未成交' } });
+  const buckets = Object.values(m).sort((a, b) => a.price - b.price);   // 價格由低到高（左→右），買賣都一樣
+  ladderChart($('smChart'), buckets, { side: S.side, cur: S.price, scen: S.scen, asset: n, asc: true, labels: { n: '模擬', p: '既有未成交' } });
   simScen();
   // 明細
   let t = `<thead><tr><th class="c">#</th><th>價格</th><th>距現價</th><th>數量</th><th>金額</th><th>${sell ? '累計賣出' : '累計買入'}</th><th>累計金額</th><th>累計均價</th></tr></thead><tbody>`;
