@@ -1,0 +1,96 @@
+<div class="mstr-w mstr-lc">
+<style>
+.mstr-lc .lc-row{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);margin:8px 0}
+.mstr-lc .lc-row input{flex:1}
+.mstr-lc .lc-lab{width:72px}
+.mstr-lc .lc-val{min-width:84px;text-align:right;font-weight:500;color:var(--text-primary)}
+.mstr-lc .lc-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.mstr-lc .lc-cd{background:var(--bg-neutral);border-radius:8px;padding:10px}
+.mstr-lc .lc-cl{font-size:12px;color:var(--text-secondary)}
+.mstr-lc .lc-cv{font-size:18px;font-weight:500;margin-top:2px}
+.mstr-lc .lc-bars{margin-top:16px}
+.mstr-lc .lc-br{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-secondary);margin:6px 0}
+.mstr-lc .lc-br .lc-lb{width:72px}
+.mstr-lc .lc-track{flex:1;height:18px;position:relative;background:var(--bg-neutral);border-radius:4px}
+.mstr-lc .lc-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-stronger)}
+.mstr-lc .lc-fill{position:absolute;top:0;bottom:0;border-radius:4px;transition:all .2s}
+.mstr-lc .lc-pc{width:64px;text-align:right;font-weight:500;color:var(--text-primary)}
+.mstr-lc .lc-me{margin-top:14px;border:0.5px solid var(--border-strong);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.6}
+.mstr-lc .lc-me b{font-weight:600}
+.mstr-lc button.on{background:var(--bg-neutral);border-color:var(--border-stronger)}
+@media (max-width:560px){.mstr-lc .lc-cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+<h2 class="sr-only">MSTR 槓桿試算器：調整比特幣價格與 mNAV，比較 MSTR 理論股價與比特幣的漲跌幅</h2>
+<div style="padding:.5rem 0">
+<div class="lc-row"><span class="lc-lab">比特幣價格</span><input type="range" data-lc="p" min="20000" max="200000" step="100" value="52800" aria-label="比特幣價格"><span class="lc-val" data-lc="pv"></span></div>
+<div class="lc-row"><span class="lc-lab">溢價 mNAV</span><input type="range" data-lc="m" min="0.5" max="2.5" step="0.01" value="1.01" aria-label="mNAV"><span class="lc-val" data-lc="mv"></span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+<button data-preset="" data-lc="live" style="display:none">即時價格</button>
+<button data-preset="52800,1.01">12/3 週收盤</button>
+<button data-preset="79000,1.30" data-k="1.5,1.30">反彈 +50%</button>
+<button data-preset="106000,1.80" data-k="2,1.80">回到牛市（×2）</button>
+<button data-preset="40000,0.80" data-k="0.75,0.80">再跌 25%</button>
+</div>
+<div class="lc-cards">
+<div class="lc-cd"><div class="lc-cl">MSTR 理論股價</div><div class="lc-cv" data-lc="px"></div></div>
+<div class="lc-cd"><div class="lc-cl">每股淨值</div><div class="lc-cv" data-lc="nv"></div></div>
+<div class="lc-cd"><div class="lc-cl">財務槓桿</div><div class="lc-cv" data-lc="lv"></div></div>
+<div class="lc-cd"><div class="lc-cl">放大倍數</div><div class="lc-cv" data-lc="am"></div></div>
+</div>
+<div class="lc-bars">
+<div class="lc-br"><span class="lc-lb">比特幣</span><div class="lc-track"><div class="lc-mid"></div><div class="lc-fill" data-lc="fb"></div></div><span class="lc-pc" data-lc="cb"></span></div>
+<div class="lc-br"><span class="lc-lb">MSTR</span><div class="lc-track"><div class="lc-mid"></div><div class="lc-fill" data-lc="fm"></div></div><span class="lc-pc" data-lc="cm"></span></div>
+</div>
+<div class="lc-me" data-lc="me" style="display:none"></div>
+<div style="font-size:12px;color:var(--text-muted);margin-top:10px;line-height:1.6"><span data-lc="basis">以 2026/12/3 為基準（比特幣 52,759 美元、MSTR 約 71 美元）。假設：852,500 顆幣、約 45 億美元現金、約 192 億美元債務與優先股、約 4.30 億股。</span>未計入未來股息消耗與增發稀釋，僅供理解機制，不構成投資建議。</div>
+</div>
+<script>
+(function(){
+const root=document.currentScript.closest('.mstr-lc');
+const q=k=>root.querySelector('[data-lc="'+k+'"]');
+// 參數由 build.py 依 data/mstr_weekly.json 最新一週自動填入
+const CFG={"btc":852500,"cash":4520000000,"senior":19190000000,"shares":430000000,"p0":52800,"m0":1.01};
+const nav=p=>(CFG.btc*p+CFG.cash-CFG.senior)/CFG.shares;
+let P0=CFG.p0,M0=CFG.m0,base=nav(P0)*M0,live=null;
+const f=n=>(n>=0?'+':'')+n.toFixed(0)+'%';
+const usd=v=>'$'+Math.round(v).toLocaleString();
+function bar(el,v,col){const w=Math.min(Math.abs(v),200)/200*50;el.style.width=w+'%';el.style.left=v>=0?'50%':(50-w)+'%';el.style.background=col}
+function u(){const p=+q('p').value,m=+q('m').value;
+q('pv').textContent='$'+p.toLocaleString();q('mv').textContent=m.toFixed(2)+'x';
+const n=nav(p),px=Math.max(0,n*m);
+q('px').textContent='$'+px.toFixed(0);
+q('nv').textContent='$'+Math.max(0,n).toFixed(0);
+const lev=n>0?(CFG.btc*p)/(CFG.btc*p+CFG.cash-CFG.senior):Infinity;
+q('lv').textContent=isFinite(lev)?lev.toFixed(2)+'x':'—';
+const cb=(p/P0-1)*100,cm=(px/base-1)*100;
+q('cb').textContent=f(cb);q('cm').textContent=f(cm);
+q('am').textContent=Math.abs(cb)<1?'—':(cm/cb).toFixed(1)+'x';
+bar(q('fb'),cb,cb>=0?'var(--text-success)':'var(--text-danger)');
+bar(q('fm'),cm,cm>=0?'var(--text-success)':'var(--text-danger)');
+root.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===p+','+m));
+const me=q('me');
+if(live&&live.qty>0){const now=live.qty*base,v=live.qty*px,d=v-now;
+me.style.display='';me.innerHTML='你的 MSTR <b>'+live.qty.toLocaleString()+' 股</b>：這個情境約 <b>'+usd(v)+'</b>，相對'+(live.mp?'現在':'基準')+' '+usd(now)+' <b style="color:'+(d>=0?'var(--text-success)':'var(--text-danger)')+'">'+(d>=0?'+':'−')+usd(Math.abs(d))+'（'+f(cm)+'）</b>';}
+else me.style.display='none';}
+function setPM(p,m){q('p').value=p;q('m').value=m;u()}
+q('p').addEventListener('input',u);q('m').addEventListener('input',u);
+root.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{if(!b.dataset.preset)return;const [p,m]=b.dataset.preset.split(',');setPM(p,m)}));
+// 放在「資產紀錄與交易規劃 → 研究室」裡時：收到 App 的即時價格與持股，用它當基準
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='alp:data'||!Array.isArray(d.assets))return;
+const A=n=>d.assets.find(a=>String(a.name).toUpperCase()===n);
+const toUsd=a=>!a||!(a.price>0)?null:a.ccy==='USD'?a.price:(d.fx&&d.fx[a.ccy]>0?a.price/d.fx[a.ccy]:null);
+const bp=toUsd(A('BTC')),mp=toUsd(A('MSTR')),qty=A('MSTR')&&A('MSTR').qty>0?A('MSTR').qty:0,first=!live;
+live={bp:bp,mp:mp,qty:qty};
+if(bp&&mp){const p=Math.round(bp/100)*100,m=Math.round(mp/nav(p)*100)/100;
+P0=p;M0=m;base=nav(p)*m;
+const b=q('live');b.dataset.preset=p+','+m;b.style.display='';
+// 情境按鈕改成相對即時價格
+root.querySelectorAll('[data-k]').forEach(x=>{const k=x.dataset.k.split(',');x.dataset.preset=Math.round(p*k[0]/1000)*1000+','+k[1]});
+q('basis').textContent='基準改用 App 的即時價格（比特幣 '+usd(bp)+'、MSTR '+'$'+mp.toFixed(2)+'），持幣與負債用最新一週資料。';
+if(first){setPM(p,m);return}}
+u()});
+try{parent!==window&&parent.postMessage({type:'alp:get'},'*')}catch(_){}
+u();
+})();
+</script>
+</div>

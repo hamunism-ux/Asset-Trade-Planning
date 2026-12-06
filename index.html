@@ -594,7 +594,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.63';
+const APP_UI_VER = '3.64';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1392,9 +1392,14 @@ function go(v, extra) {
 // ───────────── 研究室：自製研究工具與小應用（v3.63） ─────────────
 /**
  * 內建工具：之後請 Claude 做的工具放在這裡，電腦版與手機版會一起更新。
- * 格式：{ id: 'b-xxx', name, desc, render: () => html, wire: host => {} }
+ * 兩種格式：{ id, name, desc, src: 網址 }（獨立頁面，放在 repo 的 lab/ 底下、由 GitHub Pages 提供）
+ *          { id, name, desc, render: () => html, wire: host => {} }（直接畫在頁面裡）
+ * src 型的工具在沙盒 iframe 裡執行，會收到和貼上 HTML 一樣的唯讀資料（alp:data）。
  */
-const LAB_BUILTIN = [];
+const LAB_BASE = 'https://hamunism-ux.github.io/Asset-Trade-Planning/';
+const LAB_BUILTIN = [
+  { id: 'b-mstr', name: 'MSTR 分析', desc: '比特幣飛輪的順風與逆風、槓桿試算器（可用即時價格與你的持股）、歷史走勢與 mNAV。', src: LAB_BASE + 'lab/mstr/' }
+];
 const LAB_KIND = { builtin: '內建', url: '網頁', html: 'HTML' };
 function labTools() {
   const mine = (A.s.lab || []).slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
@@ -1419,20 +1424,25 @@ function vLab() {
 function labToolView(t) {
   const key = t.id + ':' + (t.updated || 0) + ':' + A.acct;
   const st0 = $('labStage');
-  if (st0 && st0.dataset.key === key) { const f = st0.querySelector('iframe.html'); if (f) labPost(f); return; }
+  if (st0 && st0.dataset.key === key) { const f = st0.querySelector('iframe.bridge'); if (f) labPost(f); return; }
   const own = t.kind !== 'builtin';
   view().innerHTML = `<div class="labwrap ${A.labFull ? 'full' : ''}" id="labWrap"><div class="labbar">
       <button class="btn sm" data-act="labBack">← 研究室</button><b class="lt">${esc(t.name)}</b>${t.desc ? `<span class="muted ld">${esc(t.desc)}</span>` : ''}<span class="sp"></span>
-      ${t.kind === 'url' ? '<button class="btn sm" data-act="labNewTab">新分頁開啟</button>' : ''}
+      ${t.kind === 'url' || t.src ? '<button class="btn sm" data-act="labNewTab">新分頁開啟</button>' : ''}
       <button class="btn sm" data-act="labFull" id="labFullB">${A.labFull ? '結束全螢幕' : '全螢幕'}</button>
       ${own ? `<button class="btn sm" data-act="labEdit">編輯</button><button class="btn sm" data-act="labDel">刪除</button>` : ''}</div>
     ${t.kind === 'url' ? '<p class="muted small labhint">有些網站不允許被嵌入，畫面空白時請按「新分頁開啟」。</p>' : ''}
     <div class="labstage" id="labStage" data-key="${esc(key)}"></div></div>`;
   const st = $('labStage');
-  if (t.kind === 'builtin') { st.innerHTML = t.render(); if (t.wire) t.wire(st); return; }
+  if (t.kind === 'builtin' && !t.src) { st.innerHTML = t.render(); if (t.wire) t.wire(st); return; }
   const f = document.createElement('iframe');
-  f.className = 'labframe ' + t.kind; f.title = t.name;
-  if (t.kind === 'url') {
+  f.className = 'labframe ' + (t.kind === 'url' ? 'url' : 'bridge'); f.title = t.name;
+  if (t.src) {
+    // 內建的獨立頁面：隔離執行，收唯讀資料
+    f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+    f.src = t.src;
+    f.addEventListener('load', () => labPost(f));
+  } else if (t.kind === 'url') {
     f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.src = t.body;
@@ -1454,7 +1464,7 @@ function labData() {
 }
 function labPost(f) { try { f.contentWindow.postMessage(labData(), '*'); } catch (e) { /* 工具還沒載入 */ } }
 window.addEventListener('message', e => {
-  const f = document.querySelector('#labStage iframe.html');
+  const f = document.querySelector('#labStage iframe.bridge');
   if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== 'alp:get') return;
   labPost(f);
 });
@@ -1495,7 +1505,7 @@ function labAct(act) {
     case 'labAdd': return labEditDlg();
     case 'labBack': A.labOpen = null; A.labFull = false; render(); window.scrollTo(0, 0); return;
     case 'labFull': A.labFull = !A.labFull; $('labWrap').classList.toggle('full', A.labFull); $('labFullB').textContent = A.labFull ? '結束全螢幕' : '全螢幕'; return;
-    case 'labNewTab': if (t && t.kind === 'url') window.open(t.body, '_blank', 'noopener'); return;
+    case 'labNewTab': if (t && (t.kind === 'url' || t.src)) window.open(t.src || t.body, '_blank', 'noopener'); return;
     case 'labEdit': if (t && t.kind !== 'builtin') labEditDlg(t); return;
     case 'labDel': if (t && t.kind !== 'builtin') confirmBox('刪除工具', `確定刪除「${esc(t.name)}」？`, '刪除', () => call('api_deleteLabTool', [A.acct, t.id], () => { A.labOpen = null; A.labFull = false; toast('已刪除工具'); render(); }));
   }

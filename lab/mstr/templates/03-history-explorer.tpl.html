@@ -1,0 +1,120 @@
+<div class="mstr-w mstr-hx">
+<style>
+.mstr-hx .hx-ro{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:.5rem 0 4px}
+.mstr-hx .hx-ro>div{background:var(--bg-neutral);border-radius:8px;padding:7px 9px}
+.mstr-hx .hx-l{font-size:11px;color:var(--text-secondary)}
+.mstr-hx .hx-v{font-size:15px;font-weight:500;margin-top:1px;white-space:nowrap}
+.mstr-hx .hx-pr{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.mstr-hx .hx-sel{border:0.5px solid var(--border);border-radius:12px;padding:12px 14px}
+.mstr-hx .hx-br{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-secondary);margin:6px 0}
+.mstr-hx .hx-lb{width:64px}
+.mstr-hx .hx-tk{flex:1;height:16px;position:relative;background:var(--bg-neutral);border-radius:4px}
+.mstr-hx .hx-md{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-stronger)}
+.mstr-hx .hx-fl{position:absolute;top:0;bottom:0;border-radius:4px;transition:all .2s}
+.mstr-hx .hx-pc{width:110px;text-align:right;font-weight:500;color:var(--text-primary)}
+@media (max-width:560px){.mstr-hx .hx-ro{grid-template-columns:repeat(3,1fr)}}
+</style>
+<h2 class="sr-only">MSTR 歷史股價互動圖：游標顯示當週比特幣價格與 mNAV，拖曳選取區間可比較期間漲跌</h2>
+<div class="hx-ro">
+<div><div class="hx-l">日期</div><div class="hx-v" data-hx="rd"></div></div>
+<div><div class="hx-l">MSTR 股價</div><div class="hx-v" data-hx="rm" style="color:#7F77DD"></div></div>
+<div><div class="hx-l">比特幣</div><div class="hx-v" data-hx="rb" style="color:#BA7517"></div></div>
+<div><div class="hx-l">mNAV</div><div class="hx-v" data-hx="rn"></div></div>
+<div><div class="hx-l">持幣量</div><div class="hx-v" data-hx="rh"></div></div>
+<div><div class="hx-l">每股含幣</div><div class="hx-v" data-hx="rs"></div></div>
+</div>
+<svg data-hx="ch" viewBox="0 0 680 440" width="100%" style="touch-action:none;cursor:crosshair;user-select:none;display:block" role="img" aria-label="MSTR 股價、比特幣價格與 mNAV 歷史走勢"></svg>
+<div class="hx-pr">
+<button data-range="2020-08-14,2021-02-12">2020–21 首輪牛市</button>
+<button data-range="2021-11-12,2022-12-30">2022 熊市</button>
+<button data-range="2022-12-30,2024-11-22">2023–24 大漲</button>
+<button data-range="2025-07-18,__LAST__">2025 高點至今</button>
+<button data-range="__YAGO__,__LAST__">近一年</button>
+<button data-range="clear">清除</button>
+</div>
+<div class="hx-sel">
+<div data-hx="st" style="font-size:14px;font-weight:500"></div>
+<div data-hx="ss" style="font-size:12px;color:var(--text-secondary);margin-top:2px"></div>
+<div class="hx-br"><span class="hx-lb">比特幣</span><div class="hx-tk"><div class="hx-md"></div><div class="hx-fl" data-hx="fb"></div></div><span class="hx-pc" data-hx="cb">—</span></div>
+<div class="hx-br"><span class="hx-lb">mNAV</span><div class="hx-tk"><div class="hx-md"></div><div class="hx-fl" data-hx="fn"></div></div><span class="hx-pc" data-hx="cn">—</span></div>
+<div class="hx-br"><span class="hx-lb">每股含幣</span><div class="hx-tk"><div class="hx-md"></div><div class="hx-fl" data-hx="fs"></div></div><span class="hx-pc" data-hx="cs">—</span></div>
+<div class="hx-br"><span class="hx-lb">MSTR</span><div class="hx-tk"><div class="hx-md"></div><div class="hx-fl" data-hx="fm"></div></div><span class="hx-pc" data-hx="cm">—</span></div>
+<div data-hx="sx" style="font-size:13px;color:var(--text-secondary);margin-top:8px;line-height:1.6"></div>
+</div>
+<div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.6">每週收盤，__RANGE__。mNAV 用 Strategy 官方口徑：（市值＋債務＋優先股－現金）÷ 持幣價值。2021 年以前軟體本業佔比較大，mNAV 偏高。資料整理自公開 GitHub 資料集，並與 Strategy 官網近期數值核對。</div>
+<script>
+(function(){
+const root=document.currentScript.closest('.mstr-hx');
+const $=k=>root.querySelector('[data-hx="'+k+'"]');
+const R=__DATA__;
+const D0=Date.UTC(__D0__),DAY=864e5;
+const P=R.map(r=>({t:D0+r[0]*DAY,m:r[1],b:r[2],n:r[3],h:r[4]*1000,s:r[5]*1e6}));
+const NS='http://www.w3.org/2000/svg',svg=$('ch');
+// 窄畫面（手機）用較窄的座標寬度，字才不會被縮得太小
+const SW=svg.getBoundingClientRect().width,VW=SW>0&&SW<560?420:680,FS=VW<680?12:11;
+svg.setAttribute('viewBox','0 0 '+VW+' 440');
+const L=50,RR=VW-12,N=P.length,T0=P[0].t,T1=P[N-1].t;
+const X=t=>L+(t-T0)/(T1-T0)*(RR-L);
+const lg=(v,lo,hi,y0,h)=>y0+h-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo))*h;
+const PM={y:14,h:196,lo:10,hi:600},PB={y:232,h:80,lo:8000,hi:140000},PN={y:334,h:72,lo:0.4,hi:4.6};
+const yM=v=>lg(v,PM.lo,PM.hi,PM.y,PM.h),yB=v=>lg(v,PB.lo,PB.hi,PB.y,PB.h),yN=v=>PN.y+PN.h-(v-PN.lo)/(PN.hi-PN.lo)*PN.h;
+function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e}
+function tx(x,y,s,a){const e=el('text',Object.assign({x,y,'font-size':FS,fill:'var(--text-secondary)','font-family':'var(--font-sans)'},a||{}));e.textContent=s;return e}
+const fd=t=>{const d=new Date(t);return d.getUTCFullYear()+'/'+(d.getUTCMonth()+1)+'/'+d.getUTCDate()};
+const fk=v=>v>=1000?(v/1000).toFixed(0)+'k':v;
+const selR=el('rect',{x:0,y:PM.y,width:0,height:PN.y+PN.h-PM.y,fill:'#7F77DD',opacity:0});
+el('rect',{x:L,y:yN(1),width:RR-L,height:PN.y+PN.h-yN(1),fill:'#E24B4A',opacity:.07});
+[[PM,[15,30,60,120,250,500],yM,v=>'$'+v],[PB,[10000,20000,40000,80000],yB,v=>'$'+fk(v)],[PN,[1,2,3,4],yN,v=>v+'x']].forEach(([p,ts,f,lb])=>{
+ts.forEach(v=>{const y=f(v);el('line',{x1:L,x2:RR,y1:y,y2:y,stroke:'var(--border)','stroke-width':0.5});tx(L-6,y+4,lb(v),{'text-anchor':'end'})})});
+el('line',{x1:L,x2:RR,y1:yN(1),y2:yN(1),stroke:'var(--text-muted)','stroke-width':1,'stroke-dasharray':'4 3'});
+const y0=new Date(T0).getUTCFullYear()+1,y1=new Date(T1).getUTCFullYear();
+for(let y=y0;y<=y1;y++){const x=X(Date.UTC(y,0,1));el('line',{x1:x,x2:x,y1:PM.y,y2:PN.y+PN.h,stroke:'var(--border)','stroke-width':0.5});tx(x,PN.y+PN.h+18,y,{'text-anchor':'middle'})}
+const path=(f,k)=>P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+f(p[k]).toFixed(1)).join('');
+el('path',{d:path(yM,'m'),fill:'none',stroke:'#7F77DD','stroke-width':1.8,'stroke-linejoin':'round'});
+el('path',{d:path(yB,'b'),fill:'none',stroke:'#BA7517','stroke-width':1.5,'stroke-linejoin':'round'});
+for(let i=1;i<N;i++){const a=P[i-1],b=P[i],xa=X(a.t),xb=X(b.t);
+const seg=(x1,v1,x2,v2)=>el('line',{x1,y1:yN(v1),x2,y2:yN(v2),stroke:(v1+v2)/2>=1?'#1D9E75':'#E24B4A','stroke-width':1.6,'stroke-linecap':'round'});
+if((a.n-1)*(b.n-1)<0){const f=(1-a.n)/(b.n-a.n),xc=xa+(xb-xa)*f;seg(xa,a.n,xc,1);seg(xc,1,xb,b.n)}else seg(xa,a.n,xb,b.n)}
+tx(L+6,PM.y+13,'MSTR 股價（對數刻度）',{fill:'#7F77DD','font-weight':500});
+tx(L+6,PB.y+13,'比特幣價格（對數刻度）',{fill:'#BA7517','font-weight':500});
+tx(L+6,PN.y+13,'mNAV　綠＝溢價　紅＝折價',{'font-weight':500});
+const ch=el('line',{x1:0,x2:0,y1:PM.y,y2:PN.y+PN.h,stroke:'var(--text-secondary)','stroke-width':0.8,opacity:0});
+const dm=el('circle',{r:3.5,fill:'#7F77DD',opacity:0}),db=el('circle',{r:3.5,fill:'#BA7517',opacity:0}),dn=el('circle',{r:3.5,fill:'var(--text-primary)',opacity:0});
+function show(i){const p=P[i],x=X(p.t);
+$('rd').textContent=fd(p.t);$('rm').textContent='$'+p.m.toFixed(2);$('rb').textContent='$'+p.b.toLocaleString();
+$('rn').textContent=p.n.toFixed(2)+'x';$('rn').style.color=p.n>=1?'#1D9E75':'#E24B4A';
+$('rh').textContent=(p.h/1e4).toFixed(1)+' 萬顆';$('rs').textContent=(p.h/p.s).toFixed(5);
+ch.setAttribute('x1',x);ch.setAttribute('x2',x);ch.setAttribute('opacity',1);
+dm.setAttribute('cx',x);dm.setAttribute('cy',yM(p.m));db.setAttribute('cx',x);db.setAttribute('cy',yB(p.b));dn.setAttribute('cx',x);dn.setAttribute('cy',yN(p.n));
+[dm,db,dn].forEach(d=>d.setAttribute('opacity',1))}
+function idx(ev){const r=svg.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*VW,t=T0+(x-L)/(RR-L)*(T1-T0);
+let lo=0,hi=N-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].t<t)lo=m;else hi=m}return Math.abs(P[lo].t-t)<Math.abs(P[hi].t-t)?lo:hi}
+const pc=v=>(v>=0?'+':'')+(v*100).toFixed(0)+'%';
+function bar(k,r){const e=$(k),w=Math.min(Math.abs(Math.log(1+r))/Math.log(12),1)*50;e.style.width=w+'%';e.style.left=r>=0?'50%':(50-w)+'%';e.style.background=r>=0?'#1D9E75':'#E24B4A'}
+function range(a,b){if(a>b)[a,b]=[b,a];const A=P[a],B=P[b];
+selR.setAttribute('x',X(A.t));selR.setAttribute('width',Math.max(1,X(B.t)-X(A.t)));selR.setAttribute('opacity',.1);
+const rb=B.b/A.b-1,rm=B.m/A.m-1,rn=B.n/A.n-1,rs=(B.h/B.s)/(A.h/A.s)-1;
+$('st').textContent=fd(A.t)+' → '+fd(B.t);
+const k=Math.log(1+rm)/Math.log(1+rb);
+$('ss').textContent=Math.abs(rb)>=0.03&&k>0?'按複利換算，MSTR 這段的漲跌幅度約是比特幣的 '+k.toFixed(1)+' 倍':Math.abs(rb)<0.03?'比特幣幾乎沒動，MSTR 漲跌主要來自溢價變化':'MSTR 和比特幣這段走勢方向相反，差異來自溢價與稀釋';
+bar('fb',rb);bar('fn',rn);bar('fs',rs);bar('fm',rm);
+$('cb').textContent=pc(rb);$('cn').textContent=A.n.toFixed(2)+'x → '+B.n.toFixed(2)+'x';$('cs').textContent=pc(rs);$('cm').textContent=pc(rm);
+let s=rn>0.15?'溢價擴張，替 MSTR 額外加速。':rn<-0.15?'溢價收縮，拖累了 MSTR 的表現。':'溢價大致持平，漲跌主要跟著比特幣和槓桿走。';
+if(B.n<1&&A.n>=1)s+='期間 mNAV 跌破 1，飛輪轉為逆風。';else if(A.n<1&&B.n>=1)s+='期間 mNAV 重回 1 以上。';
+s+=rs>0.05?'這段期間每股含幣量增加，增發對股東有利。':rs<-0.05?'這段期間每股含幣量減少，股東被稀釋。':'';
+$('sx').textContent=s}
+function clr(){selR.setAttribute('opacity',0);$('st').textContent='在圖上按住拖曳，選一段期間';$('ss').textContent='或點上面的按鈕，直接看幾段代表性行情';
+['cb','cn','cs','cm'].forEach(k=>$(k).textContent='—');['fb','fn','fs','fm'].forEach(k=>$(k).style.width=0);$('sx').textContent=''}
+function near(ds){const t=Date.parse(ds+'T00:00:00Z');let b=0;P.forEach((p,i)=>{if(Math.abs(p.t-t)<Math.abs(P[b].t-t))b=i});return b}
+root.querySelectorAll('[data-range]').forEach(btn=>btn.addEventListener('click',()=>{
+if(btn.dataset.range==='clear'){clr();return}
+const [a,b]=btn.dataset.range.split(','),i=near(a),j=near(b);range(i,j);show(j)}));
+let s0=null;
+svg.addEventListener('pointerdown',e=>{s0=idx(e);try{svg.setPointerCapture(e.pointerId)}catch(_){};show(s0)});
+svg.addEventListener('pointermove',e=>{const i=idx(e);show(i);if(s0!==null&&i!==s0)range(s0,i)});
+svg.addEventListener('pointerup',()=>{s0=null});
+svg.addEventListener('pointerleave',()=>{if(s0===null)show(N-1)});
+clr();show(N-1);
+})();
+</script>
+</div>

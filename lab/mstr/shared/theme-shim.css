@@ -1,0 +1,30 @@
+/* MSTR 分析元件共用主題。宿主應用已有同名 CSS 變數時，可以不載入這個檔案。 */
+:root{
+  color-scheme:light dark;--bg-page:#ffffff;
+  --font-sans:system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --radius:8px;
+  --text-primary:#1f1f1d;--text-secondary:#5f5e5a;--text-muted:#888780;
+  --text-success:#3B6D11;--text-danger:#A32D2D;--text-accent:#185FA5;
+  --bg-neutral:#f1efe8;--bg-success:#EAF3DE;--bg-danger:#FCEBEB;
+  --border:rgba(0,0,0,.1);--border-strong:rgba(0,0,0,.2);--border-stronger:rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme:dark){:root:not([data-mode=light]){
+  --bg-page:#1f1f1d;
+  --text-primary:#ecebe6;--text-secondary:#b4b2a9;--text-muted:#888780;
+  --text-success:#97C459;--text-danger:#F09595;--text-accent:#85B7EB;
+  --bg-neutral:#2c2c2a;--bg-success:#173404;--bg-danger:#501313;
+  --border:rgba(255,255,255,.12);--border-strong:rgba(255,255,255,.22);--border-stronger:rgba(255,255,255,.4);
+}}
+[data-mode=light]{color-scheme:light}
+[data-mode=dark]{
+  color-scheme:dark;--bg-page:#1f1f1d;
+  --text-primary:#ecebe6;--text-secondary:#b4b2a9;--text-muted:#888780;
+  --text-success:#97C459;--text-danger:#F09595;--text-accent:#85B7EB;
+  --bg-neutral:#2c2c2a;--bg-success:#173404;--bg-danger:#501313;
+  --border:rgba(255,255,255,.12);--border-strong:rgba(255,255,255,.22);--border-stronger:rgba(255,255,255,.4);
+}
+.mstr-w{font-family:var(--font-sans);color:var(--text-primary);line-height:1.5}
+.mstr-w .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.mstr-w button{font:inherit;font-size:12px;padding:5px 10px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:transparent;color:var(--text-primary);cursor:pointer}
+.mstr-w button:hover{background:var(--bg-neutral)}
+.mstr-w input[type=range]{accent-color:var(--text-accent)}

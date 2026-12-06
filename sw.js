@@ -1,6 +1,6 @@
 // 資產紀錄與交易規劃：離線快取（只快取介面檔案，不快取任何資料請求）
 // 介面（index.html）有網路時一律先抓最新版（最多等 4 秒），沒網路才用快取 → 推送新版後，下次打開就是新版。
-const SHELL = 'ladder-shell-40fe27a4';
+const SHELL = 'ladder-shell-67db598f';
 const RUNTIME = 'ladder-runtime';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
