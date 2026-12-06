@@ -1,6 +1,6 @@
 // 資產紀錄與交易規劃：離線快取（只快取介面檔案，不快取任何資料請求）
 // 介面（index.html）有網路時一律先抓最新版（最多等 4 秒），沒網路才用快取 → 推送新版後，下次打開就是新版。
-const SHELL = 'ladder-shell-67db598f';
+const SHELL = 'ladder-shell-4ae9943a';
 const RUNTIME = 'ladder-runtime';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
@@ -8,7 +8,8 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== SHELL && k !== RUNTIME).map(k => caches.delete(k))))
+  // 只清自己的舊快取：同一個 github.io 網域的其他 App（例如研究室裡的 BTC 網格體檢台）共用快取空間
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^ladder-/.test(k) && k !== SHELL && k !== RUNTIME).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 /** 先上網抓（略過瀏覽器的 HTTP 快取，只做輕量的版本比對），逾時或離線才用快取 */

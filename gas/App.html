@@ -586,7 +586,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.64';
+const APP_UI_VER = '3.65';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1390,7 +1390,9 @@ function go(v, extra) {
  */
 const LAB_BASE = 'https://hamunism-ux.github.io/Asset-Trade-Planning/';
 const LAB_BUILTIN = [
-  { id: 'b-mstr', name: 'MSTR 分析', desc: '比特幣飛輪的順風與逆風、槓桿試算器（可用即時價格與你的持股）、歷史走勢與 mNAV。', src: LAB_BASE + 'lab/mstr/' }
+  { id: 'b-mstr', name: 'MSTR 分析', desc: '比特幣飛輪的順風與逆風、槓桿試算器（可用即時價格與你的持股）、歷史走勢與 mNAV。', src: LAB_BASE + 'lab/mstr/' },
+  // 獨立的 App（自己的 repo 與 Apps Script 後端）：要記住參數與連線設定，所以允許它用自己的瀏覽器儲存；不傳 App 資料
+  { id: 'b-grid', name: 'BTC 網格體檢台', desc: '派網 BTC 做多網格：參數打分、建議設定、情境與隨機模擬，判斷現在適不適合開。', src: 'https://hamunism-ux.github.io/btc-grid-checkup/', own: true, noData: true }
 ];
 const LAB_KIND = { builtin: '內建', url: '網頁', html: 'HTML' };
 function labTools() {
@@ -1431,9 +1433,12 @@ function labToolView(t) {
   f.className = 'labframe ' + (t.kind === 'url' ? 'url' : 'bridge'); f.title = t.name;
   if (t.src) {
     // 內建的獨立頁面：隔離執行，收唯讀資料
-    f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+    f.setAttribute('sandbox', t.own ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads'
+      : 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+    if (t.own) f.setAttribute('allow', 'clipboard-write');
+    if (t.noData) f.className = 'labframe ext';
     f.src = t.src;
-    f.addEventListener('load', () => labPost(f));
+    if (!t.noData) f.addEventListener('load', () => labPost(f));
   } else if (t.kind === 'url') {
     f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
     f.setAttribute('referrerpolicy', 'no-referrer');
