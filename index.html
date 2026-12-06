@@ -560,7 +560,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.61';
+const APP_UI_VER = '3.62';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -638,7 +638,8 @@ const ccyFor = a => !a ? (A.totCcy || 'USD') : SYM[a] ? a : (A.am[a] ? A.am[a].d
 const fusd = (v, a) => { if (v === null || v === undefined || !isFinite(v)) return '—'; const c = ccyFor(a), sy = SYM[c] || '$'; return (v < 0 ? '−' + sy : sy) + nf(Math.abs(v), Math.abs(v) >= 100 ? 0 : 2); };
 const ccyName = c => ({ USD: '美元', CNY: '人民幣', TWD: '台幣', HKD: '港幣' })[c] || c;
 // 數量單位：資產有設定（例如 張、股）就用它，否則用資產名稱
-const unitOf = n => (A.am[n] && A.am[n].unit) || n;
+// 數量單位：資產有設就用設定的；沒設時股票、ETF 用「股」，其他（加密貨幣、黃金…）用資產名稱
+const unitOf = n => { const a = A.am[n]; if (a && a.unit) return a.unit; const c = a ? catOf(a) : ''; return c === '股票' || c === 'ETF' ? '股' : n; };
 const fpct = (v, plus) => (v === null || v === undefined || !isFinite(v)) ? '—' : ((v > 0 && plus !== false) ? '+' : '') + (v * 100).toFixed(1) + '%';
 const compact = v => {
   const a = Math.abs(v);
