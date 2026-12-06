@@ -152,7 +152,7 @@
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #f8fafb; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
   .nw .chips { display: inline-flex; gap: 4px; }
-  /* 投資人行事曆 */
+  /* 重要時程 */
   .ic .icbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
   .ic .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
   .ic .seg button { border: 0; background: transparent; color: var(--ink2); padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
@@ -554,8 +554,8 @@
   <div class="brand"><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.2" fill="#d99a00"/><rect x="7.5" y="7" width="5" height="12" rx="1.2" fill="#1e9e6e"/><rect x="14" y="1.5" width="5" height="17.5" rx="1.2" fill="#17212b"/></svg><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
     <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
-    <span class="ngrp"><button data-v="orders" data-s="掛單" data-se="Orders"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="18" r="1.1"/></svg>掛單簿</button><button data-v="trades" data-s="成交" data-se="Fills"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>掛單成交狀態</button><button data-v="sim" data-s="模擬" data-se="Sim"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 20v-4M10.3 20v-7M14.6 20v-10M19 20V5"/></svg>掛單情境模擬</button></span>
-    <span class="ngrp"><button data-v="calendar" data-s="行事曆" data-se="Calendar"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>投資人行事曆</button><button data-v="lab" data-s="研究室" data-se="Lab"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.4 3.5v5.4L5.3 17.8a1.9 1.9 0 0 0 1.7 2.8h10a1.9 1.9 0 0 0 1.7-2.8l-5.1-8.9V3.5"/><path d="M7.4 14.6h9.2"/></svg>研究室</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
+    <span class="ngrp"><button data-v="orders" data-s="掛單" data-se="Orders"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="18" r="1.1"/></svg>掛單簿</button><button data-v="trades" data-s="成交" data-se="Fills"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>成交狀態</button><button data-v="sim" data-s="模擬" data-se="Sim"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 20v-4M10.3 20v-7M14.6 20v-10M19 20V5"/></svg>掛單模擬</button></span>
+    <span class="ngrp"><button data-v="calendar" data-s="時程" data-se="Dates"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>重要時程</button><button data-v="lab" data-s="研究室" data-se="Lab"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.4 3.5v5.4L5.3 17.8a1.9 1.9 0 0 0 1.7 2.8h10a1.9 1.9 0 0 0 1.7-2.8l-5.1-8.9V3.5"/><path d="M7.4 14.6h9.2"/></svg>研究室</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
   </nav>
   <div class="tools">
     <button class="btn sm pxb" id="pxB" title="現價取得的時間，點一下看明細與更新">現價 —</button>
@@ -586,7 +586,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.66';
+const APP_UI_VER = '3.67';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -627,7 +627,7 @@ const A = {
   lang: (() => { try { return localStorage.getItem('ladder.lang') || 'zh'; } catch (e) { return 'zh'; } })()
 };
 /**
- * 記住各頁的篩選設定（這台瀏覽器）：掛單簿、掛單成交狀態、真實交易紀錄的篩選與收合、目前帳戶。
+ * 記住各頁的篩選設定（這台瀏覽器）：掛單簿、成交狀態、真實交易紀錄的篩選與收合、目前帳戶。
  * 搜尋文字不記。每次畫面更新時存一次。
  */
 const UI_KEY = 'ladder.ui';
@@ -1541,7 +1541,7 @@ function renderSetup() {
     <button class="btn primary" data-act="doSetup">建立並匯入</button></div>`;
 }
 
-// ═════════════ 投資人行事曆 ═════════════
+// ═════════════ 重要時程 ═════════════
 // 資料來自 hamunism-ux/investor-calendar（每天自動更新）；持股開關只列出目前帳戶持有的資產。
 const IC_CATS = [{ k: 'macro', name: '總經／央行' }, { k: 'tech', name: '科技大會' }, { k: 'politics', name: '政治／政策' }, { k: 'crypto', name: '幣圈監管／大會' }, { k: 'holiday', name: '休市日' }];
 const IC_WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -1688,13 +1688,13 @@ function icMainHtml(st) {
 }
 function vCalendar() {
   if (!IC.data) {
-    view().innerHTML = `<h1>投資人行事曆</h1><div class="card empty">${IC.err ? '⚠ ' + esc(IC.err) + ` <button class="btn sm" data-act="icReload">↻ 重試</button>` : '行事曆資料載入中…'}</div>`;
+    view().innerHTML = `<h1>重要時程</h1><div class="card empty">${IC.err ? '⚠ ' + esc(IC.err) + ` <button class="btn sm" data-act="icReload">↻ 重試</button>` : '行事曆資料載入中…'}</div>`;
     icLoad(false); return;
   }
   if (!IC.fresh) { IC.fresh = true; icLoad(false); }
   const st = icState(), d = IC.data, today = icToday();
   const bad = Object.keys(d.sources || {}).filter(k => d.sources[k] && !d.sources[k].ok);
-  let h = `<h1>投資人行事曆 <small>帳戶：${esc(A.acct)}${d.autoUpdated ? ' · 自動更新 ' + esc(d.autoUpdated) : ''} · 今天 ${today}（週${IC_WD[new Date().getDay()]}）</small></h1>`;
+  let h = `<h1>重要時程 <small>帳戶：${esc(A.acct)}${d.autoUpdated ? ' · 自動更新 ' + esc(d.autoUpdated) : ''} · 今天 ${today}（週${IC_WD[new Date().getDay()]}）</small></h1>`;
   if (d.stale) h += '<div class="note-box">⚠ 暫時連不上行事曆資料來源，顯示的是上次抓到的資料。</div>';
   if (bad.length) h += `<div class="note-box">⚠ 上次自動抓取失敗：${esc(bad.join('、'))}（沿用舊資料）</div>`;
   h += `<div class="ic">${icAiBar()}<div class="icbar">
@@ -2595,7 +2595,7 @@ function openAddOrder() {
     <label>設定價格（<span id="nCcy"></span>）<input type="number" step="any" id="nP"></label>
     <label>數量<input type="number" step="any" id="nQ"></label>
     <label class="full">備註<input type="text" id="nN"></label></div>
-    <p class="small muted">要一次產生整組階梯，請用「掛單情境模擬」。</p>
+    <p class="small muted">要一次產生整組階梯，請用「掛單模擬」。</p>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">新增</button></div>`, act => {
     if (act !== 'ok') return;
     const p = { acct: $('nAc').value, asset: $('nAs').value, side: $('nSd').value, status: $('nSt').value, price: $('nP').value, base: $('nQ').value, note: $('nN').value };
@@ -2697,18 +2697,18 @@ function simAt(X) {
   return { X: X, n: list.length, q: q, usd: usd, avg: q ? usd / q : null, after: after,
     total: after === null ? null : (sell ? after * X + usd : after * X) };
 }
-/** 可以掛單交易／推演的資產：排除私募基金、實體貴金屬、不動產、現金、借款（掛單簿、掛單成交狀態、情境模擬共用） */
+/** 可以掛單交易／推演的資產：排除私募基金、實體貴金屬、不動產、現金、借款（掛單簿、成交狀態、情境模擬共用） */
 const SIM_SKIP = ['基金', '貴金屬', '不動產', '現金', '負債'];
 const simAssets = () => A.s.assets.filter(a => SIM_SKIP.indexOf(catOf(a)) < 0);
 const tradeAssets = simAssets;
 function vSim() {
   const s = A.s, okA = simAssets();
-  if (!okA.length) { view().innerHTML = '<h1>掛單情境模擬</h1><div class="card empty">這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。</div>'; return; }
+  if (!okA.length) { view().innerHTML = '<h1>掛單模擬</h1><div class="card empty">這個帳戶沒有可以推演掛單的資產（私募基金、實體黃金、不動產、現金與借款不適用）。</div>'; return; }
   const okAsset = n => okA.some(a => a.name === n);
   if (A.sim && (A.sim.acct !== A.acct || !okAsset(A.sim.asset))) A.sim = null;
   if (!A.sim) { A.sim = { acct: A.acct, asset: okAsset(A.asset) ? A.asset : okA[0].name, side: '賣' }; simLoad(); }
   const S = A.sim;
-  view().innerHTML = `<h1>掛單情境模擬</h1>
+  view().innerHTML = `<h1>掛單模擬</h1>
   <div class="filters">
     <div class="chips" id="smAssets">${okA.map(a => `<button class="chipbtn ${a.name === S.asset ? 'on' : ''}" data-a="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}</button>`).join('')}</div>
     <div class="seg" id="smSide"><button data-v="賣" class="${S.side === '賣' ? 'on' : ''}">賣出計畫</button><button data-v="買" class="${S.side === '買' ? 'on' : ''}">買入計畫</button></div>
@@ -2903,7 +2903,7 @@ function vTrades() {
   if (f.asset !== '全部' && !tradeAssets().some(a => a.name === f.asset)) f.asset = '全部';
   const list = s.trades.filter(t => inAcct(t) && (f.asset === '全部' || t.asset === f.asset) && (f.side === '全部' || t.side === f.side))
     .sort((a, b) => (b.time || 0) - (a.time || 0) || (b.id > a.id ? 1 : -1));
-  let h = `<h1>掛單成交狀態 <small>${list.length} 筆</small><span class="sp"></span><button class="btn" data-act="addTrade">＋ 新增成交</button></h1>
+  let h = `<h1>成交狀態 <small>${list.length} 筆</small><span class="sp"></span><button class="btn" data-act="addTrade">＋ 新增成交</button></h1>
   <p class="small muted" style="margin-top:-6px">掛單簿裡的單登記為「已成交」時的紀錄，用來計算階梯計畫的完成度與兌現。實際的買賣帳請看「真實交易紀錄」。</p>
   <div class="filters"><select data-act="tfAsset"><option value="全部">全部資產</option>${tradeAssets().map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
   <div class="seg">${['全部', '賣', '買'].map(x => `<button data-act="tfSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x === '賣' ? '賣出' : '買入'}</button>`).join('')}</div></div>`;
@@ -3271,7 +3271,7 @@ document.addEventListener('click', e => {
 // ═════════════ 分頁 AI 診斷（右側面板，可以接著聊）═════════════
 // 送出的內容＝目前畫面上看到的文字與表單欄位（只有目前帳戶），加上策略筆記；
 // 第一次先搜尋畫面上這些資產的近期消息（設定裡關掉網路搜尋就跳過），再分析。對話紀錄只存在這台瀏覽器。
-const PAI_PAGES = { overview: '資產總覽', real: '真實交易紀錄', sim: '掛單情境模擬', orders: '掛單簿', trades: '掛單成交狀態' };
+const PAI_PAGES = { overview: '資產總覽', real: '真實交易紀錄', sim: '掛單模擬', orders: '掛單簿', trades: '成交狀態' };
 const PAI = { open: false, mem: {}, busy: {}, err: {} };
 const paiK = (acct, page) => acct + '|' + page;
 function paiGet(acct, page) {
@@ -3585,7 +3585,7 @@ function vReal() {
   const years = [...new Set(all.filter(t => t.time).map(t => String(new Date(t.time).getFullYear())))].sort().reverse();
   let h = `<h1>真實交易紀錄 <small>${f.asset === '全部' ? '全部資產' : esc(f.asset)} ${list.length} 筆 · ${esc(A.acct)} 共 ${all.length} 筆</small><span class="sp"></span>
     <button class="btn" data-act="realImport">⇪ 匯入</button><button class="btn" data-act="addReal">＋ 新增交易</button></h1>
-    <p class="small muted" style="margin-top:-6px">這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「掛單成交狀態」新增成交）時，會自動寫進來並標示<b>待確認</b>；其他紀錄都由你自己新增或修改。</p>`;
+    <p class="small muted" style="margin-top:-6px">這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「成交狀態」新增成交）時，會自動寫進來並標示<b>待確認</b>；其他紀錄都由你自己新增或修改。</p>`;
   if (pending.length) h += `<div class="alerts"><div class="alert near" data-act="rfPending"><b>${pending.length}</b> 筆由掛單成交自動寫入的交易待確認（${[...new Set(pending.map(t => t.asset))].join('、')}）→</div></div>`;
   h += `<div class="chips" style="margin-bottom:10px"><button class="chipbtn ${f.asset === '全部' ? 'on' : ''}" data-act="rfPick" data-asset="全部">全部<span class="c">${all.length}</span></button>${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<button class="chipbtn ${f.asset === a.name ? 'on' : ''}" data-act="rfPick" data-asset="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}<span class="c">${all.filter(t => t.asset === a.name).length}</span></button>`).join('')}</div>
   <div class="filters"><select data-act="rfAsset"><option value="全部" ${f.asset === '全部' ? 'selected' : ''}>全部資產</option>${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
@@ -4061,9 +4061,9 @@ const I18N_EXACT = {};
 `資產紀錄與交易規劃⇒Asset Records & Trade Planner
 資產總覽⇒Asset Overview
 總覽⇒Overview
-掛單情境模擬⇒Ladder Simulator
+掛單模擬⇒Order Simulator
 掛單簿⇒Order Book
-掛單成交狀態⇒Ladder Fills
+成交狀態⇒Fills
 真實交易紀錄⇒Trade Ledger
 設定⇒Settings
 計價幣別⇒Currency
@@ -4253,7 +4253,7 @@ AI 診斷⇒AI Review
 （空白 = 2026 以前）⇒(blank = before 2026)
 ⇪ 匯入⇒⇪ Import
 ＋ 新增交易⇒＋ New trade
-這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「掛單成交狀態」新增成交）時，會自動寫進來並標示⇒Your actual trades (including ones outside the ladder: market orders, DCA, transfers/swaps). When an order is marked filled (or a fill is added on Fills), it is written here automatically and flagged
+這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「成交狀態」新增成交）時，會自動寫進來並標示⇒Your actual trades (including ones outside the ladder: market orders, DCA, transfers/swaps). When an order is marked filled (or a fill is added on Fills), it is written here automatically and flagged
 待確認⇒Pending
 ；其他紀錄都由你自己新增或修改。⇒; everything else you add or edit yourself.
 只看待確認⇒Pending only
@@ -4359,7 +4359,7 @@ GOOGLEFINANCE 代碼⇒GOOGLEFINANCE ticker
 儲存資產設定⇒Save assets
 資產設定已儲存⇒Assets saved
 新增掛單⇒New order
-要一次產生整組階梯，請用「掛單情境模擬」。⇒To create a whole ladder at once, use the Ladder Simulator.
+要一次產生整組階梯，請用「掛單模擬」。⇒To create a whole ladder at once, use the Order Simulator.
 匯出掛單簿 PDF⇒Export Order Book as PDF
 會依目前畫面的篩選條件匯出⇒Exports with the current filters:
 標題⇒Title
@@ -4733,7 +4733,7 @@ AI 依你的資料與公開資訊產生，可能有錯，不構成投資建議�
 已開啟：每週自動用 AI 更新行事曆⇒On: AI updates the calendar weekly
 已關閉每週自動更新⇒Weekly auto-update off
 ⚠ 讀不到 AI 資料，請按 ↻ 重新讀取⇒⚠ AI data unavailable; press ↻ to reload
-投資人行事曆⇒Investor Calendar
+重要時程⇒Key Dates
 列表⇒List
 月曆⇒Calendar
 本週⇒This week
@@ -4952,8 +4952,8 @@ const I18N_RULES = [
 // 詞彙逐段替換（最長優先）：給整句與樣板都沒對到的混合字串用
 const I18N_WORDS = {};
 `資產紀錄與交易規劃⇒Asset Records & Trade Planner
-掛單情境模擬⇒Ladder Simulator
-掛單成交狀態⇒Ladder Fills
+掛單模擬⇒Order Simulator
+成交狀態⇒Fills
 真實交易紀錄⇒Trade Ledger
 歷史已結束項目⇒Closed projects
 已結束項目⇒Closed projects
