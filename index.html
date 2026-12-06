@@ -495,7 +495,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.49';
+const APP_UI_VER = '3.50';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -3281,7 +3281,7 @@ function vReal() {
     h += '</div>';
   }
   if (f.asset === '全部' && list.length) h += `<p class="small muted" style="margin:-2px 0 10px">選單一資產可以看淨部位、成本與歷史價格圖。在「數量」「金額」格子上拖曳選取，右下角會即時加總。</p>`;
-  if (all.some(t => t.asset === f.asset)) h += `<div class="card" style="margin-bottom:12px"><h2>${logo(f.asset, 18)} ${esc(f.asset)} 歷史價格與買賣 <small class="muted" style="font-weight:400">${f.side === '全部' ? '' : '只畫' + f.side + '入／出'}${f.year ? ' · ' + f.year + ' 年' : ''}</small></h2><div id="rChart" style="position:relative"></div><div id="rChartMeta" class="small muted" style="margin-top:6px"></div><div class="legend" style="margin-top:4px"><span><i style="background:var(--placed)"></i>買入</span><span><i style="background:var(--plan)"></i>賣出</span><span class="muted">圓點大小 = 數量 · 點圓點可跳到該筆交易</span></div></div>`;
+  if (all.some(t => t.asset === f.asset)) h += `<div class="card" style="margin-bottom:12px"><h2>${logo(f.asset, 18)} ${esc(f.asset)} 歷史價格與買賣 <small class="muted" style="font-weight:400">${f.side === '全部' ? '' : '只畫' + f.side + '入／出'}${f.year ? ' · ' + f.year + ' 年' : ''}</small></h2><div id="rChart" style="position:relative"></div><div id="rChartMeta" class="small muted" style="margin-top:6px"></div><div class="legend" style="margin-top:4px"><span><i style="background:var(--placed)"></i>買入</span><span><i style="background:var(--plan)"></i>賣出</span><span class="muted">圓點大小 = 數量 · 點圓點可跳到該筆交易</span>${(s.holdings.find(x => x.acct === A.acct && x.asset === f.asset) || {}).t0 ? '<span><i style="background:rgba(23,33,43,.09);border:1px dashed #8a95a1"></i>基準時間之前（只記基準量，沒有逐筆紀錄）</span>' : ''}</div></div>`;
   if (!list.length) { view().innerHTML = h + `<div class="card empty">${all.length ? '沒有符合篩選的紀錄' : '還沒有真實交易紀錄。按「⇪ 匯入」可以一次貼上多筆，或「＋ 新增交易」逐筆輸入。'}</div>` + doneSection(); realChart(); return; }
   const selAll = list.every(t => A.rsel.has(t.id));
   h += `<div class="tw" style="max-height:calc(100vh - 300px)"><table><thead><tr><th class="c"><input type="checkbox" data-act="rselAll" ${selAll ? 'checked' : ''}></th><th class="l">時間</th><th class="l">資產</th><th class="c">方向</th><th>價格</th><th>數量</th><th>金額</th>${A.rNotes ? '<th class="l">備註</th>' : ''}<th></th></tr></thead><tbody>`;
@@ -3477,6 +3477,15 @@ function realChart() {
   const d0 = new Date(x0), d1 = new Date(x1); const span = (x1 - x0) / 864e5;
   if (span > 500) { for (let y = d0.getFullYear() + 1; y <= d1.getFullYear(); y++) { const t = new Date(y, 0, 1).getTime(); const x = X(t); svg += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${H - padB}" stroke="#f0efe9"/><text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${y}</text>`; } }
   else { const n = 6; for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n, x = X(t), d = new Date(t); svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="#8a95a1">${d.getFullYear()}-${pad(d.getMonth() + 1)}${span < 120 ? '-' + pad(d.getDate()) : ''}</text>`; } }
+  // 基準時間：之前只記了基準量、沒有逐筆紀錄 → 淡淡的底色＋虛線
+  const hb = A.s.holdings.find(h => h.acct === A.acct && h.asset === asset);
+  if (hb && hb.t0 && hb.t0 > x0) {
+    const bx = Math.min(X(Math.min(hb.t0, x1)), W - padR), lbl = `基準 ${fq(hb.base, asset)}（${shortDay(hb.t0)}）`;
+    svg += `<rect x="${padL}" y="${padT}" width="${Math.max(0, bx - padL).toFixed(1)}" height="${H - padT - padB}" fill="#17212b" fill-opacity=".045"><title>基準時間之前：只記了基準持倉量，沒有逐筆交易紀錄</title></rect>`;
+    svg += `<line x1="${bx.toFixed(1)}" x2="${bx.toFixed(1)}" y1="${padT}" y2="${H - padB}" stroke="#8a95a1" stroke-width="1" stroke-dasharray="4 4" stroke-opacity=".8"/>`;
+    const right = bx < W - padR - 150;
+    svg += `<text x="${(right ? bx + 6 : bx - 6).toFixed(1)}" y="${padT + 12}" text-anchor="${right ? 'start' : 'end'}" fill="#6b7785" font-size="11">${esc(lbl)}</text>`;
+  }
   // price line
   if (line.length > 1) svg += `<path d="${line.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#2f6aa3" stroke-width="1.6"/>`;
   // trade dots
@@ -4241,6 +4250,7 @@ HKD（港幣）⇒HKD (Hong Kong dollar)
 現價資訊⇒Price info
 🤖 AI 重點日程⇒🤖 AI key dates
 🤖 AI 更新⇒🤖 AI update
+基準時間之前（只記基準量，沒有逐筆紀錄）⇒Before the base time (only the base quantity is recorded, no trade details)
 ＋ 新增資產的基準⇒＋ Add a base for an asset
 新增資產的基準⇒Add a base for an asset
 調整基準…⇒Adjust base…
@@ -4440,6 +4450,7 @@ const I18N_RULES = [
   [/^現價 (.+)$/, 'Prices $1'],
   [/^(\d+) 天後$/, 'in $1 days'],
   [/^(\d+) 行$/, '$1 lines'],
+  [/^基準 (.+?)（(\d{4}-\d\d-\d\d)）$/, 'Base $1 ($2)'],
   [/^(\d+) 筆$/, '$1 entries'],
   [/^(.+) 的頭像$/, "$1's avatar"],
   [/^已換成「(.+)」$/, 'Avatar changed'],
