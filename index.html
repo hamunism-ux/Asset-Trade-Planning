@@ -484,7 +484,7 @@
   <div class="brand"><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.2" fill="#d99a00"/><rect x="7.5" y="7" width="5" height="12" rx="1.2" fill="#1e9e6e"/><rect x="14" y="1.5" width="5" height="17.5" rx="1.2" fill="#17212b"/></svg><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
     <span class="ngrp"><button data-v="overview" class="on">資產總覽</button><button data-v="real">真實交易紀錄</button></span>
-    <span class="ngrp"><button data-v="sim">掛單情境模擬</button><button data-v="orders">掛單簿</button><button data-v="trades">掛單成交狀態</button></span>
+    <span class="ngrp"><button data-v="orders">掛單簿</button><button data-v="trades">掛單成交狀態</button><button data-v="sim">掛單情境模擬</button></span>
     <span class="ngrp"><button data-v="calendar">投資人行事曆</button><button data-v="settings">設定</button></span>
   </nav>
   <div class="tools">
@@ -516,7 +516,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.54';
+const APP_UI_VER = '3.55';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
