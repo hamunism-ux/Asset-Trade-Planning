@@ -247,6 +247,8 @@
   .kind { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 5px; font-size: 10.5px; line-height: 16px; vertical-align: 1px; background: var(--plane); color: var(--muted); border: 1px solid var(--line); }
   .kind.k-swap { color: #4b3fa0; background: #eeebfb; border-color: #d6d0f3; }
   .kind.k-xfer { color: #6b6e74; }
+  .kind.k-gain { color: #0b7a45; background: #e8f4ee; border-color: #c4e3d2; }
+  .gainpv { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--plane); font-size: 13px; line-height: 1.6 }
   tr.sel td { background: var(--accent-wash) !important; }
   tr.r-hl td { animation: rhl 2.4s ease-out; }
   @keyframes rhl { 0%, 55% { background: #ffe9a8; } 100% { background: transparent; } }
@@ -596,7 +598,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.72';
+const APP_UI_VER = '3.73';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1344,9 +1346,9 @@ function derive() {
   s.holdings.forEach(h => {
     const legacy = h.mode === '真實交易';
     const base = legacy ? 0 : (h.qty || 0), t0 = legacy ? null : (h.time || null);
-    let b = 0, sl = 0;
-    s.real.forEach(t => { if (t.acct === h.acct && t.asset === h.asset && (t0 === null || (t.time && t.time > t0))) { if (t.side === '買') b += t.qty || 0; else sl += t.qty || 0; } });
-    h.base = base; h.t0 = t0; h.buy = b; h.sell = sl; h.est = roundTo(base + b - sl, qdOf(h.asset));
+    let b = 0, sl = 0, g = 0;
+    s.real.forEach(t => { if (t.acct === h.acct && t.asset === h.asset && (t0 === null || (t.time && t.time > t0))) { if (t.side === '買') { if (kindOf(t) === '收益') g += t.qty || 0; else b += t.qty || 0; } else sl += t.qty || 0; } });
+    h.base = base; h.t0 = t0; h.buy = b; h.gain = g; h.sell = sl; h.est = roundTo(base + b + g - sl, qdOf(h.asset));
   });
 }
 const inAcct = x => x.acct === A.acct;
@@ -1964,6 +1966,7 @@ function openBsEdit(name) {
     if (act === 'go') { closeModal(); return go('asset', { asset: name }); }
     if (act === 'toReal') { closeModal(); A.rf.asset = name; return go('real'); }
     if (act === 'rebase') { closeModal(); return openHoldEdit(name); }
+    if (act === 'gain') { closeModal(); return openGain(name); }
     if (act !== 'ok') return;
     const np = mp ? num($('bP').value) : null, nd = mp ? $('bD').value : '';
     if (mp && np !== null && !(np > 0)) return toast('價格要大於 0', true);
@@ -1982,14 +1985,14 @@ function openBsEdit(name) {
 function bsQtyHtml(name, h, q) {
   const u = esc(unitOf(name)), f = v => fq(v, name);
   return `<div class="l">持有數量</div><div class="v">${q === null ? '—' : f(q)} <small>${u}</small></div><div class="how muted small">${holdHow(h, name)}</div>
-    <div class="small" style="margin-top:6px"><span class="tlink" data-m="toReal">看這個資產的真實交易 →</span>　·　<span class="tlink" data-m="rebase">調整基準…</span></div>`;
+    <div class="small" style="margin-top:6px">${['現金', '負債', '不動產'].indexOf(catOf(A.am[name] || {})) < 0 ? '<span class="tlink" data-m="gain"><b>＋ 額外取得…</b></span>（質押收益、空投、贈與）　·　' : ''}<span class="tlink" data-m="toReal">看這個資產的真實交易 →</span>　·　<span class="tlink" data-m="rebase">調整基準…</span></div>`;
 }
 /** 持倉的算法說明：基準 X（日期）＋ 之後買入 − 之後賣出 */
 function holdHow(h, name) {
   if (!h) return '還沒有持倉設定';
   const f = v => fq(v, name);
   const b = h.t0 ? `基準 ${f(h.base)}（${esc(shortDay(h.t0))}）` : (h.base ? `基準 ${f(h.base)}（沒有基準時間）` : '基準 0');
-  const tr = (h.buy ? ' ＋ ' + (h.t0 ? '之後' : '') + '買入 ' + f(h.buy) : '') + (h.sell ? ' − ' + (h.t0 ? '之後' : '') + '賣出 ' + f(h.sell) : '');
+  const tr = (h.buy ? ' ＋ ' + (h.t0 ? '之後' : '') + '買入 ' + f(h.buy) : '') + (h.gain ? ' ＋ ' + (h.t0 ? '之後' : '') + '額外取得 ' + f(h.gain) : '') + (h.sell ? ' − ' + (h.t0 ? '之後' : '') + '賣出 ' + f(h.sell) : '');
   return b + (tr || (h.t0 ? '，之後沒有交易' : '，沒有交易'));
 }
 /** 新增一個項目（資產、現金、不動產、負債）並設定持有數量 */
@@ -3570,10 +3573,12 @@ function printHtml(html) {
 
 // ═════════════ 真實交易紀錄 ═════════════
 const SRC_LBL = { '手動': '手動', '匯入': '匯入', '掛單成交': '掛單成交' };
-const REAL_KINDS = ['法幣', '幣幣', '轉帳'];
-const KIND_CLS = { '法幣': '', '幣幣': 'k-swap', '轉帳': 'k-xfer' };
+const REAL_KINDS = ['法幣', '幣幣', '轉帳', '收益'];
+const KIND_CLS = { '法幣': '', '幣幣': 'k-swap', '轉帳': 'k-xfer', '收益': 'k-gain' };
+const KIND_TIP = { '幣幣': '用別的幣換的，不算法幣投入', '轉帳': '轉帳，沒有買賣', '收益': '額外取得（質押收益、利息、空投、贈與），沒有成本' };
 function guessKind(note) {
   const n = String(note || '');
+  if (/質押|staking|stak|利息|interest|reward|airdrop|空投|贈與|獲贈|額外取得/i.test(n)) return '收益';
   if (/轉出|轉入|give to|receive from|received from|transfer|送出|收到/i.test(n)) return '轉帳';
   if (/換成|換入|幣幣|exchange|swap|convert|hard fork|分叉|投入 |buy from (eth|btc|ada|usdt|usdc)/i.test(n)) return '幣幣';
   return '法幣';
@@ -3588,13 +3593,14 @@ function realList() {
 /** 依真實交易算：買／賣合計、淨部位、平均成本（移動平均） */
 function realStats(asset, acct) {
   const ts = A.s.real.filter(t => t.acct === (acct || A.acct) && t.asset === asset).sort((a, b) => (a.time || 0) - (b.time || 0) || (a.id > b.id ? 1 : -1));
-  const o = { n: ts.length, bq: 0, bv: 0, sq: 0, sv: 0, fee: 0, pos: 0, pending: 0, fb: 0, fs: 0, ffee: 0, swapIn: 0, swapOut: 0, xIn: 0, xOut: 0 };
+  const o = { n: ts.length, bq: 0, bv: 0, sq: 0, sv: 0, fee: 0, pos: 0, pending: 0, fb: 0, fs: 0, ffee: 0, swapIn: 0, swapOut: 0, xIn: 0, xOut: 0, gain: 0, gainN: 0, gainLast: null };
   ts.forEach(t => {
     const k = kindOf(t);
     o.fee += t.fee || 0; if (!t.confirmed) o.pending++;
     if (t.side === '買') { o.bq += t.qty; o.bv += t.amt; o.pos += t.qty; } else { o.sq += t.qty; o.sv += t.amt; o.pos -= t.qty; }
     if (k === '法幣') { if (t.side === '買') o.fb += t.amt; else o.fs += t.amt; o.ffee += t.fee || 0; }
     else if (k === '幣幣') { if (t.side === '買') o.swapIn += t.qty; else o.swapOut += t.qty; }
+    else if (k === '收益') { o.gain += t.side === '買' ? t.qty : -t.qty; o.gainN++; if (t.time) o.gainLast = t.time; }
     else { if (t.side === '買') o.xIn += t.qty; else o.xOut += t.qty; }
   });
   // 淨投入 = 法幣買入總額（含手續費）− 法幣賣出總額；幣幣交換與轉帳不算。≤ 0 代表已經全部回本，剩下的部位沒有成本
@@ -3610,7 +3616,7 @@ function vReal() {
   const all = s.real.filter(inAcct), pending = all.filter(t => !t.confirmed);
   const years = [...new Set(all.filter(t => t.time).map(t => String(new Date(t.time).getFullYear())))].sort().reverse();
   let h = `<h1>真實交易紀錄 <small>${f.asset === '全部' ? '全部資產' : esc(f.asset)} ${list.length} 筆 · ${esc(A.acct)} 共 ${all.length} 筆</small><span class="sp"></span>
-    <button class="btn" data-act="realImport">⇪ 匯入</button><button class="btn" data-act="addReal">＋ 新增交易</button></h1>
+    <button class="btn" data-act="realImport">⇪ 匯入</button><button class="btn" data-act="gainAdd" data-asset="${esc(f.asset === '全部' ? '' : f.asset)}" title="質押收益、利息、空投、贈與等沒有成本的增加">＋ 額外取得</button><button class="btn" data-act="addReal">＋ 新增交易</button></h1>
     <p class="small muted" style="margin-top:-6px">這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「成交狀態」新增成交）時，會自動寫進來並標示<b>待確認</b>；其他紀錄都由你自己新增或修改。</p>`;
   if (pending.length) h += `<div class="alerts"><div class="alert near" data-act="rfPending"><b>${pending.length}</b> 筆由掛單成交自動寫入的交易待確認（${[...new Set(pending.map(t => t.asset))].join('、')}）→</div></div>`;
   h += `<div class="chips" style="margin-bottom:10px"><button class="chipbtn ${f.asset === '全部' ? 'on' : ''}" data-act="rfPick" data-asset="全部">全部<span class="c">${all.length}</span></button>${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<button class="chipbtn ${f.asset === a.name ? 'on' : ''}" data-act="rfPick" data-asset="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}<span class="c">${all.filter(t => t.asset === a.name).length}</span></button>`).join('')}</div>
@@ -3627,8 +3633,9 @@ function vReal() {
       h += `<div class="kpi"${assets.length === 1 ? ' style="max-width:560px"' : ''}><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b>　${st.n} 筆</div>
         <div class="kv" style="margin-top:4px"><span>淨部位</span><b class="${st.pos < 0 ? 'down' : ''}">${fq(st.pos, a.name)} ${esc(unitOf(a.name))}<small>${a.price ? '市值 ' + fusd(st.pos * a.price, a.name) : ''}</small></b>
         <span>法幣淨投入</span><b class="${st.net <= 0 ? 'up' : ''}">${st.net > 0 ? fusd(st.net, a.name) : '已全部回本'}<small>${st.net > 0 ? (st.unitCost ? '剩餘部位每單位成本 ' + fp(st.unitCost, a.name) : '') : '多收回 ' + fusd(-st.net, a.name) + '，剩餘部位成本 0'}</small></b>
-        <span>目前持倉</span><b>${hq === null ? '<span class="muted">—</span>' : fq(hq, a.name) + ' ' + esc(unitOf(a.name))}<small>${esc(holdHow(hold, a.name))}</small></b></div>
-        <div style="margin-top:6px" class="small"><span class="tlink" data-act="holdEdit" data-asset="${esc(a.name)}">調整基準 →</span></div></div>`;
+        <span>目前持倉</span><b>${hq === null ? '<span class="muted">—</span>' : fq(hq, a.name) + ' ' + esc(unitOf(a.name))}<small>${esc(holdHow(hold, a.name))}</small></b>
+        ${st.gainN ? `<span>額外取得</span><b class="up">${fq(st.gain, a.name)} ${esc(unitOf(a.name))}<small>${st.gainN} 筆（質押收益、空投、贈與等，零成本）${st.gainLast ? '，最近一筆 ' + esc(shortDay(st.gainLast)) : ''}</small></b>` : ''}</div>
+        <div style="margin-top:6px" class="small"><span class="tlink" data-act="gainAdd" data-asset="${esc(a.name)}">＋ 記一筆額外取得</span>　·　<span class="tlink" data-act="holdEdit" data-asset="${esc(a.name)}">調整基準 →</span></div></div>`;
     });
     h += '</div>';
   }
@@ -3641,7 +3648,7 @@ function vReal() {
     const pend = !t.confirmed;
     h += `<tr class="${pend ? 'r-pend' : ''} ${A.rsel.has(t.id) ? 'sel' : ''}" data-rid="${esc(t.id)}"><td class="c"><input type="checkbox" data-act="rsel" data-id="${esc(t.id)}" ${A.rsel.has(t.id) ? 'checked' : ''}></td>
       <td class="l" style="white-space:nowrap">${t.time ? fdate(t.time) : '<span class="muted">未填</span>'}${pend ? ` <span class="pending" style="background:var(--warn-bg);color:var(--warn)">⚠ 待確認</span> <button class="btn sm" data-act="realConfirm" data-id="${esc(t.id)}">確認</button>` : ''}</td><td class="l">${logo(t.asset, 16)} ${esc(t.asset)}</td>
-      <td class="c" style="white-space:nowrap"><span class="st ${t.side === '買' ? 's-placed' : 's-plan'}" style="cursor:default">${esc(t.side)}</span>${kindOf(t) !== '法幣' ? `<span class="kind ${KIND_CLS[kindOf(t)]}" title="${kindOf(t) === '幣幣' ? '用別的幣換的，不算法幣投入' : '轉帳，沒有買賣'}">${esc(kindOf(t))}</span>` : ''}</td>
+      <td class="c" style="white-space:nowrap"><span class="st ${t.side === '買' ? 's-placed' : 's-plan'}" style="cursor:default">${esc(t.side)}</span>${kindOf(t) !== '法幣' ? `<span class="kind ${KIND_CLS[kindOf(t)]}" title="${KIND_TIP[kindOf(t)]}">${esc(kindOf(t))}</span>` : ''}</td>
       <td>${t.noFx ? `<span class="muted" title="抓不到匯率，以原幣顯示">${esc(t.ccy)} </span>` : ''}${fp(t.price, t.asset)}${t.ccy !== ccyFor(t.asset) && !t.noFx ? `<br><small class="muted" title="原始紀錄${t.approx ? '；2024 年 3 月以前用年平均匯率換算' : ''}">${esc(SYM[t.ccy] || t.ccy)}${nf(t.price0, t.price0 >= 100 ? 0 : 4)}${t.approx ? '≈' : ''}</small>` : ''}</td><td class="qs${A.qs.has('r:' + t.id + '|q') ? ' on' : ''}" data-qs="r:${esc(t.id)}|q"><b>${fq(t.qty, t.asset)}</b></td><td class="qs${A.qs.has('r:' + t.id + '|v') ? ' on' : ''}" data-qs="r:${esc(t.id)}|v">${fusd(t.amt, t.asset)}</td>
       ${A.rNotes ? `<td class="l muted" style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(t.note)}">${esc(t.note)}</td>` : ''}
       <td><button class="ibtn" data-act="editReal" data-id="${esc(t.id)}" title="編輯">✎</button></td></tr>`;
@@ -3695,6 +3702,56 @@ function renderRealBatch() {
   const ids = [...A.rsel], pend = A.s.real.filter(t => ids.indexOf(t.id) >= 0 && !t.confirmed).length;
   el.innerHTML = `<b>已選 ${ids.length} 筆</b>${pend ? `<button class="btn sm primary" data-act="rbConfirm">確認 ${pend} 筆</button>` : ''}<button class="btn sm danger" data-act="rbDel">刪除</button><button class="btn sm" data-act="rbClear">取消選取</button>`;
 }
+/**
+ * 額外取得：質押收益、利息、空投、贈與等沒有成本的增加。
+ * 記成一筆「收益」類的真實交易（買、價格 0），持倉跟著增加，不算進法幣淨投入。
+ * 可以直接填「這次增加多少」，或填「錢包／交易所顯示的實際餘額」，由 App 算出差額。
+ */
+function openGain(asset) {
+  const pick = A.s.assets.filter(a => ['現金', '負債', '不動產'].indexOf(catOf(a)) < 0 && (holdingOf(a.name) || A.s.real.some(t => inAcct(t) && t.asset === a.name)));
+  if (!asset || !A.am[asset]) asset = (pick.find(a => /^(ETH|ADA)$/.test(a.name)) || pick[0] || A.s.assets[0] || { name: '' }).name;
+  if (!asset) return toast('目前帳戶沒有資產', true);
+  const srcs = ['質押收益', '利息', '空投', '贈與', '其他'];
+  modal(`<h3>額外取得</h3>
+    <p class="muted small" style="margin-top:0">質押收益、利息、空投、別人贈與等<b>沒有成本</b>的增加。會記成一筆「收益」類的真實交易（價格 0），持倉跟著增加，不算進法幣淨投入。帳戶「${esc(A.acct)}」。</p>
+    <div class="seg" id="gM" style="margin-bottom:10px"><button type="button" data-v="bal" class="on">填目前實際餘額</button><button type="button" data-v="add">填這次增加多少</button></div>
+    <div class="fg"><label>資產<select id="gA">${pick.concat(pick.some(a => a.name === asset) ? [] : [A.am[asset]]).filter(Boolean).map(a => `<option ${a.name === asset ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <label><span id="gQl">實際餘額</span><input type="number" step="any" id="gQ" inputmode="decimal"></label>
+      <label>來源<select id="gS">${srcs.map(x => `<option>${x}</option>`).join('')}</select></label>
+      <label>時間<input type="datetime-local" id="gT" value="${toLocalInput()}"></label>
+      <label class="full">備註<input type="text" id="gN" placeholder="例如 Lido、Binance 理財、某某送的"></label></div>
+    <div class="gainpv" id="gP"></div>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok" id="gOk">記錄</button></div>`, act => {
+    if (act !== 'ok') return;
+    const r = calc();
+    if (r.err) return toast(r.err, true);
+    closeModal();
+    const src = $('gS').value, note = $('gN').value.trim();
+    call('api_saveReal', [{ id: '', acct: A.acct, asset: r.asset, side: '買', time: r.t, price: 0, qty: r.d, fee: '', exch: '', note: src + (note ? '：' + note : ''), ccy: nativeCcy(r.asset), kind: '收益' }],
+      () => { toast(`已記錄 ${r.asset} ＋${fq(r.d, r.asset)}（${src}）`); render(); });
+  });
+  let mode = 'bal';
+  const calc = () => {
+    const a = $('gA').value, q = holdingOf(a) || 0, v = num($('gQ').value), t = fromLocalInput($('gT').value) || Date.now();
+    const h = A.s.holdings.find(x => x.acct === A.acct && x.asset === a), u = esc(unitOf(a));
+    const out = { asset: a, q: q, t: t, u: u };
+    if (v === null || !isFinite(v)) { out.err = mode === 'bal' ? '請填目前實際餘額' : '請填增加的數量'; return out; }
+    out.d = roundTo(mode === 'bal' ? v - q : v, Math.max(qdOf(a), 8));
+    if (!(out.d > 0)) out.err = mode === 'bal' ? `實際餘額沒有比 App 裡的持倉（${fq(q, a)}）多；少了的話請用「調整基準」` : '數量要大於 0';
+    else if (h && h.t0 && t <= h.t0) out.err = `時間要在基準時間（${shortDay(h.t0)}）之後，才會算進持倉`;
+    return out;
+  };
+  const upd = () => {
+    $('gQl').textContent = mode === 'bal' ? `實際餘額（${unitOf($('gA').value)}）` : `增加數量（${unitOf($('gA').value)}）`;
+    const r = calc();
+    $('gP').innerHTML = `App 裡目前持倉 <b>${fq(r.q, r.asset)}</b> ${r.u}` + (r.d > 0 && !r.err ? `　→　記一筆 <b class="up">＋${fq(r.d, r.asset)}</b> ${r.u}　→　之後 <b>${fq(r.q + r.d, r.asset)}</b> ${r.u}` : r.err && $('gQ').value !== '' ? `<div class="err small" style="margin-top:4px">${esc(r.err)}</div>` : '');
+    $('gOk').disabled = !!r.err;
+  };
+  $('gM').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.v; [...$('gM').children].forEach(x => x.classList.toggle('on', x === b)); upd(); $('gQ').focus(); };
+  ['gA', 'gQ', 'gT'].forEach(id => { $(id).addEventListener('input', upd); $(id).addEventListener('change', upd); });
+  $('gS').value = A.am[asset] && catOf(A.am[asset]) === '加密貨幣' ? '質押收益' : '其他';
+  upd();
+}
 function openReal(id) {
   const s = A.s, t = id ? A.raw.real.find(x => x.id === id) : null;
   const asset = t ? t.asset : (A.rf.asset !== '全部' ? A.rf.asset : A.asset);
@@ -3707,7 +3764,7 @@ function openReal(id) {
       <label>價格<input type="number" step="any" id="rP" value="${t ? t.price : ''}" placeholder="轉入／轉出可填 0"></label>
       <label><span>數量（<span class="rUnit"></span>）</span><input type="number" step="any" id="rQ" value="${t ? t.qty : ''}"></label>
       <label>價格的幣別<select id="rC">${['USD', 'TWD', 'CNY', 'HKD'].map(c => `<option value="${c}">${c}</option>`).join('')}</select></label>
-      <label>類型<select id="rK"><option value="法幣">法幣（用錢買賣）</option><option value="幣幣">幣幣（用別的幣換，不算投入）</option><option value="轉帳">轉帳（送出／收到）</option></select></label>
+      <label>類型<select id="rK"><option value="法幣">法幣（用錢買賣）</option><option value="幣幣">幣幣（用別的幣換，不算投入）</option><option value="轉帳">轉帳（送出／收到）</option><option value="收益">收益（質押、利息、空投、贈與，零成本）</option></select></label>
       <input type="hidden" id="rF" value="${t && t.fee !== null ? t.fee : ''}">
       <label>交易所／券商<input type="text" id="rE" value="${esc(t ? t.exch : s.settings.defExch)}"></label>
       <label class="full">備註<input type="text" id="rN" value="${esc(t ? t.note : '')}"></label></div>
@@ -4411,6 +4468,22 @@ PDF 元件載入失敗（網路）⇒PDF library failed to load (network)
 幣幣⇒Swap
 轉帳⇒Transfer
 轉帳，沒有買賣⇒Transfer, no trade
+收益⇒Income
+額外取得⇒Extra received
+＋ 額外取得⇒＋ Extra received
+＋ 額外取得…⇒＋ Extra received…
+＋ 記一筆額外取得⇒＋ Record extra received
+填目前實際餘額⇒Enter actual balance
+填這次增加多少⇒Enter amount added
+質押收益⇒Staking rewards
+利息⇒Interest
+空投⇒Airdrop
+贈與⇒Gift
+來源⇒Source
+記錄⇒Record
+收益（質押、利息、空投、贈與，零成本）⇒Income (staking, interest, airdrop, gift; zero cost)
+額外取得（質押收益、利息、空投、贈與），沒有成本⇒Extra received (staking, interest, airdrop, gift); no cost
+（質押收益、空投、贈與）⇒(staking, airdrops, gifts)
 用別的幣換的，不算法幣投入⇒Paid with another coin; not fiat investment
 交易所／券商⇒Exchange / broker
 匯入真實交易紀錄⇒Import trades
@@ -5250,6 +5323,7 @@ document.addEventListener('click', e => {
     case 'rfPick': A.rf.asset = d.asset; if (!RZ.days) { RZ.a = 0; RZ.b = 1000; } return render();
     case 'editReal': return openReal(d.id);
     case 'addReal': return openReal(null);
+    case 'gainAdd': return openGain(d.asset || '');
     case 'fetchLogos': return fetchLogos();
     case 'realImport': return openRealImport();
     case 'realConfirm': return call('api_confirmReal', [[d.id]], () => { toast('已確認'); render(); });

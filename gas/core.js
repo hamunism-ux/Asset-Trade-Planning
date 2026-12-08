@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.72';
+const APP_VER = '3.73';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -863,7 +863,8 @@ function aiContext_(acct, asset) {
     const q = l => l.reduce((x, t) => x + (num_(t.qty) || 0), 0), v = l => l.reduce((x, t) => x + (num_(t.qty) || 0) * px(t), 0);
     const fiat = reals.filter(r => realKind_(r.kind, r.note) === '法幣');
     const net = v(fiat.filter(r => str_(r.side) === '買')) - v(fiat.filter(r => str_(r.side) === '賣'));
-    L.push(`\n真實交易紀錄（使用者實際成交的買賣，含掛單以外的交易）：買入 ${rb.length} 筆 ${round_(q(rb), a.qd)}（均價 ${q(rb) ? round_(v(rb) / q(rb), a.pd) : '-'}）；賣出 ${rs.length} 筆 ${round_(q(rs), a.qd)}（均價 ${q(rs) ? round_(v(rs) / q(rs), a.pd) : '-'}）；淨部位 ${round_(q(rb) - q(rs), a.qd)} ${asset}；法幣淨投入（只算用錢買賣，不含幣幣交換與轉帳）${net > 0 ? round_(net, 0) + ' ' + a.ccy : '已全部回本（多收回 ' + round_(-net, 0) + ' ' + a.ccy + '）'}`);
+    const gain = q(reals.filter(r => realKind_(r.kind, r.note) === '收益' && str_(r.side) === '買'));
+    L.push(`\n真實交易紀錄（使用者實際成交的買賣，含掛單以外的交易）：買入 ${rb.length} 筆 ${round_(q(rb), a.qd)}（均價 ${q(rb) ? round_(v(rb) / q(rb), a.pd) : '-'}）；賣出 ${rs.length} 筆 ${round_(q(rs), a.qd)}（均價 ${q(rs) ? round_(v(rs) / q(rs), a.pd) : '-'}）；淨部位 ${round_(q(rb) - q(rs), a.qd)} ${asset}；法幣淨投入（只算用錢買賣，不含幣幣交換與轉帳）${net > 0 ? round_(net, 0) + ' ' + a.ccy : '已全部回本（多收回 ' + round_(-net, 0) + ' ' + a.ccy + '）'}${gain ? '；其中額外取得（質押收益、空投、贈與，零成本）' + round_(gain, a.qd) + ' ' + asset : ''}`);
     const rr = reals.filter(r => r.time instanceof Date).sort((x, y) => y.time - x.time).slice(0, 8);
     if (rr.length) { L.push('最近真實交易：'); rr.forEach(r => L.push(`${fmtD(r.time)} ${str_(r.side)} ${num_(r.qty)} @ ${round_(px(r), a.pd)}${str_(r.note) ? '（' + str_(r.note).slice(0, 30) + '）' : ''}`)); }
   }
@@ -1329,7 +1330,7 @@ function api_refreshPrices() {
 }
 
 // 真實交易的類型：法幣（用錢買賣）、幣幣（用別的幣換）、轉帳（送出／收到，沒有買賣）
-const REAL_KINDS = ['法幣', '幣幣', '轉帳'];
+const REAL_KINDS = ['法幣', '幣幣', '轉帳', '收益'];   // 收益：質押、利息、空投、贈與（買、價格 0，不算法幣投入）
 function realKind_(kind, note) {
   kind = str_(kind);
   if (REAL_KINDS.indexOf(kind) >= 0) return kind;
@@ -1337,6 +1338,7 @@ function realKind_(kind, note) {
 }
 function guessKind_(note) {
   const n = str_(note);
+  if (/質押|staking|stak|利息|interest|reward|airdrop|空投|贈與|獲贈|額外取得/i.test(n)) return '收益';
   if (/轉出|轉入|give to|receive from|received from|transfer|送出|收到/i.test(n)) return '轉帳';
   if (/換成|換入|幣幣|exchange|swap|convert|hard fork|分叉|投入 |buy from (eth|btc|ada|usdt|usdc)/i.test(n)) return '幣幣';
   return '法幣';
