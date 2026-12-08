@@ -10,7 +10,7 @@
 <style>
 /* 研究室工具：配合「資產紀錄與交易規劃」的配色與元件 */
 :root { --plane:#edf0f3; --card:#fff; --sunk:#f4f6f8; --ink:#17212b; --ink2:#4b5866; --muted:#7a8592; --line:#dce1e7; --line2:#ebeef2;
-  --accent:#2f6aa3; --accent-wash:#e8eff7; --good:#0b7a45; --bad:#b3261e; --warn:#9a5b00; --a:#0b7a45; --b:#b26b00;
+  --accent:#2f6aa3; --accent-wash:#e8eff7; --ref:#6a4c9c; --ref-wash:#f2eef8; --good:#0b7a45; --bad:#b3261e; --warn:#9a5b00; --a:#0b7a45; --b:#b26b00;
   --font:"IBM Plex Sans","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme: light }
 * { box-sizing: border-box }
 html, body { margin: 0; background: var(--plane); color: var(--ink); font: 13.5px/1.6 var(--font); -webkit-text-size-adjust: 100%; font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased }
@@ -72,6 +72,14 @@ svg text { font-family: var(--font) }
 details { margin-top: 4px } summary { cursor: pointer; color: var(--ink2); font-size: 13px }
 .meth { font-size: 12.5px; color: var(--ink2); line-height: 1.7; margin: 8px 0 0; padding-left: 18px }
 .err { color: var(--bad) }
+.rfs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 12.5px; color: var(--ink2) }
+.rfs button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink2); padding: 2px 10px; cursor: pointer }
+.rfs button b { font-weight: 600; color: var(--ink) }
+.rfs button.on { border-color: var(--ref); background: var(--ref-wash); color: var(--ink) }
+.rfs button.on b { color: var(--ref) }
+.rfs button.bad { border-style: dashed; color: var(--muted) }
+.rfs button:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.rt tr.me td { font-weight: 600; background: var(--sunk) }
 @media (max-width: 640px) {
   .card { padding: 14px 12px } .kpi { grid-template-columns: 1fr 1fr } .sug { grid-template-columns: 1fr }
   .mx td, .mx th { width: 44px; min-width: 44px; height: 30px; font-size: 11.5px }
@@ -103,7 +111,9 @@ const spct = (v, d) => { if (v == null || !isFinite(v)) return '—'; const t = 
 const usd = v => (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
 // 不參與相關性的類別：現金、負債的價格不會動（報酬恆為 0）；不動產、私募基金是手動估值，沒有市場價格歷史
 const SKIP = { '現金': '現金：以本身幣別計價格不變，報酬恆為 0，相關性沒有意義', '負債': '負債：金額固定，不是投資部位', '不動產': '不動產：手動估值，沒有市場價格歷史', '基金': '基金：手動估值（淨值），沒有市場價格歷史' };
-const S = { data: null, hist: {}, loading: false, win: 156, mode: 'half', cap: 0.5, view: 'asset' };
+const S = { data: null, hist: {}, loading: false, win: 156, mode: 'half', cap: 0.5, view: 'asset', ref: {}, refOn: { SPY: 1, QQQ: 1, '0050': 1 } };
+// 參考標的：只拿來對照（畫在圖上、比較波動與報酬），不參與建議配置
+const REFS = [['SPY', '標普 500'], ['QQQ', '那斯達克 100'], ['0050', '台灣 50'], ['VT', '全球股市'], ['TLT', '美國長期公債'], ['2800', '恆生指數']];
 
 // ── 和外層 App 溝通：收資產、請 App 代抓歷史價格 ──
 const WAIT = {};
@@ -162,6 +172,20 @@ async function load() {
     S.loading = false;
   }
   run();
+  loadRefs();
+}
+async function loadRefs() {
+  if (S.refBusy) return;
+  const need = REFS.map(r => r[0]).filter(k => S.refOn[k] && !S.ref[k]);
+  if (!need.length) return;
+  S.refBusy = true;
+  for (const k of need) {
+    try { const r = await rpc('api_refHistory', [k]); S.ref[k] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note }; }
+    catch (e) { S.ref[k] = { pts: [], err: e.message }; }
+  }
+  S.refBusy = false;
+  if (S.data && !S.loading) run();
+  loadRefs();   // 讀取中又點了別的
 }
 
 // ── 統計 ──
@@ -175,9 +199,9 @@ function series(names) {
   const end = Math.min(...out.ok.map(n => last[n])), start = end - S.win;
   const keep = out.ok.filter(n => { let c = 0; for (let k = start; k <= end; k++) if (maps[n].has(k)) c++; if (c < S.win * 0.8) { out.drop.push([n, '這段期間資料不足（' + c + ' 週）']); return false; } return true; });
   const keys = []; for (let k = start; k <= end; k++) if (keep.every(n => maps[n].has(k))) keys.push(k);
-  const R = keep.map(() => []);
-  for (let i = 1; i < keys.length; i++) { if (keys[i] - keys[i - 1] > 2) continue; keep.forEach((n, j) => R[j].push(maps[n].get(keys[i]) / maps[n].get(keys[i - 1]) - 1)); }
-  out.names = keep; out.R = R; out.from = keys[0]; out.to = keys[keys.length - 1];
+  const R = keep.map(() => []), pairs = [];
+  for (let i = 1; i < keys.length; i++) { if (keys[i] - keys[i - 1] > 2) continue; pairs.push([keys[i - 1], keys[i]]); keep.forEach((n, j) => R[j].push(maps[n].get(keys[i]) / maps[n].get(keys[i - 1]) - 1)); }
+  out.names = keep; out.R = R; out.pairs = pairs; out.from = keys[0]; out.to = keys[keys.length - 1];
   return out;
 }
 const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
@@ -246,10 +270,11 @@ function run() {
   if (sugA && sugA.r <= cur.r + 0.002) sugA = { same: true };
   if (sugB && !sugB.same && sugB.s >= cur.s - 0.002) sugB = { same: true };
 
+  const refs = refStats(sr.pairs, R, w0, gm);
   let o = '';
   o += corrCard(names, A, Cor, R, w0);
   o += riskCard(names, A, C, sd, mu, muH, w0, cur);
-  o += frontierCard(names, sd, mu, F, cur, sugA, sugB);
+  o += frontierCard(names, sd, mu, F, cur, sugA, sugB, refs, stats(R, w0));
   o += sugCard(names, A, invTot, R, cur, sugA, sugB, cap, eqMode);
   o += `<section class="card"><details><summary>方法與限制</summary><ul class="meth">
     <li>報酬：每週收盤的週報酬（只用所有資產都有價格的那幾週），年化＝平均 × 52，波動＝標準差 × √52。</li>
@@ -309,29 +334,74 @@ function riskCard(names, A, C, sd, mu, muH, w0, cur) {
       <td>${pct(rc[i])}<span class="bar" style="width:${(Math.max(0, rc[i]) / mxR * 60).toFixed(0)}px"></span></td><td>${pct(sd[i])}</td><td class="${muH[i] >= 0 ? 'up' : 'dn'}">${spct(muH[i])}</td><td>${spct(mu[i])}</td></tr>`).join('') +
     `</tbody></table></div><ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul></section>`;
 }
-function frontierCard(names, sd, mu, F, cur, A, B) {
+/** 參考標的在同一段期間、同樣週期的波動、報酬，以及和你目前組合的相關性 */
+function refStats(pairs, R, w0, gm) {
+  const rp = pairs.map((_, t) => R.reduce((s, r, i) => s + w0[i] * r[t], 0));
+  return REFS.filter(r => S.refOn[r[0]]).map(([k, label]) => {
+    const h = S.ref[k];
+    if (!h) return { k, label, wait: true };
+    const m = new Map(); (h.pts || []).forEach(p => { if (p[1] > 0) m.set(wkey(p[0]), p[1]); });
+    const x = [], y = [];
+    pairs.forEach((p, t) => { if (m.has(p[0]) && m.has(p[1])) { x.push(m.get(p[1]) / m.get(p[0]) - 1); y.push(rp[t]); } });
+    if (!m.size) return { k, label, bad: h.err || h.note || '抓不到歷史價格' };
+    if (x.length < pairs.length * 0.8) return { k, label, bad: '這段期間資料不足（' + x.length + ' 週）' };
+    const mx = mean(x), my = mean(y), sx = Math.sqrt(x.reduce((s, v) => s + (v - mx) ** 2, 0) / (x.length - 1)), sy = Math.sqrt(y.reduce((s, v) => s + (v - my) ** 2, 0) / (y.length - 1));
+    const c = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0) / (x.length - 1) / (sx * sy);
+    let v = 1, peak = 1, dd = 0; x.forEach(r => { v *= 1 + r; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); });
+    const muH = mx * 52, r = S.mode === 'hist' ? muH : S.mode === 'half' ? 0.5 * muH + 0.5 * gm : gm;
+    return { k, label, s: sx * Math.sqrt(52), r, muH, cagr: Math.pow(v, 52 / x.length) - 1, dd, corr: c };
+  });
+}
+function frontierCard(names, sd, mu, F, cur, A, B, refs, st0) {
   const host = document.querySelector('.wrap'), W0 = host ? host.clientWidth - 34 : 680, small = W0 < 560;
-  const W = small ? Math.max(300, W0) : Math.min(900, Math.max(680, W0)), H = small ? 300 : 380, L = 48, Rm = 14, T = 14, Bm = 36;
-  const xs = sd.concat(F.map(p => p.s), [cur.s]), ys = mu.concat(F.map(p => p.r), [cur.r]);
+  const W = small ? Math.max(300, W0) : Math.min(900, Math.max(680, W0)), H = small ? 310 : 390, L = 48, Rm = 14, T = 26, Bm = 36;
+  const RF = (refs || []).filter(r => r.s != null);
+  const xs = sd.concat(F.map(p => p.s), [cur.s], RF.map(r => r.s)), ys = mu.concat(F.map(p => p.r), [cur.r], RF.map(r => r.r));
   const x1 = Math.max(...xs) * 1.08, y0 = Math.min(0, Math.min(...ys)) - 0.02, y1 = Math.max(...ys) + 0.03;
   const X = v => L + v / x1 * (W - L - Rm), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - Bm);
   let g = '';
   const step = x1 > 0.8 ? 0.2 : x1 > 0.4 ? 0.1 : 0.05; for (let v = 0; v <= x1 + 1e-9; v += step) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - Bm}" stroke="#ebeef2"/><text x="${X(v)}" y="${H - Bm + 16}" font-size="11" fill="#7a8592" text-anchor="middle">${Math.round(v * 100)}%</text>`;
   const ys2 = (y1 - y0) > 0.6 ? 0.2 : (y1 - y0) > 0.3 ? 0.1 : 0.05; for (let v = Math.ceil(y0 / ys2) * ys2; v <= y1 + 1e-9; v += ys2) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="${Math.abs(v) < 1e-9 ? '#b9c2cc' : '#ebeef2'}"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" fill="#7a8592" text-anchor="end">${Math.round(v * 100)}%</text>`;
-  g += `<text x="${(L + W - Rm) / 2}" y="${H - 4}" font-size="11.5" fill="#4b5866" text-anchor="middle">年化波動（風險）→</text><text x="12" y="${T + 8}" font-size="11.5" fill="#4b5866">預期報酬</text>`;
+  g += `<text x="${(L + W - Rm) / 2}" y="${H - 4}" font-size="11.5" fill="#4b5866" text-anchor="middle">年化波動（風險）→</text><text x="12" y="13" font-size="11.5" fill="#4b5866">預期報酬</text>`;
   const fr = F.slice().sort((a, b) => a.s - b.s);
   g += `<path d="${fr.map((p, i) => (i ? 'L' : 'M') + X(p.s).toFixed(1) + ' ' + Y(p.r).toFixed(1)).join('')}" fill="none" stroke="#2f6aa3" stroke-width="2"/>`;
   const placed = [[X(cur.s), Y(cur.r)]];
   names.map((n, i) => i).sort((a, b) => sd[b] - sd[a]).forEach(i => { const n = names[i], x = X(sd[i]), y = Y(mu[i]);
     g += `<circle cx="${x}" cy="${y}" r="3.5" fill="#b9c2cc"><title>${esc(n)}：波動 ${pct(sd[i])}、預期報酬 ${spct(mu[i])}</title></circle>`;
     // 名稱太擠就只留點（滑過看名稱）
-    if (placed.every(p => Math.abs(p[0] - x) > 46 || Math.abs(p[1] - y) > 13)) { placed.push([x, y]); g += `<text x="${x + 5}" y="${y + 4}" font-size="10.5" fill="#7a8592">${esc(n)}</text>`; } });
+    if (placed.every(p => Math.abs(p[0] - x) > 46 || Math.abs(p[1] - y) > 13)) { placed.push([x, y, n]); g += `<text x="${x + 5}" y="${y + 4}" font-size="10.5" fill="#7a8592">${esc(n)}</text>`; } });
+  // 參考標的：紫色空心點。名稱找一個不壓到其他名稱、也不蓋到其他點的位置（右、左、上、下、四個斜角）
+  const tw = t => [...String(t)].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 11 : 6.8), 0);
+  const boxes = placed.slice(1).map(p => ({ x0: p[0] + 3, x1: p[0] + 6 + tw(p[2]) * 0.95, y0: p[1] - 7, y1: p[1] + 5 })).concat([{ x0: X(cur.s) + 7, x1: X(cur.s) + 36, y0: Y(cur.r) - 8, y1: Y(cur.r) + 6 }]);
+  const dots = RF.map(r => [X(r.s), Y(r.r)]).concat([[X(cur.s), Y(cur.r)]], [A, B].filter(p => p && !p.same).map(p => [X(p.s), Y(p.r)]));
+  RF.forEach((r, ri) => { const x = X(r.s), y = Y(r.r);
+    g += `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#6a4c9c" stroke-width="2"><title>${esc(r.k)} ${esc(r.label)}（參考）：波動 ${pct(r.s)}、預期報酬 ${spct(r.r)}</title></circle>`; });
+  RF.forEach((r, ri) => { const x = X(r.s), y = Y(r.r), w = tw(r.k);
+    const spots = [[x + 8, y + 4, 'start'], [x - 8, y + 4, 'end'], [x, y - 9, 'middle'], [x, y + 17, 'middle'], [x + 6, y - 7, 'start'], [x + 6, y + 14, 'start'], [x - 6, y - 7, 'end'], [x - 6, y + 14, 'end']];
+    const rect = ([tx, ty, an]) => { const x0 = an === 'start' ? tx : an === 'end' ? tx - w : tx - w / 2; return { x0: x0 - 2, x1: x0 + w + 2, y0: ty - 10, y1: ty + 3 }; };
+    const bad = b => boxes.filter(o => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1).length * 2 +
+      dots.filter((d, di) => di !== ri && d[0] > b.x0 - 5 && d[0] < b.x1 + 5 && d[1] > b.y0 - 5 && d[1] < b.y1 + 5).length + (b.x0 < L || b.x1 > W - Rm ? 3 : 0);
+    let best = spots[0], bs = 1e9; for (const sp of spots) { const v = bad(rect(sp)); if (v < bs) { bs = v; best = sp; } if (!v) break; }
+    boxes.push(rect(best));
+    g += `<text x="${best[0]}" y="${best[1]}" font-size="11" font-weight="600" fill="#6a4c9c" text-anchor="${best[2]}">${esc(r.k)}</text>`; });
   const pt = (p, c, lb) => p && !p.same ? `<circle cx="${X(p.s)}" cy="${Y(p.r)}" r="6.5" fill="${c}" stroke="#fff" stroke-width="2"><title>${lb}：波動 ${pct(p.s)}、預期報酬 ${pct(p.r)}</title></circle>` : '';
   g += pt(A, '#0b7a45', '同風險、報酬較高') + pt(B, '#b26b00', '同報酬、風險較低');
   g += `<circle cx="${X(cur.s)}" cy="${Y(cur.r)}" r="6.5" fill="#17212b" stroke="#fff" stroke-width="2"><title>目前：波動 ${pct(cur.s)}、預期報酬 ${pct(cur.r)}</title></circle><text x="${X(cur.s) + 9}" y="${Y(cur.r) + 4}" font-size="11.5" font-weight="600" fill="#17212b">目前</text>`;
-  return `<section class="card"><h2>風險與預期報酬</h2><p class="lead">藍線是「在你這些資產之間，各種風險下能做到的最高預期報酬」（效率前緣）。目前的配置離藍線越遠，越有調整空間。</p>
+  const chips = '<div class="rfs" id="refs"><span>對照：</span>' + REFS.map(([k, lb]) => { const on = !!S.refOn[k], r = (refs || []).find(x => x.k === k);
+    return `<button type="button" data-ref="${esc(k)}" class="${on ? 'on' : ''}${r && r.bad ? ' bad' : ''}" aria-pressed="${on}"${r && r.bad ? ` title="${esc(r.bad)}"` : ''}><b>${esc(k)}</b> ${esc(lb)}${r && r.wait ? '…' : r && r.bad ? '（抓不到）' : ''}</button>`; }).join('') + '</div>';
+  const shown = RF.slice().sort((a, b) => b.corr - a.corr);
+  let tbl = '';
+  if (shown.length) {
+    const like = shown[0];
+    const row = (nm, s, r, cagr, dd, c, me) => `<tr${me ? ' class="me"' : ''}><td>${nm}</td><td>${pct(s)}</td><td>${spct(r)}</td><td>${spct(cagr)}</td><td>${spct(dd)}</td><td>${c == null ? '—' : c.toFixed(2)}</td></tr>`;
+    tbl = `<div class="tw" style="margin-top:10px"><table class="rt" style="min-width:560px"><thead><tr><th>對照</th><th>年化波動</th><th>預期報酬</th><th>這段期間年化</th><th>最大回撤</th><th>和你的組合的相關性</th></tr></thead><tbody>` +
+      row('你目前的組合', cur.s, cur.r, st0.cagr, st0.dd, null, true) + shown.map(r => row(`<b>${esc(r.k)}</b> <span class="muted">${esc(r.label)}</span>`, r.s, r.r, r.cagr, r.dd, r.corr)).join('') + '</tbody></table></div>' +
+      `<div class="note">你目前的組合走勢最像 <b>${esc(like.k)}</b>（相關性 ${like.corr.toFixed(2)}）。波動 ${pct(cur.s)}，是 ${esc(like.k)}（${pct(like.s)}）的 ${(cur.s / like.s).toFixed(1)} 倍。對照標的用同一段期間、同樣的預期報酬算法，只用來比較，不放進建議配置。</div>`;
+  }
+  return `<section class="card"><h2>風險與預期報酬</h2><p class="lead">藍線是「在你這些資產之間，各種風險下能做到的最高預期報酬」（效率前緣）。目前的配置離藍線越遠，越有調整空間。紫色空心點是常見的指數 ETF，拿來對照。</p>
+    ${chips}
     <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:${W}px" role="img" aria-label="效率前緣">${g}</svg>
-    <div class="lg" style="flex-wrap:wrap;gap:6px 14px"><span>● <b style="color:#17212b">目前</b></span><span style="color:#0b7a45">● 同風險、報酬較高</span><span style="color:#b26b00">● 同報酬、風險較低</span><span>● 各資產</span></div></section>`;
+    <div class="lg" style="flex-wrap:wrap;gap:6px 14px"><span>● <b style="color:#17212b">目前</b></span><span style="color:#0b7a45">● 同風險、報酬較高</span><span style="color:#b26b00">● 同報酬、風險較低</span><span>● 各資產</span><span style="color:#6a4c9c">○ 對照指數</span></div>${tbl}</section>`;
 }
 function sugCard(names, A, invTot, R, cur, sA, sB, cap, eqMode) {
   const st0 = stats(R, cur.w);
@@ -357,6 +427,9 @@ function sugCard(names, A, invTot, R, cur, sA, sB, cap, eqMode) {
 }
 function wire() {
   const v = $('view'); if (v) v.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; run(); };
+  const rf = $('refs'); if (rf) rf.onclick = e => { const b = e.target.closest('button[data-ref]'); if (!b) return; const k = b.dataset.ref;
+    if (S.refOn[k]) delete S.refOn[k]; else { S.refOn[k] = 1; if (S.ref[k] && !(S.ref[k].pts || []).length) delete S.ref[k]; }
+    run(); loadRefs(); };
 }
 $('win').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.win = +b.dataset.v; [...$('win').children].forEach(x => x.classList.toggle('on', x === b)); if (S.data && !S.loading) run(); };
 $('mode').onchange = () => { S.mode = $('mode').value; if (S.data && !S.loading) run(); };
