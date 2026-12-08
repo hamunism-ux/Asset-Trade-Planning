@@ -598,7 +598,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.73';
+const APP_UI_VER = '3.74';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -3067,7 +3067,7 @@ function vSettings() {
     ${st.accounts.map(a => `<tr><td class="l"><span class="avaname"><button class="avabtn" data-act="avaPick" data-a="${esc(a)}" title="${isLocked(a) ? '請先切換到該帳戶並輸入密碼' : '換頭像'}">${avaHtml(a, 26)}</button><b>${esc(a)}</b></span>${a === A.acct ? ' <span class="pending" style="background:var(--accent-wash);color:var(--accent-ink)">目前</span>' : ''}</td>
       ${a === A.acct ? `<td>${cnt(s.orders, a)}</td><td>${cnt(s.trades, a)}</td><td>${cnt(s.real, a)}</td><td>${cnt(s.holdings, a)}</td>` : '<td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td>'}
       <td class="l">${hasPw(a) ? (UNLOCK.set.has(a) ? '🔓 已解鎖' : '🔒') : '<span class="muted">無</span>'}</td>
-      <td style="white-space:nowrap">${a === A.acct ? '' : `<button class="btn sm" data-act="acctUse" data-a="${esc(a)}">切換</button> `}${isLocked(a) ? '' : `<button class="btn sm" data-act="acctPw" data-a="${esc(a)}">${hasPw(a) ? '密碼' : '設密碼'}</button> `}${hasPw(a) && UNLOCK.set.has(a) ? `<button class="btn sm" data-act="acctLock" data-a="${esc(a)}">鎖上</button> ` : ''}<button class="btn sm" data-act="acctRen" data-a="${esc(a)}">改名</button> <button class="btn sm danger" data-act="acctDel" data-a="${esc(a)}" ${st.accounts.length <= 1 ? 'disabled' : ''}>刪除</button></td></tr>`).join('')}
+      <td style="white-space:nowrap">${a === A.acct ? '' : `<button class="btn sm" data-act="acctUse" data-a="${esc(a)}">切換</button> `}${isLocked(a) ? '' : `<button class="btn sm" data-act="acctPw" data-a="${esc(a)}">${hasPw(a) ? '密碼' : '設密碼'}</button> `}${hasPw(a) && UNLOCK.set.has(a) && bioCan() ? `<button class="btn sm" data-act="acctBio" data-a="${esc(a)}" title="${bioOn(a) ? '在這台裝置關閉' : '在這台裝置用生物辨識解鎖，不用打密碼'}">${bioOn(a) ? '關閉 ' + bioName() : '啟用 ' + bioName()}</button> ` : ''}${hasPw(a) && UNLOCK.set.has(a) ? `<button class="btn sm" data-act="acctLock" data-a="${esc(a)}">鎖上</button> ` : ''}<button class="btn sm" data-act="acctRen" data-a="${esc(a)}">改名</button> <button class="btn sm danger" data-act="acctDel" data-a="${esc(a)}" ${st.accounts.length <= 1 ? 'disabled' : ''}>刪除</button></td></tr>`).join('')}
     </tbody></table></div>
     <div class="row mt"><input type="text" id="newAcct" placeholder="新帳戶名稱" style="flex:1;min-width:120px"><button class="btn" data-act="acctAdd">＋ 新增帳戶</button></div></div>
   <div class="card"><h2>策略筆記 <small class="muted" style="font-weight:400">${esc(A.acct)} 專屬</small></h2><textarea id="sNotes" rows="10" placeholder="寫下這個帳戶的策略、目標…">${esc(st.notes[A.acct] || '')}</textarea>
@@ -4064,20 +4064,72 @@ function tryUnlock(acct, pw) {
 function renderLock() {
   window.__booted = true;
   const acct = A.acct;
-  view().innerHTML = `<div class="card setup" style="max-width:420px"><div style="text-align:center;margin-bottom:6px">${avaHtml(acct, 56)}</div><h2 style="justify-content:center">🔒 ${esc(acct)}</h2>
+  view().innerHTML = `<div class="card setup" style="max-width:420px"><div style="display:flex;justify-content:center;margin-bottom:6px">${avaHtml(acct, 56)}</div><h2 style="justify-content:center">🔒 ${esc(acct)}</h2>
     <p class="small muted">這個帳戶設有密碼，輸入後才能檢視與操作。右上角可以切換到其他帳戶。</p>
+    ${bioOn(acct) ? `<div style="text-align:center;margin:4px 0 14px"><button class="btn primary" data-act="lkBio" style="padding:9px 20px;font-size:15px">用 ${bioName()} 解鎖</button><div class="small muted" style="margin-top:8px">或輸入密碼</div></div>` : ''}
     <div class="fg"><label class="full">密碼<input type="password" id="lkPw" autocomplete="current-password"></label></div>
+    ${!bioOn(acct) && bioCan() ? `<label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="lkBioOn"> 解鎖後在這台裝置啟用 ${bioName()}（下次不用打密碼）</label>` : ''}
     <div id="lkMsg" class="small" style="color:var(--bad);min-height:18px"></div>
-    <div class="foot" style="justify-content:center"><button class="btn primary" data-act="lkGo">解鎖</button></div></div>`;
-  const inp = $('lkPw'); inp.focus();
+    <div class="foot" style="justify-content:center"><button class="btn ${bioOn(acct) ? '' : 'primary'}" data-act="lkGo">${bioOn(acct) ? '用密碼解鎖' : '解鎖'}</button></div></div>`;
+  const inp = $('lkPw'); if (!bioOn(acct)) inp.focus();
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') doUnlock(); });
+  // 有設定就自動跳出一次驗證（瀏覽器不允許自動跳出時，就等按按鈕）
+  if (bioOn(acct) && BIO.tried !== acct && document.visibilityState !== 'hidden') { BIO.tried = acct; bioUnlock(acct, true); }
 }
 function doUnlock() {
-  const pw = $('lkPw').value;
-  if (tryUnlock(A.acct, pw)) { toast('已解鎖「' + A.acct + '」'); render(); }
+  const pw = $('lkPw').value, want = $('lkBioOn') && $('lkBioOn').checked, acct = A.acct;
+  if (tryUnlock(acct, pw)) { toast('已解鎖「' + acct + '」'); if (want) bioEnable(acct); else render(); }
   else { $('lkMsg').textContent = '密碼不正確'; $('lkPw').value = ''; $('lkPw').focus(); }
 }
-function lockNow(acct) { UNLOCK.set.delete(acct); unlockSave(); render(); }
+function lockNow(acct) { UNLOCK.set.delete(acct); unlockSave(); BIO.tried = ''; render(); }
+// ── Face ID／Touch ID 解鎖（WebAuthn 通行金鑰）──
+// 帳戶密碼本來就是畫面上的隱私鎖；這裡只是用裝置的生物辨識取代「打密碼」這個動作。
+// 每台裝置各自設定（記在這台瀏覽器）；綁定當時的密碼，改了密碼要重新設定。
+// Google Apps Script 的網頁版被包在受限的框架裡叫不出生物辨識，只在手機版（GitHub Pages）提供。
+const BIO = { tried: '' };
+const bioName = () => /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Face ID' : /Macintosh/.test(navigator.userAgent) ? 'Touch ID' : '指紋／臉部辨識';
+function bioReg() { try { return JSON.parse(localStorage.getItem('alp.bio') || '{}') || {}; } catch (e) { return {}; } }
+function bioSave(r) { try { localStorage.setItem('alp.bio', JSON.stringify(r)); } catch (e) { /* 無 */ } }
+const b64u = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+function bioCan() { return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext) && (!GAS || window.__bioTest === true); }
+/** 這台裝置有沒有為這個帳戶設定（而且還對應目前的密碼） */
+function bioOn(acct) { const r = bioReg()[acct]; return !!(r && hasPw(acct) && r.pwh === A.raw.settings.pw[acct]); }
+async function bioEnable(acct) {
+  if (!bioCan()) return toast('這個瀏覽器不支援 ' + bioName() + '（電腦上的 Google 網頁版也不支援，請在手機版設定）', true);
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: rnd(32), rp: { name: '資產紀錄與交易規劃' },
+      user: { id: rnd(16), name: acct, displayName: acct + '（資產紀錄與交易規劃）' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+      timeout: 60000, attestation: 'none' } });
+    if (!cred) throw new Error('沒有建立');
+    const r = bioReg(); r[acct] = { id: b64u(cred.rawId), pwh: A.raw.settings.pw[acct], at: Date.now() }; bioSave(r);
+    toast(`已在這台裝置啟用 ${bioName()}：下次切到「${acct}」直接驗證即可`);
+  } catch (e) { toast(e && e.name === 'NotAllowedError' ? '已取消' : bioName() + ' 設定失敗：' + (e && e.message || e), true); }
+  render();
+}
+function bioDisable(acct) { const r = bioReg(); delete r[acct]; bioSave(r); toast(`已在這台裝置關閉「${acct}」的 ${bioName()}`); render(); }
+async function bioUnlock(acct, auto) {
+  const r = bioReg()[acct];
+  if (!r || !bioOn(acct)) return false;
+  try {
+    // 前一次（例如自動跳出、還在等）先取消，避免「已有請求在進行中」
+    try { if (BIO.ac) BIO.ac.abort(); } catch (e) { /* 無 */ }
+    const ac = BIO.ac = window.AbortController ? new AbortController() : null;
+    const as = await navigator.credentials.get(Object.assign({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: unb64u(r.id) }], userVerification: 'required', timeout: 60000 } }, ac ? { signal: ac.signal } : {}));
+    if (BIO.ac === ac) BIO.ac = null;
+    const flags = as && as.response && as.response.authenticatorData ? new Uint8Array(as.response.authenticatorData)[32] : 0;
+    if (!as || b64u(as.rawId) !== r.id || !(flags & 4)) throw new Error('驗證沒有通過');
+    if (A.acct !== acct || !bioOn(acct)) return false;
+    UNLOCK.set.add(acct); unlockSave(); toast('已解鎖「' + acct + '」'); render(); return true;
+  } catch (e) {
+    if (!auto && e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(bioName() + ' 沒有通過，請改用密碼', true);
+    return false;
+  }
+}
 function openPassword(acct) {
   const has = hasPw(acct);
   modal(`<h3>${has ? '更改／移除' : '設定'}「${esc(acct)}」的密碼</h3>
@@ -5128,6 +5180,9 @@ const I18N_WORDS = {};
 已同步⇒synced
 已複製⇒copied
 已解鎖⇒unlocked
+或輸入密碼⇒or enter the password
+用密碼解鎖⇒Unlock with password
+已取消⇒Cancelled
 已鎖上⇒locked
 已確認⇒confirmed
 已匯入⇒imported
@@ -5334,6 +5389,8 @@ document.addEventListener('click', e => {
     case 'rfLog': A.rf.log = A.rf.log === false ? true : false; return realChart();
     case 'phRefresh': PH.cache[A.rf.asset] = null; PH.fail[A.rf.asset] = ''; LS.del(phKey(A.rf.asset)); phLoad(A.rf.asset, true); return realChart();
     case 'lkGo': return doUnlock();
+    case 'lkBio': return bioUnlock(A.acct, false);
+    case 'acctBio': return bioOn(d.a) ? bioDisable(d.a) : bioEnable(d.a);
     case 'acctLock': return lockNow(d.a);
     case 'acctPw': return openPassword(d.a);
     case 'rbConfirm': return call('api_confirmReal', [[...A.rsel]], () => { toast('已確認'); A.rsel.clear(); render(); });
