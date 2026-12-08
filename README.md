@@ -62,7 +62,7 @@
 - **後端**：伺服器程式也是載入器從 GitHub 讀，**不用重新部署**。只有載入器本身（`Loader.gs`）改版時，才需要到「部署 → 管理部署作業」把部署編輯成新版本。
 
 ### 研究室的內建工具
-放在 `lab/<工具>/`，由 GitHub Pages 提供，在 `gas/App.html` 的 `LAB_BUILTIN` 登記（`src` 指到 Pages 網址）。目前有 `lab/mstr/`（MSTR 分析，資料由 `.github/workflows/mstr-data.yml` 每天自動更新，說明見該資料夾的 README）。`lab/correlation/`（資產相關性與配置，用 App 的 `api_priceHistory` 抓歷史價格），以及 `lab/btc-grid/`（BTC 網格體檢台，v3.66 從獨立 App 搬進來；後端在 `gas/core.js` 的 `api_grid*`，說明見該資料夾的 README）。`own: true` 的工具允許使用自己的瀏覽器儲存（記住參數），`rpc` 列出它可以請 App 代為呼叫的後端功能。service worker 只清自己 `ladder-` 開頭的快取（同一個 github.io 網域的其他 App 共用快取空間），研究室頁面（`lab/…`）各自快取，離線也能開。
+放在 `lab/<工具>/`，由 GitHub Pages 提供，在 `gas/App.html` 的 `LAB_BUILTIN` 登記（`src` 指到 Pages 網址）。目前有 `lab/mstr/`（MSTR 分析，資料由 `.github/workflows/mstr-data.yml` 每天自動更新，說明見該資料夾的 README）。`lab/correlation/`（資產相關性與配置，用 App 的 `api_priceHistory` 抓歷史價格；來源順序見該資料夾的 README），以及 `lab/btc-grid/`（BTC 網格體檢台，v3.66 從獨立 App 搬進來；後端在 `gas/core.js` 的 `api_grid*`，說明見該資料夾的 README）。`own: true` 的工具允許使用自己的瀏覽器儲存（記住參數），`rpc` 列出它可以請 App 代為呼叫的後端功能。service worker 只清自己 `ladder-` 開頭的快取（同一個 github.io 網域的其他 App 共用快取空間），研究室頁面（`lab/…`）各自快取，離線也能開。
 
 ### 發佈流程（維護者）
 1. 只改 `gas/App.html`（介面）與 `gas/core.js`（伺服器），兩邊的版本號（`APP_UI_VER`、`APP_VER`）一起加一。

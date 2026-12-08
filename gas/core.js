@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.70';
+const APP_VER = '3.71';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2729,6 +2729,7 @@ function syncResetKey() {
 
 // ───────────────────────── 歷史價格（真實交易紀錄的圖表用） ─────────────────────────
 const PH_SHEET = '歷史價格';
+const PH_FROM = '2013-01-01';
 /** 回傳 { asset, ccy, source, points: [[yyyy-MM-dd, price], ...]（每週）, updated } */
 function api_priceHistory(asset, force) {
   const a = readAssetRows_().find(x => x.name === asset);
@@ -2741,21 +2742,37 @@ function api_priceHistory(asset, force) {
   if (cached && !force && cached.points.length && daysBetween_(cached.updated, today) < 7) return cached;
   let res = null;
   const tries = [];
-  try { res = phYahoo_(a); tries.push('yahoo:' + (res ? res.points.length : 'x')); } catch (e) { tries.push('yahoo:' + e.message); }
-  if ((!res || res.points.length < 10) && (a.cg || !a.gf || /^CURRENCY:/.test(a.gf))) { try { const r4 = phKraken_(a); tries.push('kraken:' + (r4 ? r4.points.length : 'x')); if (r4 && (!res || r4.points.length > res.points.length)) res = r4; } catch (e) { tries.push('kraken:' + e.message); } }
-  if ((!res || res.points.length < 10) && a.cg) { try { const r2 = phCoinGecko_(a); tries.push('cg:' + (r2 ? r2.points.length : 'x')); if (r2 && (!res || r2.points.length > res.points.length)) res = r2; } catch (e) { tries.push('cg:' + e.message); } }
-  if ((!res || res.points.length < 10) && (a.gf || /^[A-Z]{2,6}$/.test(a.name))) { try { const r3 = phGoogleFinance_(a, sh); tries.push('gf:' + (r3 ? r3.points.length : 'x')); if (r3 && (!res || r3.points.length > res.points.length)) res = r3; } catch (e) { tries.push('gf:' + e.message); } }
+  // 依序試：Yahoo（已含分割調整）→ 加密貨幣：Kraken、CoinGecko → 股票：騰訊財經（美股、港股、A 股）、FinMind（台股）→ 黃金：PAXG、GLD → GOOGLEFINANCE
+  const thin = () => !res || res.points.length < 10;
+  const tryP = (tag, fn) => { try { const r = fn(); tries.push(tag + ':' + (r ? r.points.length : '略過')); if (r && r.points.length && (!res || r.points.length > res.points.length)) res = r; } catch (e) { tries.push(tag + ':' + e.message); } };
+  const metal = metalCode_(a), crypto = !metal && (a.cg || !a.gf || /^CURRENCY:/i.test(a.gf));
+  tryP('yahoo', () => phYahoo_(a));
+  if (thin() && crypto) tryP('kraken', () => phKraken_(a));
+  if (thin() && crypto && a.cg) tryP('cg', () => phCoinGecko_(a));
+  if (thin() && metal === 'XAU') tryP('paxg', () => phKraken_(a, 'PAXG'));
+  if (thin() && !crypto) { const tc = phTencentCode_(a); if (tc) tryP('tencent', () => phTencent_(a, tc)); }
+  if (thin() && !crypto) { const tw = phTwCode_(a); if (tw) tryP('finmind', () => phFinMind_(a, tw)); }
+  if (thin() && (a.gf || /^[A-Z]{2,6}$/.test(a.name))) tryP('gf', () => phGoogleFinance_(a, sh));
   console.log('priceHistory ' + asset + ' ' + tries.join(' | '));
   if (!res || !res.points.length) {
     if (cached && cached.points.length) return cached;
     return { asset: asset, ccy: a.ccy, source: '', points: [], updated: today, note: '抓不到歷史價格（' + tries.join('；') + '）' };
   }
-  // 存進工作表（整個資產重寫）
-  if (!sh) { sh = ss.insertSheet(PH_SHEET); sh.getRange(1, 1, 1, 5).setValues([['資產', '日期', '價格', '來源', '更新日']]).setFontWeight('bold'); sh.setFrozenRows(1); try { sh.hideSheet(); } catch (e) { /* 無 */ } }
-  const keep = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().filter(r => str_(r[0]) !== asset) : [];
-  const rows = keep.concat(res.points.map(p => [asset, p[0], p[1], res.source, today]));
-  sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 5).clearContent();
-  if (rows.length) { if (sh.getMaxRows() < rows.length + 1) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 1 - sh.getMaxRows()); sh.getRange(2, 2, rows.length, 1).setNumberFormat('@'); sh.getRange(2, 1, rows.length, 5).setValues(rows); }
+  // 只留 2013 年以後（老牌股票的 range=max 會有幾十年，工作表會變得很大、讀寫很慢）
+  res.points = res.points.filter(p => String(p[0]) >= PH_FROM);
+  // 存進工作表（整個資產重寫）。研究室會連續抓很多資產：上鎖避免同時改寫互相蓋掉；存檔失敗也照樣回傳資料
+  try {
+    const lock = LockService.getDocumentLock(); lock.waitLock(30000);
+    try {
+      sh = ss.getSheetByName(PH_SHEET);
+      if (!sh) { sh = ss.insertSheet(PH_SHEET); sh.getRange(1, 1, 1, 5).setValues([['資產', '日期', '價格', '來源', '更新日']]).setFontWeight('bold'); sh.setFrozenRows(1); try { sh.hideSheet(); } catch (e) { /* 無 */ } }
+      const keep = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().filter(r => str_(r[0]) !== asset && (r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : str_(r[1])) >= PH_FROM) : [];
+      const rows = keep.concat(res.points.map(p => [asset, p[0], p[1], res.source, today]));
+      sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), 5).clearContent();
+      if (rows.length) { if (sh.getMaxRows() < rows.length + 1) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 1 - sh.getMaxRows()); sh.getRange(2, 2, rows.length, 1).setNumberFormat('@'); sh.getRange(2, 1, rows.length, 5).setValues(rows); }
+      SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+  } catch (e) { console.warn('priceHistory 快取寫入失敗 ' + asset + '：' + e.message); }
   return { asset: asset, ccy: a.ccy, source: res.source, points: res.points, updated: today };
 }
 function daysBetween_(d1, d2) { return Math.round((new Date(d2) - new Date(d1)) / 864e5); }
@@ -2793,8 +2810,9 @@ function phYahooSymbol_(a) {
     if (ex === 'CURRENCY') return t.length === 6 ? t.slice(0, 3) + '-' + t.slice(3) : null;
     return t;
   }
-  if (/^\d{4,5}$/.test(gf)) return null;
-  if (a.cg || !gf) return a.name.toUpperCase() + '-' + a.ccy;   // 加密貨幣
+  const t = phTicker_(a);
+  if (/^\d{4,5}$/.test(t)) return a.ccy === 'TWD' ? t + '.TW' : ('0000' + t).slice(-4) + '.HK';   // 沒寫交易所的數字代碼
+  if (a.cg || !gf) return /^[A-Za-z0-9]{2,10}$/.test(a.name) ? a.name.toUpperCase() + '-' + a.ccy : null;   // 加密貨幣
   return null;
 }
 function phYahoo_(a) {
@@ -2803,11 +2821,17 @@ function phYahoo_(a) {
   const mult = (/\)\s*\*\s*(\d+(?:\.\d+)?)/.exec(String(a.gf || '')) || [0, 1])[1] * 1 || 1;
   const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
   let res = null, code = 0;
-  for (let i = 0; i < hosts.length; i++) {
-    const url = 'https://' + hosts[i] + '/v8/finance/chart/' + encodeURIComponent(sym) + '?range=max&interval=1wk';
-    res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' } });
-    code = res.getResponseCode();
-    if (code === 200) break;
+  // 共用 IP 常被 Yahoo 限流（429）：兩個主機各試一次，都被擋就停一下再試一輪
+  const p1 = Math.floor(new Date(PH_FROM + 'T00:00:00Z').getTime() / 1000), p2 = Math.floor(Date.now() / 1000) + 86400;
+  for (let round = 0; round < 2 && code !== 200; round++) {
+    if (round) Utilities.sleep(2000);
+    for (let i = 0; i < hosts.length; i++) {
+      const url = 'https://' + hosts[i] + '/v8/finance/chart/' + encodeURIComponent(sym) + '?period1=' + p1 + '&period2=' + p2 + '&interval=1wk';
+      res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' } });
+      code = res.getResponseCode();
+      if (code === 200) break;
+    }
+    if (code !== 429) break;
   }
   if (code !== 200) throw new Error('HTTP ' + code + '（' + sym + '）');
   const j = JSON.parse(res.getContentText());
@@ -2826,8 +2850,9 @@ function phYahoo_(a) {
   return { source: 'Yahoo Finance（' + sym + '，每週）', points: phWeekly_(pairs) };
 }
 /** Kraken 公開 OHLC：每週一點，最多 720 點（約 14 年），不用金鑰 */
-function phKraken_(a) {
-  const base = a.name.toUpperCase() === 'BTC' ? 'XBT' : a.name.toUpperCase();
+function phKraken_(a, baseOverride) {
+  const base = baseOverride || (a.name.toUpperCase() === 'BTC' ? 'XBT' : a.name.toUpperCase());
+  if (!/^[A-Z0-9]{2,10}$/.test(base)) return null;
   const quote = a.ccy === 'USD' ? 'USD' : 'USD';   // Kraken 以美元報價，其他幣別用匯率換
   const url = 'https://api.kraken.com/0/public/OHLC?pair=' + base + quote + '&interval=10080';
   const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
@@ -2839,7 +2864,7 @@ function phKraken_(a) {
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
   const pairs = j.result[key].map(r => [Utilities.formatDate(new Date(r[0] * 1000), tz, 'yyyy-MM-dd'), +r[4]]);
   if (a.ccy !== 'USD') { const fx = fxLatest_(); if (fx && fx[a.ccy]) pairs.forEach(p => { p[1] = p[1] * fx[a.ccy]; }); }
-  return { source: 'Kraken（' + base + '/USD，每週）', points: phWeekly_(pairs) };
+  return { source: 'Kraken（' + base + '/USD，每週' + (baseOverride === 'PAXG' ? '；PAXG 代幣追蹤金價' : '') + '）', points: phWeekly_(pairs) };
 }
 function phCoinGecko_(a) {
   const url = 'https://api.coingecko.com/api/v3/coins/' + encodeURIComponent(a.cg) + '/market_chart?vs_currency=' + a.ccy.toLowerCase() + '&days=365&interval=daily';
@@ -2851,6 +2876,83 @@ function phCoinGecko_(a) {
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
   return { source: 'CoinGecko（最近一年，每週）', points: phWeekly_(j.prices.map(p => [Utilities.formatDate(new Date(p[0]), tz, 'yyyy-MM-dd'), p[1]])) };
 }
+/** 取出代碼：GOOGLEFINANCE("X") 運算式取第一個 X，否則就是代碼欄本身 */
+function phTicker_(a) {
+  const gf = String(a.gf || '');
+  const m = /GOOGLEFINANCE\("([^"]+)"\)/i.exec(gf);
+  return m ? m[1] : (isGfExpr_(gf) ? '' : gf);
+}
+function phMult_(a) { return (/\)\s*\*\s*(\d+(?:\.\d+)?)/.exec(String(a.gf || '')) || [0, 1])[1] * 1 || 1; }
+/** 騰訊財經的代碼：美股 usAAPL.OQ、港股 hk00700、A 股 sh600519；台股不在這裡 */
+function phTencentCode_(a) {
+  const t = phTicker_(a), m = /^([A-Za-z]+):([A-Za-z0-9.\-]+)$/.exec(t);
+  if (metalCode_(a) === 'XAU') return 'usGLD.AM';   // 金價：用 GLD（實物黃金 ETF）的走勢代替
+  if (m) {
+    const ex = m[1].toUpperCase(), s = m[2].toUpperCase();
+    if (ex === 'HKG') return 'hk' + ('00000' + s).slice(-5);
+    if (ex === 'SHA') return 'sh' + s;
+    if (ex === 'SHE') return 'sz' + s;
+    if (ex === 'NASDAQ') return 'us' + s + '.OQ';
+    if (ex === 'NYSE') return 'us' + s + '.N';
+    if (/^(NYSEARCA|NYSEAMERICAN|NYSEMKT|AMEX)$/.test(ex)) return 'us' + s + '.AM';
+    if (/^(BATS|CBOE)$/.test(ex)) return 'us' + s;
+    return null;
+  }
+  if (/^\d{4,5}$/.test(t)) return a.ccy === 'TWD' ? null : 'hk' + ('00000' + t).slice(-5);   // 沒寫交易所的數字代碼：台幣當台股，其他當港股
+  if (/^[A-Z][A-Z.]{0,6}$/.test(t)) return 'us' + t;
+  return null;
+}
+function phTencent_(a, code) {
+  const today = Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd');
+  const get = c => {
+    const res = UrlFetchApp.fetch('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=' + encodeURIComponent(c) + ',week,' + PH_FROM + ',' + today + ',800,qfq', { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+    const j = JSON.parse(res.getContentText()), d = j && j.data && j.data[c];
+    if (!d || typeof d !== 'object') return { rows: [], d: null };
+    const k = Object.keys(d).find(x => /week$/i.test(x) && Array.isArray(d[x]) && d[x].length);
+    return { rows: k ? d[k] : [], d: d };
+  };
+  let got = get(code), used = code;
+  // 美股沒帶交易所後綴時，回應的 qt 會告訴我們完整代碼（例如 AAPL.OQ）
+  if (!got.rows.length && /^us/.test(code) && got.d && got.d.qt && Array.isArray(got.d.qt[code]) && /\./.test(String(got.d.qt[code][2] || ''))) { used = 'us' + got.d.qt[code][2]; got = get(used); }
+  if (!got.rows.length) throw new Error('無資料（' + code + '）');
+  const mult = metalCode_(a) ? 1 : phMult_(a);
+  const pairs = phSplitAdj_(phWeekly_(got.rows.map(r => [String(r[0]).slice(0, 10), +r[2] * mult])));
+  return { source: '騰訊財經（' + used + (metalCode_(a) ? '，用 GLD 走勢代替金價' : '') + '，每週）', points: pairs };
+}
+/** 台股代碼：TPE:2330、TWO:6488，或台幣計價的 4～6 位數字代碼 */
+function phTwCode_(a) {
+  const t = phTicker_(a), m = /^(TPE|TWO):([0-9A-Z]{4,6})$/i.exec(t);
+  if (m) return m[2].toUpperCase();
+  return a.ccy === 'TWD' && /^\d{4,6}[A-Z]?$/.test(t) ? t : null;
+}
+/** FinMind 公開資料（台股每日收盤，不用金鑰，有每小時次數上限） */
+function phFinMind_(a, id) {
+  const res = UrlFetchApp.fetch('https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=' + encodeURIComponent(id) + '&start_date=' + PH_FROM, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+  const j = JSON.parse(res.getContentText());
+  if (!j || j.status !== 200 || !Array.isArray(j.data)) throw new Error(String((j && j.msg) || '無資料').slice(0, 80));
+  if (!j.data.length) throw new Error('無資料（' + id + '）');
+  const mult = phMult_(a);
+  const pairs = phSplitAdj_(phWeekly_(j.data.map(r => [String(r.date).slice(0, 10), +r.close * mult])));
+  return { source: 'FinMind（台股 ' + id + '，每週）', points: pairs };
+}
+/**
+ * 沒做分割調整的報價（騰訊、FinMind）：一週內價格剛好變成約 1/k 或 k 倍（k＝2、3、4、5、10、20…）視為股票分割／合併，
+ * 把之前的價格等比例調整，避免算出一週 −90% 這種假報酬。
+ */
+function phSplitAdj_(pts) {
+  const K = [2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50];
+  const out = pts.map(p => [p[0], p[1]]);
+  let f = 1;
+  for (let i = pts.length - 1; i >= 1; i--) {
+    const r = pts[i - 1][1] / pts[i][1];
+    if (r > 1.7) { const k = K.find(k => Math.abs(r / k - 1) < 0.15); if (k) f /= k; }
+    else if (r < 1 / 1.7) { const k = K.find(k => Math.abs(1 / r / k - 1) < 0.15); if (k) f *= k; }
+    out[i - 1][1] = round_(pts[i - 1][1] * f, 6);
+  }
+  return out;
+}
 /** 用 GOOGLEFINANCE 的歷史報價（在隱藏工作表暫時放一個公式） */
 function phGoogleFinance_(a, sh) {
   const gf = String(a.gf || '');
@@ -2858,7 +2960,8 @@ function phGoogleFinance_(a, sh) {
   const ticker = mm ? mm[1] : (gf && !isGfExpr_(gf) ? gf : 'CURRENCY:' + a.name.toUpperCase() + a.ccy);
   const mult = mm && mm[2] ? +mm[2] : 1;
   const ss = ss_();
-  const tmp = ss.insertSheet('_ph_' + Date.now());
+  const lock = LockService.getDocumentLock(); lock.waitLock(60000);
+  const tmp = ss.insertSheet('_ph_' + Date.now() + '_' + Math.floor(Math.random() * 1e4));
   try {
     tmp.getRange('A1').setFormula('=IFERROR(GOOGLEFINANCE("' + ticker + '","price",DATE(2013,1,1),TODAY(),"WEEKLY"),"")');
     SpreadsheetApp.flush();
@@ -2869,7 +2972,7 @@ function phGoogleFinance_(a, sh) {
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
     const pairs = v.filter(r => r[0] instanceof Date && num_(r[1]) > 0).map(r => [Utilities.formatDate(r[0], tz, 'yyyy-MM-dd'), num_(r[1]) * mult]);
     return { source: 'GOOGLEFINANCE（' + ticker + '，每週）', points: phWeekly_(pairs) };
-  } finally { ss.deleteSheet(tmp); }
+  } finally { try { ss.deleteSheet(tmp); } catch (e) { /* 已經刪掉 */ } lock.releaseLock(); }
 }
 
 // ───────────────────────── 小工具 ─────────────────────────

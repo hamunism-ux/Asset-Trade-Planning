@@ -137,7 +137,6 @@ function holdings() {
     if (a.cat === '負債') tot -= v; else tot += v;
     if (a.cat === '現金') cash += v;
     if (SKIP[a.cat]) return exc.push({ name: a.name, why: SKIP[a.cat] });
-    if (a.manual) return exc.push({ name: a.name, why: '價格是手動估值，沒有市場價格歷史' });
     if (!p) return exc.push({ name: a.name, why: '沒有現價或匯率' });
     inc.push({ name: a.name, cat: a.cat, ccy: a.ccy, v });
   });
@@ -153,12 +152,13 @@ async function load() {
     let done = 0; const tot = need.length;
     const prog = () => { $('assets').innerHTML = `<div class="prog">讀取歷史價格 ${done}/${tot}（第一次比較久，之後會快取）<i><b style="width:${tot ? done / tot * 100 : 0}%"></b></i></div>`; };
     prog();
-    const q = need.slice();
-    const worker = async () => { while (q.length) { const n = q.shift();
-      try { const r = await rpc('api_priceHistory', [n]); S.hist[n] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note }; }
-      catch (e) { S.hist[n] = { pts: [], err: e.message }; }
-      done++; prog(); } };
-    await Promise.all([worker(), worker(), worker()]);
+    // 一次抓一個（伺服器同時改寫快取工作表容易失敗）；失敗的最後再試一次
+    const force = !!S.forceNext; S.forceNext = false;
+    const one = async n => { try { const r = await rpc('api_priceHistory', [n, force]); S.hist[n] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note }; }
+      catch (e) { S.hist[n] = { pts: [], err: e.message }; } };
+    for (const n of need) { await one(n); done++; prog(); }
+    const bad = need.filter(n => !(S.hist[n].pts || []).length);
+    if (bad.length) { await new Promise(r => setTimeout(r, 1500)); for (const n of bad) await one(n); }
     S.loading = false;
   }
   run();
@@ -170,7 +170,7 @@ function series(names) {
   names.forEach(n => { const m = new Map(); (S.hist[n].pts || []).forEach(p => { if (p[1] > 0) m.set(wkey(p[0]), p[1]); }); maps[n] = m; last[n] = m.size ? Math.max(...m.keys()) : -1; });
   const top = Math.max(...names.map(n => last[n]));
   const out = { ok: [], drop: [] };
-  names.forEach(n => { if (last[n] < 0) out.drop.push([n, '抓不到歷史價格']); else if (last[n] < top - 4) out.drop.push([n, '歷史價格停在 ' + (last[n] < 0 ? '—' : '較早的日期') + '，太舊']); else out.ok.push(n); });
+  names.forEach(n => { if (last[n] < 0) out.drop.push([n, '抓不到歷史價格']); else if (last[n] < top - 4) out.drop.push([n, '歷史價格只到 ' + kd(last[n]) + '，太舊']); else out.ok.push(n); });
   if (!out.ok.length) return out;
   const end = Math.min(...out.ok.map(n => last[n])), start = end - S.win;
   const keep = out.ok.filter(n => { let c = 0; for (let k = start; k <= end; k++) if (maps[n].has(k)) c++; if (c < S.win * 0.8) { out.drop.push([n, '這段期間資料不足（' + c + ' 週）']); return false; } return true; });
@@ -207,18 +207,23 @@ function run() {
   const H = holdings();
   if (!H.inc.length) { $('assets').innerHTML = '<div class="note">目前帳戶沒有可以分析的投資部位（需要有市場價格的資產，例如股票、ETF、加密貨幣、黃金）。</div>'; $('out').innerHTML = ''; return; }
   const sr = series(H.inc.map(a => a.name));
-  const exc = H.exc.concat(sr.drop.map(d => ({ name: d[0], why: d[1] })));
+  const exc = H.exc;
+  const failed = sr.drop.map(d => { const h = S.hist[d[0]] || {}, x = h.err || h.note || '';
+    return { name: d[0], why: /^抓不到/.test(x) ? x : d[1] + (x ? '：' + x : '') }; });
   const names = sr.names || [], A = names.map(n => H.inc.find(a => a.name === n));
   const invTot = A.reduce((s, a) => s + a.v, 0);
   let h = '<div class="chips">' + A.map(a => `<span class="chip"><b>${esc(a.name)}</b><span>${pct(a.v / invTot, 0)}</span></span>`).join('') + '</div>';
   const notes = [];
+  if (failed.length) notes.push(`<b>抓不到足夠的歷史價格，暫時沒算進去：</b>` + failed.map(x => `<div style="margin-top:3px"><b>${esc(x.name)}</b>：<span class="small">${esc(x.why).slice(0, 220)}</span></div>`).join('') +
+    `<div style="margin-top:8px"><button type="button" id="retry" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 12px;cursor:pointer">重新抓取這幾個</button></div>`);
   if (exc.length) { const g = {}; exc.forEach(x => (g[x.why] = g[x.why] || []).push(x.name));
-    notes.push(`<details><summary>另外 ${exc.length} 項不計入（現金、負債、手動估值，或抓不到足夠的歷史價格）</summary>` +
+    notes.push(`<details><summary>另外 ${exc.length} 項不計入（現金、負債、手動估值等）</summary>` +
       Object.keys(g).map(k => `<div style="margin-top:4px"><b>${g[k].map(esc).join('、')}</b>：${esc(k)}</div>`).join('') + '</details>'); }
   if (H.cash > 0 && H.tot > 0) notes.push(`你另有現金約 ${usd(H.cash)}（占總資產 ${pct(H.cash / H.tot, 0)}），不參與下面的分析；想讓整體波動再低，最直接的方法是提高現金比例（波動會等比例下降，預期報酬也一起下降）。`);
   if (names.length >= 2) notes.push(`期間：${kd(sr.from)} 到 ${kd(sr.to)}，共 ${sr.R[0].length} 週。各資產用自己的計價幣別算報酬（未計匯率變動）；比例以美元市值計，只算上面這些有市價的投資部位。`);
   h += notes.map(s => `<div class="note">${s}</div>`).join('');
   $('assets').innerHTML = h;
+  const rb = $('retry'); if (rb) rb.onclick = () => { failed.forEach(x => delete S.hist[x.name]); S.forceNext = true; load(); };
   if (names.length < 2) { $('out').innerHTML = '<section class="card"><div class="note">至少要有兩個有足夠歷史價格的資產才能分析相關性。</div></section>'; return; }
 
   const R = sr.R, C = cov(R), n = names.length, sd = C.map((r, i) => Math.sqrt(r[i]));
