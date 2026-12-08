@@ -1,0 +1,142 @@
+<div class="mstr-w mstr-my">
+<style>
+.mstr-my .my-wait{font-size:13px;color:var(--text-muted);background:var(--bg-neutral);border-radius:8px;padding:12px 14px;line-height:1.6}
+.mstr-my .my-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mstr-my .my-t{background:var(--bg-neutral);border-radius:8px;padding:10px 12px;min-width:0}
+.mstr-my .my-k{font-size:12px;color:var(--text-secondary)}
+.mstr-my .my-v{font-size:18px;font-weight:600;margin-top:2px;color:var(--text-primary)}
+.mstr-my .my-s{font-size:12px;color:var(--text-muted);margin-top:1px}
+.mstr-my .up{color:var(--text-success)}.mstr-my .dn{color:var(--text-danger)}
+.mstr-my h3{font-size:14px;font-weight:600;color:var(--text-primary);margin:18px 0 6px}
+.mstr-my .my-ev{margin:0;padding-left:20px;font-size:13.5px;line-height:1.7;color:var(--text-primary)}
+.mstr-my .my-ev li{margin:4px 0}
+.mstr-my .my-br{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-secondary);margin:6px 0}
+.mstr-my .my-br .lb{width:92px;flex:none}
+.mstr-my .my-track{flex:1;height:16px;position:relative;background:var(--bg-neutral);border-radius:4px}
+.mstr-my .my-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border-stronger)}
+.mstr-my .my-fill{position:absolute;top:0;bottom:0;border-radius:4px}
+.mstr-my .my-pc{width:62px;text-align:right;font-weight:600;color:var(--text-primary)}
+.mstr-my .my-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mstr-my .my-tw{overflow-x:auto;margin-top:4px}
+.mstr-my table{border-collapse:collapse;width:100%;min-width:620px;font-size:12.5px}
+.mstr-my th,.mstr-my td{padding:6px 8px;border-bottom:0.5px solid var(--border);text-align:right;white-space:nowrap}
+.mstr-my th{font-weight:500;color:var(--text-secondary);font-size:12px}
+.mstr-my th:first-child,.mstr-my td:first-child,.mstr-my td:nth-child(2){text-align:left}
+.mstr-my .b{color:var(--text-success);font-weight:600}.mstr-my .s{color:var(--text-danger);font-weight:600}
+.mstr-my .note{font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.6}
+.mstr-my button.more{margin-top:8px}
+@media (max-width:560px){.mstr-my .my-tiles{grid-template-columns:repeat(2,1fr)}.mstr-my .my-cmp{grid-template-columns:1fr}.mstr-my .my-br .lb{width:78px}}
+</style>
+<h2 class="sr-only">我的 MSTR：用帳戶的持股與交易紀錄做的分析</h2>
+<div data-my="wait" class="my-wait">在「資產紀錄與交易規劃 → 研究室」裡打開時，這裡會用目前帳戶的 MSTR 持股與真實交易紀錄，分析你的成本、報酬從哪裡來、和直接買比特幣比起來如何。</div>
+<div data-my="body" style="display:none">
+<div class="my-tiles">
+<div class="my-t"><div class="my-k">持有</div><div class="my-v" data-my="qty"></div><div class="my-s" data-my="qtys"></div></div>
+<div class="my-t"><div class="my-k">平均成本</div><div class="my-v" data-my="avg"></div><div class="my-s" data-my="avgs"></div></div>
+<div class="my-t"><div class="my-k">未實現損益</div><div class="my-v" data-my="un"></div><div class="my-s" data-my="uns"></div></div>
+<div class="my-t"><div class="my-k">已實現損益</div><div class="my-v" data-my="re"></div><div class="my-s" data-my="res"></div></div>
+</div>
+<h3>評估</h3>
+<ul class="my-ev" data-my="ev"></ul>
+<div data-my="decw">
+<h3>你的報酬從哪裡來（依買入金額加權）</h3>
+<div class="my-br"><span class="lb">比特幣漲跌</span><div class="my-track"><div class="my-mid"></div><div class="my-fill" data-my="fb"></div></div><span class="my-pc" data-my="cb"></span></div>
+<div class="my-br"><span class="lb">每股含幣量</span><div class="my-track"><div class="my-mid"></div><div class="my-fill" data-my="fs"></div></div><span class="my-pc" data-my="cs"></span></div>
+<div class="my-br"><span class="lb">溢價變化</span><div class="my-track"><div class="my-mid"></div><div class="my-fill" data-my="fn"></div></div><span class="my-pc" data-my="cn"></span></div>
+<div class="my-br" style="font-weight:600;color:var(--text-primary)"><span class="lb">合計（MSTR）</span><div class="my-track"><div class="my-mid"></div><div class="my-fill" data-my="fm"></div></div><span class="my-pc" data-my="cm"></span></div>
+<div class="note">三層相乘＝MSTR 股價變化：股價＝比特幣價格 × 每股含幣量 × 溢價（市值 ÷ 持幣價值）。對數刻度，長條上限 ±12 倍。</div>
+</div>
+<div data-my="cmpw">
+<h3>如果同樣的錢直接買比特幣</h3>
+<div class="my-cmp">
+<div class="my-t"><div class="my-k">你的 MSTR（有紀錄的部分）現在值</div><div class="my-v" data-my="vm"></div><div class="my-s" data-my="vms"></div></div>
+<div class="my-t"><div class="my-k">同一天、同金額買賣比特幣，現在值</div><div class="my-v" data-my="vb"></div><div class="my-s" data-my="vbs"></div></div>
+</div>
+</div>
+<h3>交易明細與當時的狀態</h3>
+<div class="my-tw"><table><thead><tr><th>日期</th><th>買賣</th><th>股數</th><th>價格</th><th>當時 mNAV</th><th>當時比特幣</th><th>MSTR 至今</th><th>比特幣至今</th></tr></thead><tbody data-my="tb"></tbody></table></div>
+<button class="more" data-my="more" style="display:none"></button>
+<div class="note" data-my="foot"></div>
+</div>
+<script>
+(function(){
+const root=document.currentScript.closest('.mstr-my');
+const q=k=>root.querySelector('[data-my="'+k+'"]');
+const DAY=864e5,usd=v=>(v<0?'−$':'$')+Math.round(Math.abs(v)).toLocaleString(),pc=v=>(v>=0?'+':'')+(v*100).toFixed(0)+'%',cls=v=>v>=0?'up':'dn';
+let D=null,showAll=false;
+function series(){return window.__MSTR_SERIES||[]}
+// 最接近某天的每週資料
+function at(t){const P=series();if(!P.length||t<P[0].t-7*DAY)return null;let lo=0,hi=P.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m].t<t)lo=m;else hi=m}return Math.abs(P[lo].t-t)<=Math.abs(P[hi].t-t)?P[lo]:P[hi]}
+function bar(k,r){const e=q(k),w=Math.min(Math.abs(Math.log(1+r))/Math.log(12),1)*50;e.style.width=w+'%';e.style.left=r>=0?'50%':(50-w)+'%';e.style.background=r>=0?'var(--text-success)':'var(--text-danger)'}
+function render(){
+const d=D;if(!d||!d.trades||!d.assets)return;
+if(!series().length){setTimeout(render,300);return}
+const A=n=>d.assets.find(a=>String(a.name).toUpperCase()===n);
+const toUsd=a=>!a||!(a.price>0)?null:a.ccy==='USD'?a.price:(d.fx&&d.fx[a.ccy]>0?a.price/d.fx[a.ccy]:null);
+const P=series(),last=P[P.length-1];
+const am=A('MSTR'),ab=A('BTC'),pNow=toUsd(am)||(last&&last.m),bNow=toUsd(ab)||(last&&last.b);
+const ADJ=window.__MSTR_ADJ||(t=>t);
+const TR=(d.trades.MSTR||[]).filter(t=>t.qty>0).map(ADJ).map(t=>Object.assign({},t,{ts:t.d?Date.parse(t.d+'T00:00:00Z'):null})).sort((a,b)=>(a.ts||0)-(b.ts||0));
+const qty=am&&am.qty>0?am.qty:0;
+if(!qty&&!TR.length){q('wait').textContent='目前帳戶沒有 MSTR 持股，也沒有 MSTR 的交易紀錄。';q('wait').style.display='';q('body').style.display='none';return}
+q('wait').style.display='none';q('body').style.display='';
+// 平均成本法：依時間順序累計
+let held=0,cost=0,realized=0,sold=0,clamp=0;
+TR.forEach(t=>{const px=t.priceUsd||0;
+if(t.side==='買'){held+=t.qty;cost+=t.qty*px}
+else{const n=Math.min(t.qty,held),avg=held>0?cost/held:0;if(t.qty>held)clamp+=t.qty-held;realized+=n*(px-avg);cost-=n*avg;held-=n;sold+=t.qty}});
+const avg=held>0?cost/held:null,unk=Math.max(0,qty-held);
+q('qty').textContent=qty.toLocaleString()+' 股';
+q('qtys').textContent=pNow?'市值 '+usd(qty*pNow)+(toUsd(am)?'（即時）':'（最新收盤）'):'';
+q('avg').textContent=avg?'$'+avg.toFixed(2):'—';
+q('avgs').textContent=avg?(held<qty?'有紀錄的 '+Math.round(held).toLocaleString()+' 股':'全部持股')+(pNow?'，現價 $'+pNow.toFixed(2):''):'沒有可計算成本的買入紀錄';
+const un=avg&&pNow?held*(pNow-avg):null;
+q('un').textContent=un===null?'—':usd(un);q('un').className='my-v '+(un===null?'':cls(un));
+q('uns').textContent=un===null?'':pc(pNow/avg-1)+'（有紀錄的股數）';
+q('re').textContent=sold?usd(realized):'—';q('re').className='my-v '+(sold?cls(realized):'');
+q('res').textContent=sold?'賣出 '+sold.toLocaleString()+' 股':'還沒有賣出紀錄';
+// 三層拆解（依買入金額加權的對數報酬）
+const buys=TR.filter(t=>t.side==='買'&&t.priceUsd>0&&t.ts&&at(t.ts));
+const now={b:bNow,ps:last?last.h/last.s:null,m:pNow};
+let W=0,lb=0,ls=0,lm=0;
+buys.forEach(t=>{const p=at(t.ts),w=t.qty*t.priceUsd;W+=w;lb+=w*Math.log(now.b/p.b);ls+=w*Math.log(now.ps/(p.h/p.s));lm+=w*Math.log(now.m/t.priceUsd)});
+if(W>0&&now.b&&now.ps&&now.m){const rb=Math.exp(lb/W)-1,rs=Math.exp(ls/W)-1,rm=Math.exp(lm/W)-1,rn=(1+rm)/((1+rb)*(1+rs))-1;
+[['fb','cb',rb],['fs','cs',rs],['fn','cn',rn],['fm','cm',rm]].forEach(x=>{bar(x[0],x[2]);q(x[1]).textContent=pc(x[2])});q('decw').style.display=''}
+else q('decw').style.display='none';
+// 同樣的錢買比特幣
+let btc=0,mq=0,ok=TR.length>0;
+TR.forEach(t=>{const p=t.ts&&at(t.ts);if(!p||!(t.priceUsd>0)){ok=false;return}const v=t.qty*t.priceUsd/p.b;if(t.side==='買'){btc+=v;mq+=t.qty}else{btc-=v;mq-=t.qty}});
+const ev=[];
+if(ok&&mq>0&&bNow&&pNow){const vm=mq*pNow,vb=btc*bNow,diff=vm-vb;
+q('vm').textContent=usd(vm);q('vms').textContent=mq.toLocaleString()+' 股 × $'+pNow.toFixed(2);
+q('vb').textContent=usd(vb);q('vbs').textContent=btc.toFixed(4)+' 顆 × '+usd(bNow);q('cmpw').style.display='';
+ev.push(diff>=0?'和同一天、同金額改買比特幣相比，你的 MSTR 目前多出 <b>'+usd(diff)+'</b>（'+pc(vm/vb-1)+'）：槓桿與溢價這段期間對你有利。':'和同一天、同金額改買比特幣相比，你的 MSTR 目前少了 <b>'+usd(-diff)+'</b>（'+pc(vm/vb-1)+'）：同樣看好比特幣，直接持有會比較好。')}
+else q('cmpw').style.display='none';
+// 買入時的溢價
+const bw=buys.reduce((s,t)=>s+t.qty*t.priceUsd,0),bn=bw?buys.reduce((s,t)=>s+t.qty*t.priceUsd*at(t.ts).n,0)/bw:null,nNow=last?last.n:null;
+if(bn&&nNow){ev.push('你的買入平均發生在 mNAV <b>'+bn.toFixed(2)+'x</b> 時（依金額加權），最新是 <b>'+nNow.toFixed(2)+'x</b>。'+(bn-nNow>0.25?'溢價明顯收縮：就算比特幣回到你買的價位，MSTR 也未必回得去。':nNow-bn>0.25?'溢價比你買的時候高，溢價收縮是之後要留意的風險。':'溢價和你買的時候差不多。'))}
+const sells=TR.filter(t=>t.side==='賣'&&t.priceUsd>0&&t.ts&&at(t.ts));
+if(sells.length){const sw=sells.reduce((s,t)=>s+t.qty*t.priceUsd,0),sn=sells.reduce((s,t)=>s+t.qty*t.priceUsd*at(t.ts).n,0)/sw;
+ev.push('你的賣出平均在 mNAV <b>'+sn.toFixed(2)+'x</b>'+(bn?(sn>bn+0.15?'，高於買入時的溢價：有在溢價高時減碼。':sn<bn-0.15?'，低於買入時的溢價：賣在溢價收縮之後。':'，和買入時相近。'):'。'))}
+// 透視後的比特幣曝險、占總資產
+if(last){const look=qty*last.h/last.s,dir=ab&&ab.qty>0?ab.qty:0;let tot=0;
+d.assets.forEach(a=>{const v=toUsd(a);if(v&&a.qty)tot+=(a.cat==='負債'?-1:1)*a.qty*v});
+const mv=pNow?qty*pNow:0;
+ev.push('你的 '+qty.toLocaleString()+' 股 MSTR 背後約有 <b>'+look.toFixed(3)+' 顆</b>比特幣（每股含幣 '+(last.h/last.s).toFixed(5)+' 顆）'+(dir?'，加上直接持有的 '+dir.toLocaleString(undefined,{maximumFractionDigits:4})+' 顆，透視後合計約 '+(look+dir).toFixed(3)+' 顆':'')+'。'+(tot>0&&mv?'MSTR 占你目前總資產約 <b>'+(mv/tot*100).toFixed(1)+'%</b>；它的波動通常比比特幣大，部位大小要用比特幣的 1.5 倍以上波動來想。':''))}
+if(TR.some(t=>t.split))ev.push('2024/8 拆股（1 拆 10）以前、用拆股前價格記的交易，已換算成拆股後的股數與價格再分析。');
+if(unk>0)ev.push('有 <b>'+Math.round(unk).toLocaleString()+' 股</b>沒有逐筆買入紀錄（例如用基準持倉記的），成本、報酬拆解和比較只算有紀錄的部分。');
+if(held>qty+0.5)ev.push('交易紀錄算出來的股數（'+Math.round(held).toLocaleString()+' 股）比目前持股（'+qty.toLocaleString()+' 股）多，可能有賣出或轉出沒有記到；成本與損益以紀錄為準。');
+if(clamp>0)ev.push('有些賣出比當時紀錄的持股還多（較早的股數沒有逐筆紀錄），已實現損益只算得到的部分。');
+q('ev').innerHTML=ev.map(s=>'<li>'+s+'</li>').join('')||'<li>紀錄太少，還看不出什麼。</li>';
+// 明細
+const rows=TR.slice().reverse(),lim=showAll?rows.length:12;
+q('tb').innerHTML=rows.slice(0,lim).map(t=>{const p=t.ts&&at(t.ts);
+return '<tr><td>'+(t.d||'—')+'</td><td class="'+(t.side==='買'?'b':'s')+'">'+t.side+'</td><td>'+t.qty.toLocaleString()+'</td><td>'+(t.priceUsd>0?'$'+t.priceUsd.toFixed(2):'—')+'</td><td>'+(p?p.n.toFixed(2)+'x':'—')+'</td><td>'+(p?usd(p.b):'—')+'</td><td class="'+(t.priceUsd>0&&pNow?cls(pNow/t.priceUsd-1):'')+'">'+(t.priceUsd>0&&pNow?pc(pNow/t.priceUsd-1):'—')+'</td><td class="'+(p&&bNow?cls(bNow/p.b-1):'')+'">'+(p&&bNow?pc(bNow/p.b-1):'—')+'</td></tr>'}).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--text-muted)">沒有 MSTR 的交易紀錄</td></tr>';
+const mb=q('more');if(rows.length>12){mb.style.display='';mb.textContent=showAll?'只看最近 12 筆':'看全部 '+rows.length+' 筆'}else mb.style.display='none';
+q('foot').textContent='資料：目前帳戶的真實交易紀錄（非美元的價格依交易當天匯率換算）；當時的 mNAV、比特幣價格與每股含幣量取最接近的一週。'+(toUsd(am)?'現價用 App 的即時價格。':'現價用最新收盤。')+'只說明機制，不構成投資建議。'}
+q('more').addEventListener('click',()=>{showAll=!showAll;render()});
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.type!=='alp:data'||!Array.isArray(d.assets))return;D=d;render()});
+try{parent!==window&&parent.postMessage({type:'alp:get'},'*')}catch(_){}
+})();
+</script>
+</div>

@@ -5,6 +5,7 @@
 2. **槓桿試算器**：比特幣價格 × mNAV → MSTR 理論股價、每股淨值、財務槓桿、放大倍數。
    - 參數由 `build.py` 依最新一週資料自動填入（持幣、現金、債務＋優先股、股數、比特幣價格；基準 mNAV＝實際股價 ÷ 每股淨值）。
    - 在研究室裡打開時，會收到 App 的唯讀資料：有 BTC 與 MSTR 現價就加「即時價格」並以它為基準，情境按鈕改成相對即時價格；有 MSTR 持股就顯示「你的 N 股在這個情境約多少」。
+0. **我的 MSTR**（頁首第一段）：在研究室裡打開時，App 會傳目前帳戶的 MSTR 持股與真實交易紀錄（價格依交易當天匯率換成美元）。顯示持有、平均成本（平均成本法）、未實現／已實現損益；報酬三層拆解（比特幣漲跌 × 每股含幣量 × 溢價，依買入金額加權）；「同一天同金額改買比特幣」的比較；買入／賣出時的平均 mNAV；透視後的比特幣曝險與 MSTR 占總資產比例；交易明細（當時 mNAV、比特幣價格、至今漲跌）。2024/8 拆股前、用拆股前價格記的交易會自動換算。歷史走勢圖上也會標出你的買賣點。
 3. **歷史走勢與 mNAV**：每週收盤（2020-08 起），滑過看數值、拖曳比較區間；窄畫面自動改用較窄的座標。
 
 ## 檔案
@@ -13,7 +14,8 @@
 | `templates/01-flywheel.tpl.html` | 元件 1 模板（文字寫原則；「參考」一行的 mNAV 高點與最新值由 build.py 從資料算出） |
 | `templates/02-leverage-calculator.tpl.html` | 元件 2 模板（`__CFG__` 等由 build.py 填入） |
 | `templates/03-history-explorer.tpl.html` | 元件 3 模板（`__DATA__` 等由 build.py 填入） |
-| `widgets/*.fragment.html`、`index.html` | build.py 產生，不要手改（頁首的「看 MSTR 的幾個原則」在 build.py 的 `PRINCIPLES`） |
+| `widgets/04-my-position.fragment.html` | 元件「我的 MSTR」（手寫，資料全部來自 App 傳入與每週資料） |
+| `widgets/*.fragment.html`（其餘）、`index.html` | build.py 產生，不要手改（頁首的「看 MSTR 的幾個原則」在 build.py 的 `PRINCIPLES`） |
 | `data/mstr_weekly.json`、`.csv` | 每週資料：`date, mstr_close, btc_close, mnav_ev, btc_held, basic_shares_m, debt_plus_pref_b, cash_b` |
 | `shared/theme-shim.css` | 元件用的 CSS 變數（index.html 再覆寫成 App 的配色與字體） |
 | `scripts/build.py` | `--fetch` 從三個公開 GitHub 資料集抓資料、算 mNAV；不加參數只重新組裝 |

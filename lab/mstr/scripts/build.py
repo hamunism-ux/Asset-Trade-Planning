@@ -166,6 +166,7 @@ def assemble():
     open(os.path.join(HERE, "widgets/02-leverage-calculator.fragment.html"), "w", encoding="utf-8").write(frag2)
 
     widgets = [
+        ("04-my-position", "我的 MSTR：持股與交易評估", "用目前帳戶的 MSTR 持股與真實交易紀錄：成本、報酬從哪裡來、和直接買比特幣比較。", "我的 MSTR"),
         ("01-flywheel", "MSTR 飛輪：順風與逆風", "mNAV 大於 1 和小於 1 時，增發買幣分別對股東是賺還是賠。", "飛輪"),
         ("02-leverage-calculator", "MSTR 槓桿試算器", "調整比特幣價格與 mNAV，看 MSTR 理論股價怎麼被放大。", "槓桿試算"),
         ("03-history-explorer", "MSTR 歷史走勢與 mNAV", "滑過看每週數值，按住拖曳比較一段期間的漲跌拆解。", "歷史走勢"),
