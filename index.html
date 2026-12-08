@@ -538,6 +538,7 @@
   .labbar .ld { font-size: 13px; }
   .labhint { margin: -4px 0 8px; }
   .labframe { display: block; width: 100%; height: calc(100vh - 250px); min-height: 460px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .labframe.seam { border: 0; border-radius: 0; background: var(--plane); }
   .labwrap.full { position: fixed; inset: 0; z-index: 60; background: var(--bg); padding: calc(env(safe-area-inset-top) + 10px) 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
   .labwrap.full .labbar { margin-bottom: 8px; }
   .labwrap.full .labstage { flex: 1; min-height: 0; }
@@ -551,7 +552,7 @@
   @media (max-width: 640px) {
     .labgrid { grid-template-columns: 1fr; gap: 10px; }
     .labcard { min-height: 0; }
-    .labframe { height: calc(100vh - 230px); min-height: 380px; }
+    .labframe { height: calc(100vh - 206px - env(safe-area-inset-bottom)); min-height: 380px; }
     .labbar .ld { display: none; }
     .labbar .lt { font-size: 16px; }
   }
@@ -594,7 +595,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.67';
+const APP_UI_VER = '3.68';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1402,7 +1403,7 @@ const LAB_BUILTIN = [
   // 原本的獨立 App，v3.66 搬進來：頁面在 lab/btc-grid/，後端在 core.js（api_grid*）。
   // own：允許它用自己的瀏覽器儲存（記住參數）；noData：不傳 App 資料；rpc：允許它請 App 代為呼叫的後端功能
   { id: 'b-grid', name: 'BTC 網格體檢台', desc: '派網 BTC 做多網格：參數打分、建議設定、情境與隨機模擬，判斷現在適不適合開。', src: LAB_BASE + 'lab/btc-grid/', own: true, noData: true,
-    rpc: ['api_gridGetMarket', 'api_gridUpdateMarket', 'api_gridAsk'] }
+    rpc: ['api_gridGetMarket', 'api_gridUpdateMarket', 'api_gridAsk'], seam: true }
 ];
 const LAB_KIND = { builtin: '內建', url: '網頁', html: 'HTML' };
 function labTools() {
@@ -1447,6 +1448,7 @@ function labToolView(t) {
       : 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
     if (t.own) f.setAttribute('allow', 'clipboard-write');
     if (t.noData) f.className = 'labframe ext';
+    if (t.seam) f.classList.add('seam');   // 和 App 同風格的工具：不加外框，看起來就是 App 的一頁
     f.src = t.src;
     if (!t.noData) f.addEventListener('load', () => labPost(f));
   } else if (t.kind === 'url') {

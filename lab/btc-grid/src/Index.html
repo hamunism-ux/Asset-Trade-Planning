@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8">
 <base target="_top">
@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: a calm, friendly check-up — numbered steps in soft white cards on a light ground; rounded type for every number. */
 :root {
@@ -254,6 +254,104 @@ table { border-collapse: collapse; width: 100% }
 .ai-out p { margin: 6px 0 }
 .how { box-shadow: none; background: transparent; padding: 4px 6px }
 .how .body { display: grid; gap: 6px; color: var(--muted); font-size: 13.5px }
+
+/* ═══ 研究室版：配合「資產紀錄與交易規劃」的字體、顏色與元件（2026-12，覆寫上面的原始樣式；計算與文字不變） ═══ */
+:root, :root[data-theme] {
+  --bg: #edf0f3; --panel: #ffffff; --sunk: #f4f6f8; --ink: #17212b; --muted: #6f7b88; --line: #dce1e7;
+  --accent: #2f6aa3; --accent-ink: #1f4f7d; --accent-soft: #e8eff7; --band: rgba(47,106,163,.18); --base: rgba(47,106,163,.07);
+  --good: #0b7a45; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fdecea; --warn: #9a5b00; --warn-soft: #fff1dc; --warn-bg: #fff8ee; --bad-bg: #fff5f4;
+  --shadow: 0 1px 2px rgba(23,33,43,.035);
+  --f-body: "IBM Plex Sans", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-display: var(--f-body); --f-mono: var(--f-body);
+  color-scheme: light;
+}
+body { font-size: 13.5px; line-height: 1.6; letter-spacing: .005em; -webkit-font-smoothing: antialiased; padding: 0 0 40px; background: var(--bg) }
+.wrap { max-width: none; gap: 12px }
+.top > div:first-child { display: none }   /* 名稱已經在研究室上方顯示 */
+.top { padding: 0; gap: 0 }
+h2 { font-size: 14.5px; font-weight: 600; gap: 8px }
+.stephead { padding: 10px 2px 0 }
+.stephead h2 { font-size: 16px; font-weight: 600 }
+.card { border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); padding: 16px; gap: 12px }
+.remind { border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); padding: 12px 16px }
+.remind .t { font-weight: 600; font-size: 13px; color: var(--ink) }
+.remind li, .list { font-size: 13.5px }
+.remind li::before { background: var(--muted); width: 6px; height: 6px; top: .7em }
+.step { width: 22px; height: 22px; font-size: 12px; font-weight: 600; background: var(--ink); color: #fff }
+.substep { font-weight: 600 }
+/* 按鈕：和 App 一樣的方角、細框；主要按鈕用深色 */
+button { font-size: 13px; font-weight: 500; border-radius: 8px; border: 1px solid var(--line); padding: 6px 13px; min-height: 32px }
+button:hover:not(:disabled) { border-color: #b9c2cc; background: #f6f8fa }
+button.primary { background: var(--ink); border-color: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; padding: 8px 18px; box-shadow: none }
+button.primary:hover:not(:disabled) { background: #0e161e; filter: none; box-shadow: none; transform: none }
+@media (prefers-reduced-motion: no-preference) {
+  button.attn { animation: attn2 2s ease-in-out infinite }
+  @keyframes attn2 { 0%, 100% { box-shadow: 0 0 0 0 rgba(23,33,43,.0) } 50% { box-shadow: 0 0 0 5px rgba(23,33,43,.12) } }
+}
+.hzpick { font-weight: 500; font-size: 13px }
+.hzpick button, #h-plan ~ .hzpick button { padding: 6px 14px; font-size: 13.5px; font-weight: 500; border: 1px solid var(--line); color: var(--ink); background: var(--panel); box-shadow: none }
+.hzpick button[aria-pressed="true"], #h-plan ~ .hzpick button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: none }
+#h-plan ~ .hzpick span { font-size: 13.5px }
+#h-plan ~ .hzpick button:hover { background: #f6f8fa }
+#h-plan ~ .hzpick button[aria-pressed="true"]:hover { background: #0e161e }
+form details > summary { border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; font-weight: 500 }
+form details > summary::before { color: var(--muted); font-weight: 600 }
+details > summary { font-weight: 500 }
+/* 輸入框 */
+label { font-size: 12.5px; font-weight: 500 }
+input, select { font-size: 14.5px; font-weight: 500; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px }
+input:hover, select:hover { border-color: #b9c2cc }
+input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+select { font-size: 14px }
+input.slider { background: linear-gradient(to right, var(--ink) var(--p, 50%), var(--line) var(--p, 50%)); height: 4px }
+input.slider::-webkit-slider-thumb { width: 18px; height: 18px; background: #fff; border: 1.5px solid var(--ink); box-shadow: 0 1px 3px rgba(23,33,43,.25) }
+input.slider::-moz-range-thumb { background: #fff; border: 1.5px solid var(--ink) }
+/* 內容區塊 */
+.premise { font-size: 14px; border-left-width: 3px; border-radius: 8px; padding: 9px 12px }
+.plan-note, .vs-sum, .mcbox > p { font-size: 13.5px }
+.tile { border-radius: 10px; padding: 10px 12px; background: var(--sunk) }
+.tile .k { font-size: 12px }
+.tile .v { font-size: 19px; font-weight: 600 }
+.tile .s { font-size: 12px }
+.vchip { font-size: 14.5px; font-weight: 600; padding: 4px 12px 4px 10px }
+.grade { font-size: 19px; font-weight: 600 }
+.checks .name, .matrix .sname, .mct th[scope="row"], .chiphead, .dtitle { font-weight: 600 }
+.checks li { padding: 9px 0 }
+.checks .say { font-size: 13px }
+.gate { border-radius: 12px; padding: 14px 18px; border-width: 1px; border-left-width: 4px; font-size: 13.5px; box-shadow: var(--shadow) }
+.gate .gt { font-size: 18px; font-weight: 600 }
+.gate .gkey { font-size: 14.5px; font-weight: 600 }
+.bestmc, .vs-sum, .detail, .empty { border-radius: 10px }
+.bestmc { font-size: 13.5px }
+.chip { font-size: 13px }
+.basis, .note, .callerr { font-weight: 500; border-radius: 8px; font-size: 13px }
+.cap-note { font-weight: 600; font-size: 13px }
+.matrix { font-size: 13px }
+.matrix thead th, .mct thead th { font-size: 12px; font-weight: 500 }
+.matrix th[scope="row"] { border-radius: 8px 0 0 8px }
+.matrix tr.base td:last-child { border-radius: 0 8px 8px 0 }
+.cell { border: 1px solid transparent; border-radius: 8px; font-weight: 500 }
+.cell .tot { font-weight: 600; font-size: 14px }
+.cell.sel, .cell.sel:hover { border-color: var(--ink); background: #fff }
+.matrix td.mc b { font-size: 14.5px }
+.mct { font-size: 14px }
+.mct th, .mct td { padding: 9px 12px }
+.mct td { font-size: 14.5px; font-weight: 500 }
+.mct td b { font-size: 16px; font-weight: 600 }
+.mct .sub { font-size: 12px }
+.mcbox .dtitle { font-size: 15px }
+.dtitle { font-size: 14.5px }
+.cb { font-size: 13px }
+.cb > span:last-child, .cb.strong { font-weight: 600 }
+.win, .tag, .plan-tag, .ifopen { font-weight: 600 }
+.vs { border-top-width: 1px }
+.ai-out { line-height: 1.75 }
+.ai-out h4 { font-size: 14px; font-weight: 600 }
+.ring text { font-weight: 600 }
+.ladder text { font-weight: 500 }
+.list .pts, .checks .pts, .mlabel { font-weight: 500 }
+.stale { font-weight: 600 }
+@media (max-width: 560px) { .card { padding: 14px 12px } .gate { padding: 12px 14px } }
 </style>
 
 </head>

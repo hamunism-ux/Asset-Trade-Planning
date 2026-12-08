@@ -14,6 +14,8 @@ v3.66 起從獨立 App（`hamunism-ux/btc-grid-checkup` ＋ 另一個 Apps Scrip
 | `port/` | 計算引擎模組、`engine-demo.js`（`node engine-demo.js`）、市場數據格式範例 `market.sample.json`，用來比對數字 |
 | `src/icon.svg` | 原 App 圖示 |
 
+**外觀**：v3.68 起配合主 App（IBM Plex Sans、深色主要按鈕、方角細框卡片、藍色強調色、固定淺色），寫在 `src/Index.html` 樣式最後的「研究室版」區塊，只覆寫樣式，計算與文字不變；在研究室裡不加外框，看起來就是 App 的一頁。
+
 **後端**在主程式 `gas/core.js` 的「研究室：BTC 網格體檢台的後端」區塊（`GRID_`，對外是 `api_gridGetMarket`、`api_gridUpdateMarket`、`api_gridAsk`），邏輯照搬原本的 Code.gs，差別：
 - API Key 用主 App「設定 → AI 診斷」的 Key；不需要通行碼（由 App 的 Google 登入／同步金鑰保護）。
 - 指令碼屬性加前綴：`GRID_MARKET_JSON`、`GRID_MARKET_AT`、`GRIDCNT_<種類>_<日期>`；可選 `GRID_MODEL`（預設 claude-sonnet-5-5）。
