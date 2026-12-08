@@ -546,6 +546,7 @@
     .labcard { min-height: 0; }
     .labframe { height: calc(100vh - 206px - env(safe-area-inset-bottom)); min-height: 380px; }
     .labbar .ld { display: none; }
+    .labbar [data-act=labNewTab] { display: none; }
     .labbar .lt { font-size: 16px; }
   }
 </style>
@@ -587,7 +588,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.69';
+const APP_UI_VER = '3.70';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1391,6 +1392,8 @@ function go(v, extra) {
  */
 const LAB_BASE = 'https://hamunism-ux.github.io/Asset-Trade-Planning/';
 const LAB_BUILTIN = [
+  { id: 'b-corr', name: '資產相關性與配置', desc: '用目前持有的資產算相關性與風險貢獻，找出同風險報酬較高、同報酬風險較低的配置。', src: LAB_BASE + 'lab/correlation/',
+    rpc: ['api_priceHistory'], seam: true },
   { id: 'b-mstr', name: 'MSTR 分析', desc: '你的 MSTR 持股與交易評估、比特幣飛輪、槓桿試算器、歷史走勢與 mNAV。', src: LAB_BASE + 'lab/mstr/', trades: ['MSTR'] },
   // 原本的獨立 App，v3.66 搬進來：頁面在 lab/btc-grid/，後端在 core.js（api_grid*）。
   // own：允許它用自己的瀏覽器儲存（記住參數）；noData：不傳 App 資料；rpc：允許它請 App 代為呼叫的後端功能
@@ -1461,7 +1464,7 @@ function labData(t) {
   (A.raw.assets || []).forEach(a => raw[a.name] = a);
   return { type: 'alp:data', v: 1, acct: A.acct, at: Date.now(),
     fx: fx ? { USD: 1, TWD: fx.TWD || null, CNY: fx.CNY || null, HKD: fx.HKD || null, JPY: fx.JPY || null } : null,
-    assets: A.s.assets.map(a => { const r = raw[a.name] || {}; return { name: a.name, cat: catOf(a), ccy: r.ccy || a.ccy, price: r.price || null, qty: holdingOf(a.name) }; }),
+    assets: A.s.assets.map(a => { const r = raw[a.name] || {}; return { name: a.name, cat: catOf(a), ccy: r.ccy || a.ccy, price: r.price || null, qty: holdingOf(a.name), manual: r.manual > 0 }; }),
     // 工具登記了 trades: ['MSTR', …] 才給：目前帳戶這些資產的真實交易（價格換成美元，用交易當天的匯率）
     trades: labTrades(t) };
 }

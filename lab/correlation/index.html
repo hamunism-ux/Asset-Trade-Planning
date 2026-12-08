@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>資產相關性與配置</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* 研究室工具：配合「資產紀錄與交易規劃」的配色與元件 */
+:root { --plane:#edf0f3; --card:#fff; --sunk:#f4f6f8; --ink:#17212b; --ink2:#4b5866; --muted:#7a8592; --line:#dce1e7; --line2:#ebeef2;
+  --accent:#2f6aa3; --accent-wash:#e8eff7; --good:#0b7a45; --bad:#b3261e; --warn:#9a5b00; --a:#0b7a45; --b:#b26b00;
+  --font:"IBM Plex Sans","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme: light }
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--plane); color: var(--ink); font: 13.5px/1.6 var(--font); -webkit-text-size-adjust: 100%; font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased }
+body { padding: 0 0 40px }
+.wrap { display: grid; gap: 12px }
+.wrap > * { min-width: 0 }
+#out { display: grid; gap: 12px }
+#out:empty { display: none }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(23,33,43,.035); min-width: 0 }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px }
+.lead { color: var(--ink2); margin: 0 0 12px; font-size: 13px }
+.muted { color: var(--muted) } .small { font-size: 12.5px }
+.up { color: var(--good) } .dn { color: var(--bad) }
+.ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.ctl label { display: inline-flex; gap: 8px; align-items: center; color: var(--ink2); font-size: 13px }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff }
+.seg button { font: inherit; font-size: 13px; border: 0; background: transparent; padding: 5px 12px; cursor: pointer; color: var(--ink) }
+.seg button + button { border-left: 1px solid var(--line) }
+.seg button.on { background: var(--ink); color: #fff }
+select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: #fff; color: var(--ink) }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { display: inline-flex; gap: 6px; align-items: baseline; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; background: #fff }
+.chip b { font-weight: 600 } .chip span { color: var(--muted) }
+.chip.x { background: var(--sunk); color: var(--muted); border-style: dashed }
+.note { font-size: 12.5px; color: var(--ink2); background: var(--sunk); border-radius: 8px; padding: 8px 12px; margin-top: 10px; line-height: 1.65 }
+.prog { font-size: 13px; color: var(--ink2) }
+.prog i { display: block; height: 4px; background: var(--line2); border-radius: 2px; margin-top: 6px; overflow: hidden }
+.prog i b { display: block; height: 100%; background: var(--ink); width: 0; transition: width .2s }
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch }
+table { border-collapse: collapse; font-size: 12.5px }
+.mx td, .mx th { width: 54px; min-width: 54px; height: 34px; text-align: center; padding: 0; border: 1px solid #fff; font-weight: 500 }
+.mx th { font-weight: 500; color: var(--ink2); font-size: 12px; white-space: nowrap; background: #fff }
+.mx th.r { text-align: right; padding-right: 8px; width: auto; min-width: 0; position: sticky; left: 0; z-index: 1 }
+.mx thead th { height: auto; padding: 0 0 6px; vertical-align: bottom }
+.mx thead th span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 90px; overflow: hidden; text-overflow: ellipsis }
+.mx td.d { color: var(--muted); background: var(--sunk) }
+.lg { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px }
+.lg i { display: inline-block; width: 160px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgba(47,106,163,.85), #fff 50%, rgba(179,38,30,.85)) }
+ul.ins { margin: 10px 0 0; padding-left: 20px; line-height: 1.7 }
+ul.ins li { margin: 3px 0 }
+.rt { width: 100%; min-width: 600px }
+.rt th, .rt td { padding: 7px 8px; border-bottom: 1px solid var(--line2); text-align: right; white-space: nowrap }
+.rt th { font-weight: 500; color: var(--ink2); font-size: 12px }
+.rt th:first-child, .rt td:first-child { text-align: left }
+.rt tfoot td { font-weight: 600; border-bottom: 0 }
+.bar { display: inline-block; height: 8px; border-radius: 2px; background: var(--ink); vertical-align: middle; margin-left: 6px; opacity: .8 }
+.bar.w { background: #b9c2cc }
+.kpi { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 12px }
+.kpi div { background: var(--sunk); border-radius: 10px; padding: 9px 12px }
+.kpi .k { font-size: 12px; color: var(--muted) } .kpi .v { font-size: 18px; font-weight: 600 }
+svg text { font-family: var(--font) }
+.sug { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.sbox { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; align-content: start }
+.sbox h3 { margin: 0; font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: center }
+.sbox h3 i { width: 10px; height: 10px; border-radius: 50%; display: inline-block }
+.sbox .big { font-size: 13.5px } .sbox .big b { font-size: 16px; font-weight: 600 }
+.sbox.off { background: var(--sunk); color: var(--muted) }
+.wt td.chg { font-size: 12px }
+details { margin-top: 4px } summary { cursor: pointer; color: var(--ink2); font-size: 13px }
+.meth { font-size: 12.5px; color: var(--ink2); line-height: 1.7; margin: 8px 0 0; padding-left: 18px }
+.err { color: var(--bad) }
+@media (max-width: 640px) {
+  .card { padding: 14px 12px } .kpi { grid-template-columns: 1fr 1fr } .sug { grid-template-columns: 1fr }
+  .mx td, .mx th { width: 44px; min-width: 44px; height: 30px; font-size: 11.5px }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h2>資產相關性與配置</h2>
+    <p class="lead">用你目前帳戶持有的資產，依歷史每週價格算出彼此的相關性與波動，再找出「同樣風險、預期報酬較高」和「同樣預期報酬、風險較低」的配置。</p>
+    <div class="ctl">
+      <label>期間 <span class="seg" id="win"><button data-v="52">1 年</button><button data-v="156" class="on">3 年</button><button data-v="260">5 年</button></span></label>
+      <label>預期報酬依據 <select id="mode"><option value="half" selected>歷史報酬打五折（建議）</option><option value="hist">歷史報酬</option><option value="eq">各資產相同（只看降低風險）</option></select></label>
+      <label>單一資產上限 <select id="cap"><option value="0.3">30%</option><option value="0.4">40%</option><option value="0.5" selected>50%</option><option value="0.7">70%</option><option value="1">不限</option></select></label>
+    </div>
+    <div id="assets" style="margin-top:12px"><div class="prog">等待「資產紀錄與交易規劃」傳來目前帳戶的資產…<br><span class="small muted">（要從研究室裡打開這個工具）</span></div></div>
+  </section>
+  <div id="out"></div>
+</div>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const WK = 7 * 864e5, wkey = d => Math.floor((Date.parse(d + 'T00:00:00Z') + 3 * 864e5) / WK);
+const pct = (v, d) => (v == null || !isFinite(v)) ? '—' : (v * 100).toFixed(d == null ? 1 : d) + '%';
+const spct = (v, d) => { if (v == null || !isFinite(v)) return '—'; const t = Math.abs(v * 100).toFixed(d == null ? 1 : d); return (+t === 0 ? '' : v >= 0 ? '+' : '−') + t + '%'; };
+const usd = v => (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
+// 不參與相關性的類別：現金、負債的價格不會動（報酬恆為 0）；不動產、私募基金是手動估值，沒有市場價格歷史
+const SKIP = { '現金': '現金：以本身幣別計價格不變，報酬恆為 0，相關性沒有意義', '負債': '負債：金額固定，不是投資部位', '不動產': '不動產：手動估值，沒有市場價格歷史', '基金': '基金：手動估值（淨值），沒有市場價格歷史' };
+const S = { data: null, hist: {}, loading: false, win: 156, mode: 'half', cap: 0.5, view: 'asset' };
+
+// ── 和外層 App 溝通：收資產、請 App 代抓歷史價格 ──
+const WAIT = {};
+function rpc(fn, args) {
+  return new Promise((res, rej) => {
+    if (window.parent === window) return rej(new Error('請從研究室打開'));
+    const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const t = setTimeout(() => { delete WAIT[id]; rej(new Error('逾時')); }, 150000);
+    WAIT[id] = { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } };
+    window.parent.postMessage({ type: 'alp:rpc', id, fn, args }, '*');
+  });
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!d || e.source !== window.parent) return;
+  if (d.type === 'alp:rpc:res' && WAIT[d.id]) { const w = WAIT[d.id]; delete WAIT[d.id]; d.ok ? w.res(d.result) : w.rej(new Error(d.error || '失敗')); return; }
+  if (d.type === 'alp:data' && Array.isArray(d.assets)) {
+    const sig = d.acct + '|' + d.assets.filter(a => a.qty > 0).map(a => a.name + ':' + a.qty).join(',');
+    if (S.sig === sig && S.data) { S.data = d; return; }
+    S.sig = sig; S.data = d; load();
+  }
+});
+try { window.parent !== window && window.parent.postMessage({ type: 'alp:get' }, '*'); } catch (_) {}
+
+function toUsd(a) { const fx = S.data.fx || {}; if (!(a.price > 0)) return null; if (a.ccy === 'USD') return a.price; return fx[a.ccy] > 0 ? a.price / fx[a.ccy] : null; }
+function holdings() {
+  const all = S.data.assets.filter(a => a.qty > 0);
+  const inc = [], exc = [];
+  let cash = 0, tot = 0;
+  all.forEach(a => {
+    const p = toUsd(a), v = p ? a.qty * p : 0;
+    if (a.cat === '負債') tot -= v; else tot += v;
+    if (a.cat === '現金') cash += v;
+    if (SKIP[a.cat]) return exc.push({ name: a.name, why: SKIP[a.cat] });
+    if (a.manual) return exc.push({ name: a.name, why: '價格是手動估值，沒有市場價格歷史' });
+    if (!p) return exc.push({ name: a.name, why: '沒有現價或匯率' });
+    inc.push({ name: a.name, cat: a.cat, ccy: a.ccy, v });
+  });
+  return { inc, exc, cash, tot };
+}
+
+// ── 讀歷史價格（App 伺服器：Yahoo／Kraken／CoinGecko／GOOGLEFINANCE，每週一點、快取 7 天）──
+async function load() {
+  const H = holdings();
+  const need = H.inc.map(a => a.name).filter(n => !S.hist[n]);
+  if (need.length) {
+    S.loading = true;
+    let done = 0; const tot = need.length;
+    const prog = () => { $('assets').innerHTML = `<div class="prog">讀取歷史價格 ${done}/${tot}（第一次比較久，之後會快取）<i><b style="width:${tot ? done / tot * 100 : 0}%"></b></i></div>`; };
+    prog();
+    const q = need.slice();
+    const worker = async () => { while (q.length) { const n = q.shift();
+      try { const r = await rpc('api_priceHistory', [n]); S.hist[n] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note }; }
+      catch (e) { S.hist[n] = { pts: [], err: e.message }; }
+      done++; prog(); } };
+    await Promise.all([worker(), worker(), worker()]);
+    S.loading = false;
+  }
+  run();
+}
+
+// ── 統計 ──
+function series(names) {
+  const maps = {}, last = {};
+  names.forEach(n => { const m = new Map(); (S.hist[n].pts || []).forEach(p => { if (p[1] > 0) m.set(wkey(p[0]), p[1]); }); maps[n] = m; last[n] = m.size ? Math.max(...m.keys()) : -1; });
+  const top = Math.max(...names.map(n => last[n]));
+  const out = { ok: [], drop: [] };
+  names.forEach(n => { if (last[n] < 0) out.drop.push([n, '抓不到歷史價格']); else if (last[n] < top - 4) out.drop.push([n, '歷史價格停在 ' + (last[n] < 0 ? '—' : '較早的日期') + '，太舊']); else out.ok.push(n); });
+  if (!out.ok.length) return out;
+  const end = Math.min(...out.ok.map(n => last[n])), start = end - S.win;
+  const keep = out.ok.filter(n => { let c = 0; for (let k = start; k <= end; k++) if (maps[n].has(k)) c++; if (c < S.win * 0.8) { out.drop.push([n, '這段期間資料不足（' + c + ' 週）']); return false; } return true; });
+  const keys = []; for (let k = start; k <= end; k++) if (keep.every(n => maps[n].has(k))) keys.push(k);
+  const R = keep.map(() => []);
+  for (let i = 1; i < keys.length; i++) { if (keys[i] - keys[i - 1] > 2) continue; keep.forEach((n, j) => R[j].push(maps[n].get(keys[i]) / maps[n].get(keys[i - 1]) - 1)); }
+  out.names = keep; out.R = R; out.from = keys[0]; out.to = keys[keys.length - 1];
+  return out;
+}
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+function cov(R) { const n = R.length, T = R[0].length, m = R.map(mean), C = [];
+  for (let i = 0; i < n; i++) { C.push([]); for (let j = 0; j < n; j++) { let s = 0; for (let t = 0; t < T; t++) s += (R[i][t] - m[i]) * (R[j][t] - m[j]); C[i].push(s / (T - 1) * 52); } } return C; }
+const mv = (C, w) => C.map(r => r.reduce((s, x, j) => s + x * w[j], 0));
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const vol = (C, w) => Math.sqrt(Math.max(0, dot(w, mv(C, w))));
+// 投影到 {0 ≤ w ≤ cap, Σw = 1}
+function proj(v, cap) { let lo = Math.min(...v) - 1, hi = Math.max(...v) + 1;
+  for (let k = 0; k < 80; k++) { const t = (lo + hi) / 2, s = v.reduce((a, x) => a + Math.min(cap, Math.max(0, x - t)), 0); if (s > 1) lo = t; else hi = t; }
+  const t = (lo + hi) / 2; return v.map(x => Math.min(cap, Math.max(0, x - t))); }
+// 最小化 w'Σw − λ·μ'w（只做多、總和 100%、單一上限）
+function solve(C, mu, lam, cap, w0) { const n = mu.length, L = 2 * C.reduce((s, r, i) => s + r[i], 0) + 1e-9, st = 1 / L;
+  let w = proj(w0 || Array(n).fill(1 / n), cap), y = w.slice(), t = 1;
+  for (let k = 0; k < 600; k++) { const g = mv(C, y).map((x, i) => 2 * x - lam * mu[i]);
+    const wn = proj(y.map((x, i) => x - st * g[i]), cap), tn = (1 + Math.sqrt(1 + 4 * t * t)) / 2;
+    y = wn.map((x, i) => x + (t - 1) / tn * (x - w[i])); w = wn; t = tn; }
+  return w; }
+function stats(R, w) { const T = R[0].length, rp = []; for (let t = 0; t < T; t++) rp.push(R.reduce((s, r, i) => s + w[i] * r[t], 0));
+  let v = 1, peak = 1, dd = 0; rp.forEach(r => { v *= 1 + r; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); });
+  const m = mean(rp), sd = Math.sqrt(rp.reduce((s, x) => s + (x - m) * (x - m), 0) / (T - 1));
+  return { cagr: Math.pow(v, 52 / T) - 1, vol: sd * Math.sqrt(52), dd }; }
+
+// ── 主流程 ──
+function run() {
+  const H = holdings();
+  if (!H.inc.length) { $('assets').innerHTML = '<div class="note">目前帳戶沒有可以分析的投資部位（需要有市場價格的資產，例如股票、ETF、加密貨幣、黃金）。</div>'; $('out').innerHTML = ''; return; }
+  const sr = series(H.inc.map(a => a.name));
+  const exc = H.exc.concat(sr.drop.map(d => ({ name: d[0], why: d[1] })));
+  const names = sr.names || [], A = names.map(n => H.inc.find(a => a.name === n));
+  const invTot = A.reduce((s, a) => s + a.v, 0);
+  let h = '<div class="chips">' + A.map(a => `<span class="chip"><b>${esc(a.name)}</b><span>${pct(a.v / invTot, 0)}</span></span>`).join('') + '</div>';
+  const notes = [];
+  if (exc.length) { const g = {}; exc.forEach(x => (g[x.why] = g[x.why] || []).push(x.name));
+    notes.push(`<details><summary>另外 ${exc.length} 項不計入（現金、負債、手動估值，或抓不到足夠的歷史價格）</summary>` +
+      Object.keys(g).map(k => `<div style="margin-top:4px"><b>${g[k].map(esc).join('、')}</b>：${esc(k)}</div>`).join('') + '</details>'); }
+  if (H.cash > 0 && H.tot > 0) notes.push(`你另有現金約 ${usd(H.cash)}（占總資產 ${pct(H.cash / H.tot, 0)}），不參與下面的分析；想讓整體波動再低，最直接的方法是提高現金比例（波動會等比例下降，預期報酬也一起下降）。`);
+  if (names.length >= 2) notes.push(`期間：${kd(sr.from)} 到 ${kd(sr.to)}，共 ${sr.R[0].length} 週。各資產用自己的計價幣別算報酬（未計匯率變動）；比例以美元市值計，只算上面這些有市價的投資部位。`);
+  h += notes.map(s => `<div class="note">${s}</div>`).join('');
+  $('assets').innerHTML = h;
+  if (names.length < 2) { $('out').innerHTML = '<section class="card"><div class="note">至少要有兩個有足夠歷史價格的資產才能分析相關性。</div></section>'; return; }
+
+  const R = sr.R, C = cov(R), n = names.length, sd = C.map((r, i) => Math.sqrt(r[i]));
+  const Cor = C.map((r, i) => r.map((x, j) => x / (sd[i] * sd[j])));
+  const muH = R.map(r => mean(r) * 52), gm = mean(muH);
+  const mu = S.mode === 'hist' ? muH : S.mode === 'half' ? muH.map(x => 0.5 * x + 0.5 * gm) : muH.map(() => gm);
+  const w0 = A.map(a => a.v / invTot), cap = Math.max(S.cap, 1 / n + 1e-9);
+  const cur = { w: w0, r: dot(w0, mu), s: vol(C, w0) };
+  // 效率前緣：λ 由 0（最小波動）掃到很大（最高報酬）
+  const scale = mean(sd.map(x => x * x)) / (Math.max(...mu.map(Math.abs)) || 1);
+  const lams = [0].concat(Array.from({ length: 34 }, (_, i) => scale * Math.pow(10, -2.5 + i * 0.12)));
+  let prev = null; const F = lams.map(l => { const w = solve(C, mu, l, cap, prev); prev = w; return { l, w, r: dot(w, mu), s: vol(C, w) }; });
+  const byL = l => { const w = solve(C, mu, l, cap, null); return { l, w, r: dot(w, mu), s: vol(C, w) }; };
+  const eqMode = S.mode === 'eq';
+  // 同風險、報酬較高：波動不超過目前的前提下報酬最高
+  let sugA = null, sugB = null;
+  if (!eqMode) { const okA = F.filter(p => p.s <= cur.s * 1.0005); if (okA.length) { let lo = okA[okA.length - 1].l, hi = (F[F.indexOf(okA[okA.length - 1]) + 1] || {}).l; if (hi != null) for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (byL(m).s <= cur.s * 1.0005) lo = m; else hi = m; } sugA = byL(lo); } }
+  // 同報酬、風險較低：報酬不低於目前的前提下波動最低
+  { const okB = F.filter(p => p.r >= cur.r - 1e-6); if (okB.length) { const b0 = okB[0], i0 = F.indexOf(b0); let hi = b0.l, lo = i0 > 0 ? F[i0 - 1].l : 0; if (i0 > 0) for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (byL(m).r >= cur.r - 1e-6) hi = m; else lo = m; } sugB = byL(hi); if (eqMode) sugB = F[0]; } }
+  if (sugA && sugA.r <= cur.r + 0.002) sugA = { same: true };
+  if (sugB && !sugB.same && sugB.s >= cur.s - 0.002) sugB = { same: true };
+
+  let o = '';
+  o += corrCard(names, A, Cor, R, w0);
+  o += riskCard(names, A, C, sd, mu, muH, w0, cur);
+  o += frontierCard(names, sd, mu, F, cur, sugA, sugB);
+  o += sugCard(names, A, invTot, R, cur, sugA, sugB, cap, eqMode);
+  o += `<section class="card"><details><summary>方法與限制</summary><ul class="meth">
+    <li>報酬：每週收盤的週報酬（只用所有資產都有價格的那幾週），年化＝平均 × 52，波動＝標準差 × √52。</li>
+    <li>相關性：週報酬的皮爾森相關係數。1 ＝完全同步，0 ＝沒關係，−1 ＝完全相反。</li>
+    <li>預期報酬：歷史報酬只是過去的樣子，非常不穩定；預設打五折（往所有資產的平均拉近），避免把錢全部推到過去漲最多的資產。「各資產相同」時只比較風險，等於找最分散的組合。</li>
+    <li>建議配置：只在你現有的這些資產之間重新分配，不放空、不加槓桿、單一資產不超過上限。沒有計入手續費、稅、匯率與再平衡成本。</li>
+    <li>回測：用同一段歷史、每週維持同樣比例；過去的波動與回撤不代表未來。</li>
+    <li>只說明機制與歷史數據，不構成投資建議。</li></ul></details></section>`;
+  $('out').innerHTML = o;
+  wire(names, Cor, A, R, w0);
+}
+const kd = k => { const d = new Date(k * WK - 3 * 864e5 + 4 * 864e5); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
+
+function cellColor(c) { const a = Math.min(1, Math.abs(c)) * 0.85; return c >= 0 ? `rgba(179,38,30,${a.toFixed(3)})` : `rgba(47,106,163,${a.toFixed(3)})`; }
+function matrix(labels, M) {
+  return '<div class="tw"><table class="mx"><thead><tr><th></th>' + labels.map(l => `<th><span>${esc(l)}</span></th>`).join('') + '</tr></thead><tbody>' +
+    labels.map((l, i) => `<tr><th class="r">${esc(l)}</th>` + M[i].map((c, j) => i === j ? '<td class="d">1</td>' :
+      `<td style="background:${cellColor(c)};color:${Math.abs(c) > 0.55 ? '#fff' : 'var(--ink)'}" title="${esc(labels[i])} × ${esc(labels[j])}：${c.toFixed(2)}">${c.toFixed(2)}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table></div><div class="lg">−1 反向<i></i>+1 同步</div>';
+}
+function catCorr(names, A, R, w0) {
+  const cats = [...new Set(A.map(a => a.cat))];
+  const CR = cats.map(c => { const ix = A.map((a, i) => a.cat === c ? i : -1).filter(i => i >= 0), W = ix.reduce((s, i) => s + w0[i], 0);
+    return R[0].map((_, t) => ix.reduce((s, i) => s + w0[i] / W * R[i][t], 0)); });
+  const C = cov(CR), sd = C.map((r, i) => Math.sqrt(r[i]));
+  return { cats, M: C.map((r, i) => r.map((x, j) => x / (sd[i] * sd[j]))) };
+}
+function corrCard(names, A, Cor, R, w0) {
+  const pairs = []; for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) pairs.push([names[i], names[j], Cor[i][j]]);
+  const hi = pairs.filter(p => p[2] >= 0.75).sort((a, b) => b[2] - a[2]).slice(0, 4), lo = pairs.slice().sort((a, b) => a[2] - b[2]).slice(0, 3).filter(p => p[2] < 0.3);
+  let avg = 0, ws = 0; for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) { avg += w0[i] * w0[j] * Cor[i][j]; ws += w0[i] * w0[j]; }
+  const ins = [];
+  ins.push(`依你目前的比例加權，資產之間的平均相關性約 <b>${(avg / ws).toFixed(2)}</b>：` + (avg / ws > 0.6 ? '偏高，多數資產會一起漲跌，分散效果有限。' : avg / ws > 0.3 ? '中等，有一些分散效果。' : '偏低，分散效果不錯。'));
+  if (hi.length) ins.push('走勢幾乎同步（相關性 ≥ 0.75）：' + hi.map(p => `${esc(p[0])}－${esc(p[1])} <b>${p[2].toFixed(2)}</b>`).join('、') + '。同時持有它們，風險上接近同一個部位。');
+  if (lo.length) ins.push('分散效果最好的組合：' + lo.map(p => `${esc(p[0])}－${esc(p[1])} <b>${p[2].toFixed(2)}</b>`).join('、') + '。');
+  const cc = catCorr(names, A, R, w0);
+  return `<section class="card"><h2>相關性</h2><p class="lead">兩個資產的週報酬有多同步。紅色＝一起漲跌，藍色＝走勢相反，越深越明顯。</p>
+    <div class="ctl" style="margin-bottom:10px"><span class="seg" id="view"><button data-v="asset" class="${S.view === 'asset' ? 'on' : ''}">依資產</button><button data-v="cat" class="${S.view === 'cat' ? 'on' : ''}" ${cc.cats.length < 2 ? 'disabled' : ''}>依類別</button></span>
+    ${S.view === 'cat' ? '<span class="small muted">類別內依你目前的比例加權</span>' : ''}</div>
+    ${S.view === 'cat' && cc.cats.length >= 2 ? matrix(cc.cats, cc.M) : matrix(names, Cor)}
+    <ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul></section>`;
+}
+function riskCard(names, A, C, sd, mu, muH, w0, cur) {
+  const m = mv(C, w0), v2 = dot(w0, m), rc = w0.map((w, i) => w * m[i] / v2);
+  const order = names.map((_, i) => i).sort((a, b) => rc[b] - rc[a]);
+  const dr = w0.reduce((s, w, i) => s + w * sd[i], 0) / cur.s;
+  const ins = [];
+  const t = order[0]; if (rc[t] > w0[t] + 0.1) ins.push(`<b>${esc(names[t])}</b> 占投資部位 ${pct(w0[t], 0)}，卻貢獻了 <b>${pct(rc[t], 0)}</b> 的整體波動：它是組合風險的主要來源。`);
+  const low = order.filter(i => w0[i] > 0.05 && rc[i] < w0[i] * 0.5); if (low.length) ins.push('比例不小、但對整體波動貢獻很低（有分散效果）：' + low.slice(0, 3).map(i => `${esc(names[i])}（占 ${pct(w0[i], 0)}、貢獻 ${pct(rc[i], 0)}）`).join('、') + '。');
+  ins.push(`分散效果：組合的年化波動 ${pct(cur.s)}，比各資產各自波動的加權平均低 <b>${pct(1 - 1 / dr, 0)}</b>。`);
+  const mxR = Math.max(...rc.map(Math.abs)), mxW = Math.max(...w0);
+  return `<section class="card"><h2>每個資產的風險</h2><p class="lead">占比是你放了多少錢；風險貢獻是整體波動有多少來自它（會因為相關性而和占比不同）。</p>
+    <div class="kpi"><div><div class="k">組合年化波動</div><div class="v">${pct(cur.s)}</div></div><div><div class="k">組合預期報酬（用於分析）</div><div class="v">${pct(cur.r)}</div></div>
+    <div><div class="k">資產數</div><div class="v">${names.length}</div></div><div><div class="k">分散後波動降低</div><div class="v">${pct(1 - 1 / dr, 0)}</div></div></div>
+    <div class="tw"><table class="rt"><thead><tr><th>資產</th><th>占比</th><th>風險貢獻</th><th>年化波動</th><th>歷史年化報酬</th><th>預期報酬（用於分析）</th></tr></thead><tbody>` +
+    order.map(i => `<tr><td>${esc(names[i])} <span class="muted small">${esc(A[i].cat)}</span></td><td>${pct(w0[i])}<span class="bar w" style="width:${(w0[i] / mxW * 60).toFixed(0)}px"></span></td>
+      <td>${pct(rc[i])}<span class="bar" style="width:${(Math.max(0, rc[i]) / mxR * 60).toFixed(0)}px"></span></td><td>${pct(sd[i])}</td><td class="${muH[i] >= 0 ? 'up' : 'dn'}">${spct(muH[i])}</td><td>${spct(mu[i])}</td></tr>`).join('') +
+    `</tbody></table></div><ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul></section>`;
+}
+function frontierCard(names, sd, mu, F, cur, A, B) {
+  const host = document.querySelector('.wrap'), W0 = host ? host.clientWidth - 34 : 680, small = W0 < 560;
+  const W = small ? Math.max(300, W0) : Math.min(900, Math.max(680, W0)), H = small ? 300 : 380, L = 48, Rm = 14, T = 14, Bm = 36;
+  const xs = sd.concat(F.map(p => p.s), [cur.s]), ys = mu.concat(F.map(p => p.r), [cur.r]);
+  const x1 = Math.max(...xs) * 1.08, y0 = Math.min(0, Math.min(...ys)) - 0.02, y1 = Math.max(...ys) + 0.03;
+  const X = v => L + v / x1 * (W - L - Rm), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - Bm);
+  let g = '';
+  const step = x1 > 0.8 ? 0.2 : x1 > 0.4 ? 0.1 : 0.05; for (let v = 0; v <= x1 + 1e-9; v += step) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - Bm}" stroke="#ebeef2"/><text x="${X(v)}" y="${H - Bm + 16}" font-size="11" fill="#7a8592" text-anchor="middle">${Math.round(v * 100)}%</text>`;
+  const ys2 = (y1 - y0) > 0.6 ? 0.2 : (y1 - y0) > 0.3 ? 0.1 : 0.05; for (let v = Math.ceil(y0 / ys2) * ys2; v <= y1 + 1e-9; v += ys2) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="${Math.abs(v) < 1e-9 ? '#b9c2cc' : '#ebeef2'}"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" fill="#7a8592" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  g += `<text x="${(L + W - Rm) / 2}" y="${H - 4}" font-size="11.5" fill="#4b5866" text-anchor="middle">年化波動（風險）→</text><text x="12" y="${T + 8}" font-size="11.5" fill="#4b5866">預期報酬</text>`;
+  const fr = F.slice().sort((a, b) => a.s - b.s);
+  g += `<path d="${fr.map((p, i) => (i ? 'L' : 'M') + X(p.s).toFixed(1) + ' ' + Y(p.r).toFixed(1)).join('')}" fill="none" stroke="#2f6aa3" stroke-width="2"/>`;
+  const placed = [[X(cur.s), Y(cur.r)]];
+  names.map((n, i) => i).sort((a, b) => sd[b] - sd[a]).forEach(i => { const n = names[i], x = X(sd[i]), y = Y(mu[i]);
+    g += `<circle cx="${x}" cy="${y}" r="3.5" fill="#b9c2cc"><title>${esc(n)}：波動 ${pct(sd[i])}、預期報酬 ${spct(mu[i])}</title></circle>`;
+    // 名稱太擠就只留點（滑過看名稱）
+    if (placed.every(p => Math.abs(p[0] - x) > 46 || Math.abs(p[1] - y) > 13)) { placed.push([x, y]); g += `<text x="${x + 5}" y="${y + 4}" font-size="10.5" fill="#7a8592">${esc(n)}</text>`; } });
+  const pt = (p, c, lb) => p && !p.same ? `<circle cx="${X(p.s)}" cy="${Y(p.r)}" r="6.5" fill="${c}" stroke="#fff" stroke-width="2"><title>${lb}：波動 ${pct(p.s)}、預期報酬 ${pct(p.r)}</title></circle>` : '';
+  g += pt(A, '#0b7a45', '同風險、報酬較高') + pt(B, '#b26b00', '同報酬、風險較低');
+  g += `<circle cx="${X(cur.s)}" cy="${Y(cur.r)}" r="6.5" fill="#17212b" stroke="#fff" stroke-width="2"><title>目前：波動 ${pct(cur.s)}、預期報酬 ${pct(cur.r)}</title></circle><text x="${X(cur.s) + 9}" y="${Y(cur.r) + 4}" font-size="11.5" font-weight="600" fill="#17212b">目前</text>`;
+  return `<section class="card"><h2>風險與預期報酬</h2><p class="lead">藍線是「在你這些資產之間，各種風險下能做到的最高預期報酬」（效率前緣）。目前的配置離藍線越遠，越有調整空間。</p>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:${W}px" role="img" aria-label="效率前緣">${g}</svg>
+    <div class="lg" style="flex-wrap:wrap;gap:6px 14px"><span>● <b style="color:#17212b">目前</b></span><span style="color:#0b7a45">● 同風險、報酬較高</span><span style="color:#b26b00">● 同報酬、風險較低</span><span>● 各資產</span></div></section>`;
+}
+function sugCard(names, A, invTot, R, cur, sA, sB, cap, eqMode) {
+  const st0 = stats(R, cur.w);
+  const box = (p, title, color, off) => {
+    if (off) return `<div class="sbox off"><h3><i style="background:${color}"></i>${title}</h3><div>${off}</div></div>`;
+    const st = stats(R, p.w);
+    return `<div class="sbox"><h3><i style="background:${color}"></i>${title}</h3>
+      <div class="big">預期報酬 <b>${pct(p.r)}</b>（目前 ${pct(cur.r)}，${spct(p.r - cur.r)}）</div>
+      <div class="big">年化波動 <b>${pct(p.s)}</b>（目前 ${pct(cur.s)}，${spct(p.s - cur.s)}）</div>
+      <div class="small muted">歷史回測：年化報酬 ${pct(st.cagr)}（目前 ${pct(st0.cagr)}）、波動 ${pct(st.vol)}（${pct(st0.vol)}）、最大回撤 ${pct(st.dd)}（${pct(st0.dd)}）</div></div>`; };
+  const offA = eqMode ? '「各資產相同」時預期報酬都一樣，只看右邊的「降低風險」。' : !sA ? `在單一資產上限 ${pct(cap, 0)} 的限制下，做不到和目前一樣低的波動；可以把上限調高再看。` : sA.same ? '目前的配置已經很接近這個風險下的最高預期報酬，沒有明顯的調整空間。' : '';
+  const offB = !sB ? `在單一資產上限 ${pct(cap, 0)} 的限制下，達不到目前的預期報酬（目前集中在預期報酬最高的資產）；可以把上限調高再看。` : sB.same ? '目前的配置已經很接近這個預期報酬下的最低風險。' : '';
+  const cols = [[sA, offA], [sB, offB]];
+  const row = i => { const w = cur.w[i];
+    const c = cols.map(([p, off]) => { if (off || !p) return '<td class="muted">—</td>'; const d = p.w[i] - w, amt = d * invTot;
+      return `<td>${pct(p.w[i])}<div class="chg ${Math.abs(d) < 0.005 ? 'muted' : d > 0 ? 'up' : 'dn'} small">${Math.abs(d) < 0.005 ? '不變' : spct(d) + '（' + (amt > 0 ? '+' : '−') + usd(Math.abs(amt)).replace('−', '') + '）'}</div></td>`; }).join('');
+    return `<tr><td>${esc(names[i])}</td><td>${pct(w)}<div class="small muted">${usd(A[i].v)}</div></td>${c}</tr>`; };
+  const order = names.map((_, i) => i).sort((a, b) => cur.w[b] - cur.w[a]);
+  return `<section class="card"><h2>調整建議</h2><p class="lead">只在你現有的資產之間重新分配（總金額不變、不放空、不加槓桿、單一資產最多 ${pct(cap, 0)}）。括號內是要增加或減少的美元金額。</p>
+    <div class="sug">${box(sA, '同樣風險，預期報酬較高', '#0b7a45', offA)}${box(sB, '同樣預期報酬，風險較低', '#b26b00', offB)}</div>
+    <div class="tw" style="margin-top:12px"><table class="rt wt"><thead><tr><th>資產</th><th>目前</th><th>同風險、報酬較高</th><th>同報酬、風險較低</th></tr></thead><tbody>${order.map(row).join('')}</tbody></table></div>
+    <div class="note">預期報酬是由歷史推估的，很不準；比較可靠的是「降低風險」那一欄（主要靠相關性與波動，比較穩定）。調整前也要考慮稅、手續費，以及資產本身的長期看法。</div></section>`;
+}
+function wire() {
+  const v = $('view'); if (v) v.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; run(); };
+}
+$('win').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.win = +b.dataset.v; [...$('win').children].forEach(x => x.classList.toggle('on', x === b)); if (S.data && !S.loading) run(); };
+$('mode').onchange = () => { S.mode = $('mode').value; if (S.data && !S.loading) run(); };
+$('cap').onchange = () => { S.cap = +$('cap').value; if (S.data && !S.loading) run(); };
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.data && !S.loading && $('out').innerHTML) run(); }, 300); });
+})();
+</script>
+</body>
+</html>
