@@ -84,18 +84,62 @@ details { margin-top: 4px } summary { cursor: pointer; color: var(--ink2); font-
   .card { padding: 14px 12px } .kpi { grid-template-columns: 1fr 1fr } .sug { grid-template-columns: 1fr }
   .mx td, .mx th { width: 44px; min-width: 44px; height: 30px; font-size: 11.5px }
 }
+
+/* v3.79：槓鈴、尾部風險、穩健化 */
+.kpi.k5 { grid-template-columns: repeat(5, minmax(0,1fr)) }
+.kpi .v small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px }
+.adv { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px }
+.adv .ctl { margin-top: 8px }
+.sumc ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.75 }
+.sumc li { margin: 4px 0 }
+.sumc li b { font-weight: 600 }
+.mx td.ns { background: #fff !important; color: var(--muted) !important; font-weight: 400; box-shadow: inset 0 0 0 1px var(--line2) }
+.lg2 { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 6px }
+.lg2 .ns { display: inline-block; width: 18px; height: 12px; border: 1px solid var(--line); vertical-align: -2px; margin-right: 4px; background: #fff }
+.sbar { display: grid; grid-template-columns: 64px 1fr; gap: 6px 10px; align-items: center; margin: 10px 0 4px; font-size: 12.5px; color: var(--ink2) }
+.sbar .tr { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--line2) }
+.sbar .tr i { display: flex; align-items: center; padding: 0 8px; font-style: normal; font-size: 12px; white-space: nowrap; overflow: hidden; min-width: 0 }
+.sbar .tr i.sf { background: #cfe3d8; color: #0b5a34 }
+.sbar .tr i.of { background: #f3d9a8; color: #6b4300 }
+.inrow { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--ink2) }
+.inrow label { display: inline-flex; gap: 6px; align-items: center }
+.inrow input[type=number] { font: inherit; font-size: 13px; width: 86px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: #fff; color: var(--ink) }
+.inrow input[type=range] { width: 200px; max-width: 52vw; accent-color: var(--ink) }
+.tvout { margin-top: 8px; font-size: 13.5px; line-height: 1.7 }
+.tvout b { font-weight: 600 }
+.rng { color: var(--muted); font-size: 11.5px }
+.mini { width: 100%; min-width: 0 }
+.mini th, .mini td { padding: 6px 8px; border-bottom: 1px solid var(--line2); text-align: right; white-space: nowrap }
+.mini th { font-weight: 500; color: var(--ink2); font-size: 12px }
+.mini th:first-child, .mini td:first-child { text-align: left }
+.mini tr.me td { font-weight: 600; background: var(--sunk) }
+h3.sub { font-size: 13.5px; font-weight: 600; margin: 16px 0 6px }
+.calc { color: var(--muted); font-size: 13px; padding: 6px 0 }
+@media (max-width: 640px) {
+  .kpi.k5 { grid-template-columns: 1fr 1fr }
+  .sbar { grid-template-columns: 52px 1fr }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <section class="card">
     <h2>資產相關性與配置</h2>
-    <p class="lead">用你目前帳戶持有的資產，依歷史每週價格算出彼此的相關性與波動，再找出「同樣風險、預期報酬較高」和「同樣預期報酬、風險較低」的配置。</p>
+    <p class="lead">用你目前帳戶持有的資產，依歷史每週價格換算成同一個幣別，算出相關性、風險來源與尾部風險，再找出「同樣風險、預期報酬較高」和「同樣預期報酬、風險較低」的配置，並把現金放進來看整體的槓鈴。</p>
     <div class="ctl">
       <label>期間 <span class="seg" id="win"><button data-v="52">1 年</button><button data-v="156" class="on">3 年</button><button data-v="260">5 年</button></span></label>
+      <label>基準幣別 <span class="seg" id="base"><button data-v="TWD" class="on">台幣</button><button data-v="USD">美元</button></span></label>
       <label>預期報酬依據 <select id="mode"><option value="half" selected>歷史報酬打五折（建議）</option><option value="hist">歷史報酬</option><option value="eq">各資產相同（只看降低風險）</option></select></label>
-      <label>單一資產上限 <select id="cap"><option value="0.3">30%</option><option value="0.4">40%</option><option value="0.5" selected>50%</option><option value="0.7">70%</option><option value="1">不限</option></select></label>
     </div>
+    <details class="adv"><summary>配置限制與估計方法</summary>
+      <div class="ctl">
+        <label>單一資產上限 <select id="cap"><option value="0.3">30%</option><option value="0.4">40%</option><option value="0.5" selected>50%</option><option value="0.7">70%</option><option value="1">不限</option></select></label>
+        <label>加密貨幣合計上限 <select id="ccap"><option value="1" selected>不限</option><option value="0.5">50%</option><option value="0.4">40%</option><option value="0.3">30%</option><option value="0.2">20%</option></select></label>
+        <label>每次調整幅度 <select id="turn"><option value="0.05">每個資產 ±5%</option><option value="0.1" selected>每個資產 ±10%</option><option value="0.2">每個資產 ±20%</option><option value="1">不限</option></select></label>
+        <label>共變異數 <select id="est"><option value="lw" selected>收縮估計（建議）</option><option value="sample">樣本</option></select></label>
+        <label><input type="checkbox" id="robust" checked> 重抽樣平均（避免極端配置）</label>
+      </div>
+    </details>
     <div id="assets" style="margin-top:12px"><div class="prog">等待「資產紀錄與交易規劃」傳來目前帳戶的資產…<br><span class="small muted">（要從研究室裡打開這個工具）</span></div></div>
   </section>
   <div id="out"></div>
@@ -106,16 +150,31 @@ details { margin-top: 4px } summary { cursor: pointer; color: var(--ink2); font-
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const WK = 7 * 864e5, wkey = d => Math.floor((Date.parse(d + 'T00:00:00Z') + 3 * 864e5) / WK);
+const kd = k => { const d = new Date(k * WK + 864e5); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
 const pct = (v, d) => (v == null || !isFinite(v)) ? '—' : (v * 100).toFixed(d == null ? 1 : d) + '%';
 const spct = (v, d) => { if (v == null || !isFinite(v)) return '—'; const t = Math.abs(v * 100).toFixed(d == null ? 1 : d); return (+t === 0 ? '' : v >= 0 ? '+' : '−') + t + '%'; };
-const usd = v => (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
-// 不參與相關性的類別：現金、負債的價格不會動（報酬恆為 0）；不動產、私募基金是手動估值，沒有市場價格歷史
-const SKIP = { '現金': '現金：以本身幣別計價格不變，報酬恆為 0，相關性沒有意義', '負債': '負債：金額固定，不是投資部位', '不動產': '不動產：手動估值，沒有市場價格歷史', '基金': '基金：手動估值（淨值），沒有市場價格歷史' };
-const S = { data: null, hist: {}, loading: false, win: 156, mode: 'half', cap: 0.5, view: 'asset', ref: {}, refOn: { SPY: 1, QQQ: 1, '0050': 1 } };
-// 參考標的：只拿來對照（畫在圖上、比較波動與報酬），不參與建議配置
+const SYM = { TWD: 'NT$', USD: '$' };
+const money = v => (v < 0 ? '−' : '') + SYM[S.base] + Math.round(Math.abs(v)).toLocaleString();
+const smoney = v => (v >= 0 ? '+' : '−') + SYM[S.base] + Math.round(Math.abs(v)).toLocaleString();
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const sum = a => a.reduce((s, x) => s + x, 0);
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const mv = (C, w) => C.map(r => r.reduce((s, x, j) => s + x * w[j], 0));
+const vol = (C, w) => Math.sqrt(Math.max(0, dot(w, mv(C, w))));
+const quant = (a, q) => { const b = a.slice().sort((x, y) => x - y), p = (b.length - 1) * q, i = Math.floor(p); return b[i] + (b[Math.min(i + 1, b.length - 1)] - b[i]) * (p - i); };
+// 不參與分析的類別（現金另外處理：放進「槓鈴」與壓力測試）
+const SKIP = { '負債': '負債：金額固定，不是投資部位', '不動產': '不動產：手動估值，沒有市場價格歷史', '基金': '基金：手動估值（淨值），沒有市場價格歷史' };
+const isGold = a => a.cat === '貴金屬' || /^(GLD|IAU|GLDM|SGOL|PHYS|AAAU)$/i.test(a.name);
+const isCrypto = a => a.cat === '加密貨幣';
+const CCY_N = { USD: '美元', CNY: '人民幣', HKD: '港幣', JPY: '日圓', TWD: '台幣' };
+const S = { data: null, hist: {}, fx: {}, loading: false, win: 156, base: 'TWD', mode: 'half', cap: 0.5, ccap: 1, turn: 0.1, est: 'lw', robust: true,
+  view: 'asset', wk: 'all', order: 'clu', ref: {}, refOn: { SPY: 1, QQQ: 1, '0050': 1 }, yld: {}, goldSafe: true, spend: 0, tgt: null, rc: { a: '', b: '__p', w: 26 },
+  shock: { c: -50, s: -30, g: -10, f: -5 } };
 const REFS = [['SPY', '標普 500'], ['QQQ', '那斯達克 100'], ['0050', '台灣 50'], ['VT', '全球股市'], ['TLT', '美國長期公債'], ['2800', '恆生指數']];
+// 歷史壓力情境（每週收盤）
+const SCEN = [['2020 年 3 月 新冠崩跌', '2020-02-14', '2020-03-20'], ['2022 升息修正（美股）', '2021-12-31', '2022-10-14'], ['2022 加密熊市', '2021-11-05', '2022-11-18'], ['2025 年 4 月 關稅衝擊', '2025-03-28', '2025-04-11']];
 
-// ── 和外層 App 溝通：收資產、請 App 代抓歷史價格 ──
+// ── 和外層 App 溝通：收資產、請 App 代抓歷史價格與匯率 ──
 const WAIT = {};
 function rpc(fn, args) {
   return new Promise((res, rej) => {
@@ -137,23 +196,23 @@ window.addEventListener('message', e => {
 });
 try { window.parent !== window && window.parent.postMessage({ type: 'alp:get' }, '*'); } catch (_) {}
 
+// ── 持倉（以基準幣別計的市值）──
 function toUsd(a) { const fx = S.data.fx || {}; if (!(a.price > 0)) return null; if (a.ccy === 'USD') return a.price; return fx[a.ccy] > 0 ? a.price / fx[a.ccy] : null; }
 function holdings() {
-  const all = S.data.assets.filter(a => a.qty > 0);
-  const inc = [], exc = [];
-  let cash = 0, tot = 0;
-  all.forEach(a => {
-    const p = toUsd(a), v = p ? a.qty * p : 0;
-    if (a.cat === '負債') tot -= v; else tot += v;
-    if (a.cat === '現金') cash += v;
+  const fx = S.data.fx || {};
+  const toBase = u => u == null ? null : S.base === 'USD' ? u : fx.TWD > 0 ? u * fx.TWD : null;
+  const inc = [], cash = [], exc = [];
+  S.data.assets.filter(a => a.qty > 0).forEach(a => {
+    const v = toBase(toUsd(a) == null ? null : a.qty * toUsd(a));
+    if (a.cat === '現金') { if (v == null) return exc.push({ name: a.name, why: '沒有匯率' }); return cash.push({ name: a.name, cat: '現金', ccy: a.ccy, v, cash: true }); }
     if (SKIP[a.cat]) return exc.push({ name: a.name, why: SKIP[a.cat] });
-    if (!p) return exc.push({ name: a.name, why: '沒有現價或匯率' });
+    if (v == null) return exc.push({ name: a.name, why: '沒有現價或匯率' });
     inc.push({ name: a.name, cat: a.cat, ccy: a.ccy, v });
   });
-  return { inc, exc, cash, tot };
+  return { inc, cash, exc };
 }
 
-// ── 讀歷史價格（App 伺服器：Yahoo／Kraken／CoinGecko／GOOGLEFINANCE，每週一點、快取 7 天）──
+// ── 讀歷史價格與匯率（App 伺服器抓，每週一點、快取 7 天）──
 async function load() {
   const H = holdings();
   const need = H.inc.map(a => a.name).filter(n => !S.hist[n]);
@@ -162,17 +221,36 @@ async function load() {
     let done = 0; const tot = need.length;
     const prog = () => { $('assets').innerHTML = `<div class="prog">讀取歷史價格 ${done}/${tot}（第一次比較久，之後會快取）<i><b style="width:${tot ? done / tot * 100 : 0}%"></b></i></div>`; };
     prog();
-    // 一次抓一個（伺服器同時改寫快取工作表容易失敗）；失敗的最後再試一次
     const force = !!S.forceNext; S.forceNext = false;
-    const one = async n => { try { const r = await rpc('api_priceHistory', [n, force]); S.hist[n] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note }; }
+    const one = async n => { try { const r = await rpc('api_priceHistory', [n, force]); S.hist[n] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note, q: r && r.qccy }; }
       catch (e) { S.hist[n] = { pts: [], err: e.message }; } };
     for (const n of need) { await one(n); done++; prog(); }
     const bad = need.filter(n => !(S.hist[n].pts || []).length);
     if (bad.length) { await new Promise(r => setTimeout(r, 1500)); for (const n of bad) await one(n); }
     S.loading = false;
   }
+  // SPY 先抓（「下跌週」用它判斷），其他對照指數之後再補
+  if (S.refOn.SPY && !S.ref.SPY) { try { const r = await rpc('api_refHistory', ['SPY']); S.ref.SPY = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note, q: r && r.qccy }; } catch (e) { S.ref.SPY = { pts: [], err: e.message }; } }
+  await loadFx();
   run();
   loadRefs();
+}
+function fxNeed() {
+  const H = holdings(), s = new Set([S.base]);
+  H.inc.forEach(a => s.add((S.hist[a.name] && S.hist[a.name].q) || a.ccy));
+  H.cash.forEach(c => s.add(c.ccy));
+  Object.keys(S.ref).forEach(k => { if (S.ref[k] && S.ref[k].q) s.add(S.ref[k].q); });
+  return [...s].filter(c => c !== 'TWD' && CCY_N[c] && !S.fx[c]);
+}
+async function loadFx() {
+  const need = fxNeed(); if (!need.length) return;
+  S.loading = true;
+  $('assets').innerHTML = `<div class="prog">讀取匯率（${need.map(c => CCY_N[c]).join('、')}對台幣）…</div>`;
+  for (const c of need) {
+    try { const r = await rpc('api_fxHistory', [c]); const m = new Map(); (r && r.points || []).forEach(p => { if (p[1] > 0) m.set(wkey(p[0]), p[1]); }); S.fx[c] = { m, src: r && r.source, note: r && r.note }; }
+    catch (e) { S.fx[c] = { m: new Map(), err: e.message }; }
+  }
+  S.loading = false;
 }
 async function loadRefs() {
   if (S.refBusy) return;
@@ -180,179 +258,491 @@ async function loadRefs() {
   if (!need.length) return;
   S.refBusy = true;
   for (const k of need) {
-    try { const r = await rpc('api_refHistory', [k]); S.ref[k] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note }; }
+    try { const r = await rpc('api_refHistory', [k]); S.ref[k] = { pts: (r && r.points) || [], src: r && r.source, note: r && r.note, q: r && r.qccy }; }
     catch (e) { S.ref[k] = { pts: [], err: e.message }; }
   }
   S.refBusy = false;
-  if (S.data && !S.loading) run();
-  loadRefs();   // 讀取中又點了別的
+  // 新的對照指數要用到的匯率、或剛抓到 SPY（下跌週改用 SPY 判斷）：整頁重算；否則只更新「風險與預期報酬」
+  if (fxNeed().length) { await loadFx(); if (S.data && !S.loading) run(); }
+  else if (need.indexOf('SPY') >= 0 || !S.ctx) { if (S.data && !S.loading) run(); }
+  else refreshRefs();
+  loadRefs();
 }
 
-// ── 統計 ──
-function series(names) {
-  const maps = {}, last = {};
-  names.forEach(n => { const m = new Map(); (S.hist[n].pts || []).forEach(p => { if (p[1] > 0) m.set(wkey(p[0]), p[1]); }); maps[n] = m; last[n] = m.size ? Math.max(...m.keys()) : -1; });
-  const top = Math.max(...names.map(n => last[n]));
-  const out = { ok: [], drop: [] };
-  names.forEach(n => { if (last[n] < 0) out.drop.push([n, '抓不到歷史價格']); else if (last[n] < top - 4) out.drop.push([n, '歷史價格只到 ' + kd(last[n]) + '，太舊']); else out.ok.push(n); });
-  if (!out.ok.length) return out;
-  const end = Math.min(...out.ok.map(n => last[n])), start = end - S.win;
-  const keep = out.ok.filter(n => { let c = 0; for (let k = start; k <= end; k++) if (maps[n].has(k)) c++; if (c < S.win * 0.8) { out.drop.push([n, '這段期間資料不足（' + c + ' 週）']); return false; } return true; });
-  const keys = []; for (let k = start; k <= end; k++) if (keep.every(n => maps[n].has(k))) keys.push(k);
-  const R = keep.map(() => []), pairs = [];
-  for (let i = 1; i < keys.length; i++) { if (keys[i] - keys[i - 1] > 2) continue; pairs.push([keys[i - 1], keys[i]]); keep.forEach((n, j) => R[j].push(maps[n].get(keys[i]) / maps[n].get(keys[i - 1]) - 1)); }
-  out.names = keep; out.R = R; out.pairs = pairs; out.from = keys[0]; out.to = keys[keys.length - 1];
-  return out;
+// ── 匯率換算：1 單位 c ＝ 幾單位基準幣別（第 k 週；缺資料往前找 3 週）──
+function tw(c, k) {   // 1 單位 c ＝ 幾台幣
+  if (c === 'TWD') return 1;
+  const f = S.fx[c]; if (!f || !f.m.size) return null;
+  for (let i = 0; i <= 3; i++) { const v = f.m.get(k - i); if (v) return v; }
+  return null;
 }
-const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-function cov(R) { const n = R.length, T = R[0].length, m = R.map(mean), C = [];
+function conv(c, k) { if (c === S.base) return 1; const a = tw(c, k), b = tw(S.base, k); return a && b ? a / b : null; }
+const fxOk = c => c === S.base || ((c === 'TWD' || (S.fx[c] && S.fx[c].m.size)) && (S.base === 'TWD' || (S.fx[S.base] && S.fx[S.base].m.size)));
+function mapOf(pts, q, local) {
+  const m = new Map(), useFx = !local && fxOk(q);
+  (pts || []).forEach(p => { if (!(p[1] > 0)) return; const k = wkey(p[0]), c = useFx ? conv(q, k) : 1; if (c > 0) m.set(k, p[1] * c); });
+  return m;
+}
+
+// ── 統計工具 ──
+function covS(R) { const n = R.length, T = R[0].length, m = R.map(mean), C = [];
   for (let i = 0; i < n; i++) { C.push([]); for (let j = 0; j < n; j++) { let s = 0; for (let t = 0; t < T; t++) s += (R[i][t] - m[i]) * (R[j][t] - m[j]); C[i].push(s / (T - 1) * 52); } } return C; }
-const mv = (C, w) => C.map(r => r.reduce((s, x, j) => s + x * w[j], 0));
-const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
-const vol = (C, w) => Math.sqrt(Math.max(0, dot(w, mv(C, w))));
-// 投影到 {0 ≤ w ≤ cap, Σw = 1}
-function proj(v, cap) { let lo = Math.min(...v) - 1, hi = Math.max(...v) + 1;
-  for (let k = 0; k < 80; k++) { const t = (lo + hi) / 2, s = v.reduce((a, x) => a + Math.min(cap, Math.max(0, x - t)), 0); if (s > 1) lo = t; else hi = t; }
-  const t = (lo + hi) / 2; return v.map(x => Math.min(cap, Math.max(0, x - t))); }
-// 最小化 w'Σw − λ·μ'w（只做多、總和 100%、單一上限）
-function solve(C, mu, lam, cap, w0) { const n = mu.length, L = 2 * C.reduce((s, r, i) => s + r[i], 0) + 1e-9, st = 1 / L;
-  let w = proj(w0 || Array(n).fill(1 / n), cap), y = w.slice(), t = 1;
-  for (let k = 0; k < 600; k++) { const g = mv(C, y).map((x, i) => 2 * x - lam * mu[i]);
-    const wn = proj(y.map((x, i) => x - st * g[i]), cap), tn = (1 + Math.sqrt(1 + 4 * t * t)) / 2;
-    y = wn.map((x, i) => x + (t - 1) / tn * (x - w[i])); w = wn; t = tn; }
-  return w; }
-function stats(R, w) { const T = R[0].length, rp = []; for (let t = 0; t < T; t++) rp.push(R.reduce((s, r, i) => s + w[i] * r[t], 0));
+/**
+ * Ledoit–Wolf 收縮（目標＝固定相關係數模型，Ledoit & Wolf 2004）：
+ * Σ̂ ＝ δ·F ＋ (1−δ)·S，F 的變異數和樣本相同、相關係數都換成平均相關係數。資產多、週數少時比樣本共變異數穩定。
+ */
+function covLW(R) {
+  const n = R.length, T = R[0].length, m = R.map(mean);
+  const X = R.map((r, i) => r.map(x => x - m[i]));
+  const Sm = []; for (let i = 0; i < n; i++) { Sm.push([]); for (let j = 0; j < n; j++) { let s = 0; for (let t = 0; t < T; t++) s += X[i][t] * X[j][t]; Sm[i].push(s / T); } }
+  const sd = Sm.map((r, i) => Math.sqrt(r[i])), ok = sd.map(x => x > 1e-12);
+  let rb = 0, cnt = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (ok[i] && ok[j]) { rb += Sm[i][j] / (sd[i] * sd[j]); cnt++; }
+  rb = cnt ? rb / cnt : 0;
+  const F = Sm.map((r, i) => r.map((x, j) => i === j ? x : ok[i] && ok[j] ? rb * sd[i] * sd[j] : 0));
+  let piH = 0, rho = 0, gam = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    let p = 0; for (let t = 0; t < T; t++) { const y = X[i][t] * X[j][t] - Sm[i][j]; p += y * y; } p /= T; piH += p;
+    gam += (F[i][j] - Sm[i][j]) ** 2;
+    if (i === j) rho += p;
+    else if (ok[i] && ok[j]) { let tii = 0, tjj = 0; for (let t = 0; t < T; t++) { const xij = X[i][t] * X[j][t] - Sm[i][j]; tii += (X[i][t] * X[i][t] - Sm[i][i]) * xij; tjj += (X[j][t] * X[j][t] - Sm[j][j]) * xij; }
+      rho += rb / 2 * (sd[j] / sd[i] * tii / T + sd[i] / sd[j] * tjj / T); }
+  }
+  const d = gam > 0 ? Math.max(0, Math.min(1, (piH - rho) / gam / T)) : 0;
+  const C = Sm.map((r, i) => r.map((x, j) => (d * F[i][j] + (1 - d) * x) * T / (T - 1) * 52));
+  return { C, d };
+}
+const estCov = R => S.est === 'lw' ? covLW(R) : { C: covS(R), d: 0 };
+const corrOf = C => { const sd = C.map((r, i) => Math.sqrt(r[i])); return C.map((r, i) => r.map((x, j) => sd[i] > 1e-9 && sd[j] > 1e-9 ? x / (sd[i] * sd[j]) : NaN)); };
+function corr1(x, y) { const mx = mean(x), my = mean(y); let a = 0, b = 0, c = 0; for (let i = 0; i < x.length; i++) { const u = x[i] - mx, v = y[i] - my; a += u * v; b += u * u; c += v * v; } return b > 0 && c > 0 ? a / Math.sqrt(b * c) : NaN; }
+const prt = (R, w) => R[0].map((_, t) => R.reduce((s, r, i) => s + w[i] * r[t], 0));
+function tail(r) {   // 下行波動（年化）、最差 5% 週的平均（CVaR）
+  const k = Math.max(1, Math.ceil(r.length * 0.05)), sorted = r.slice().sort((a, b) => a - b);
+  return { semi: Math.sqrt(r.reduce((s, x) => s + Math.min(0, x) ** 2, 0) / r.length * 52), cvar: mean(sorted.slice(0, k)) };
+}
+function stats(R, w) { const rp = prt(R, w), T = rp.length;
   let v = 1, peak = 1, dd = 0; rp.forEach(r => { v *= 1 + r; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); });
   const m = mean(rp), sd = Math.sqrt(rp.reduce((s, x) => s + (x - m) * (x - m), 0) / (T - 1));
-  return { cagr: Math.pow(v, 52 / T) - 1, vol: sd * Math.sqrt(52), dd }; }
+  return Object.assign({ cagr: Math.pow(v, 52 / T) - 1, vol: sd * Math.sqrt(52), dd }, tail(rp)); }
+function muOf(R) { const muH = R.map(r => mean(r) * 52), gm = mean(muH);
+  return { muH, gm, mu: S.mode === 'hist' ? muH : S.mode === 'half' ? muH.map(x => 0.5 * x + 0.5 * gm) : muH.map(() => gm) }; }
+function seeded(n) { let s = n >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+// ── 最佳化：只做多、總和 100%、每個資產上下限（上限＋每次調整幅度）、加密貨幣合計上限 ──
+function projBox(v, l, u, tot) {
+  let lo = Infinity, hi = -Infinity; v.forEach((x, i) => { lo = Math.min(lo, x - u[i]); hi = Math.max(hi, x - l[i]); });
+  lo -= 1; hi += 1;
+  for (let k = 0; k < 60; k++) { const t = (lo + hi) / 2; let s = 0; for (let i = 0; i < v.length; i++) s += Math.min(u[i], Math.max(l[i], v[i] - t)); if (s > tot) lo = t; else hi = t; }
+  const t = (lo + hi) / 2; return v.map((x, i) => Math.min(u[i], Math.max(l[i], x - t)));
+}
+function proj(v, K) {
+  const w = projBox(v, K.l, K.u, 1);
+  if (!(K.G < 1) || !K.gi.length) return w;
+  if (K.gi.reduce((s, i) => s + w[i], 0) <= K.G + 1e-12) return w;
+  // 加密上限有作用：加密那幾個合計剛好＝上限，其他合計＝1−上限，各自投影（KKT 條件下等價）
+  const out = w.slice(), part = (ix, tot) => projBox(ix.map(i => v[i]), ix.map(i => K.l[i]), ix.map(i => K.u[i]), tot).forEach((x, j) => out[ix[j]] = x);
+  part(K.gi, K.G); part(K.ri, 1 - K.G);
+  return out;
+}
+/** 限制條件：每個資產 [下限, 上限]，下限＝目前−調整幅度，上限＝min(目前＋調整幅度, 單一上限)（目前已超過上限的，最多降到「目前−調整幅度」） */
+function limits(w0, grp, turn, cap, G) {
+  const n = w0.length;
+  const mk = d => { const l = w0.map(w => Math.max(0, w - d)), u = w0.map(w => Math.min(w + d, Math.max(cap, w - d), 1)); return { l: l.map((x, i) => Math.min(x, u[i])), u }; };
+  let d = turn, L = mk(d), relaxed = false;
+  while (sum(L.u) < 1 - 1e-9 && d < 1) { d = Math.min(1, d * 2); L = mk(d); relaxed = true; }
+  const gi = [], ri = []; grp.forEach((g, i) => (g ? gi : ri).push(i));
+  let Ge = G;
+  if (G < 1 && gi.length) { Ge = Math.max(G, sum(gi.map(i => L.l[i])), 1 - sum(ri.map(i => L.u[i]))); }
+  return { l: L.l, u: L.u, gi, ri, G: gi.length ? Ge : 1, relaxed, Gup: G < 1 && Ge > G + 1e-9 };
+}
+// 最小化 w'Σw − λ·μ'w（FISTA 投影梯度）
+function solve(C, mu, lam, K, w0, it) { const n = mu.length, L = 2 * C.reduce((s, r, i) => s + r[i], 0) + 1e-9, st = 1 / L;
+  let w = proj(w0 || Array(n).fill(1 / n), K), y = w.slice(), t = 1;
+  for (let k = 0; k < (it || 300); k++) { const g = mv(C, y).map((x, i) => 2 * x - lam * mu[i]);
+    const wn = proj(y.map((x, i) => x - st * g[i]), K), tn = (1 + Math.sqrt(1 + 4 * t * t)) / 2;
+    y = wn.map((x, i) => x + (t - 1) / tn * (x - w[i])); w = wn; t = tn; }
+  return w; }
+const lamScale = (C, mu) => mean(C.map((r, i) => r[i])) / (Math.max(...mu.map(Math.abs)) || 1);
+/** 預期報酬不低於 target 的前提下，波動最小 */
+function minRiskFor(C, mu, K, target, it) {
+  let w = solve(C, mu, 0, K, null, it); if (dot(w, mu) >= target - 1e-6) return { w, ok: true };
+  let lo = 0, hi = lamScale(C, mu), wh = w;
+  for (let k = 0; k < 24; k++) { wh = solve(C, mu, hi, K, wh, it); if (dot(wh, mu) >= target - 1e-6) break; lo = hi; hi *= 3; }
+  if (dot(wh, mu) < target - 1e-6) return { w: wh, ok: false };
+  for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, wm = solve(C, mu, m, K, wh, it); if (dot(wm, mu) >= target - 1e-6) { hi = m; wh = wm; } else lo = m; }
+  return { w: wh, ok: true };
+}
+/** 波動不超過 sTarget 的前提下，預期報酬最高 */
+function maxRetFor(C, mu, K, sTarget, it) {
+  const lim = sTarget * 1.0005;
+  let wl = solve(C, mu, 0, K, null, it); if (vol(C, wl) > lim) return { w: wl, ok: false };
+  let lo = 0, hi = lamScale(C, mu), wh = wl;
+  for (let k = 0; k < 24; k++) { wh = solve(C, mu, hi, K, wl, it); if (vol(C, wh) > lim) break; lo = hi; wl = wh; hi *= 3; }
+  if (vol(C, wh) <= lim) return { w: wh, ok: true };
+  for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, wm = solve(C, mu, m, K, wl, it); if (vol(C, wm) <= lim) { lo = m; wl = wm; } else hi = m; }
+  return { w: wl, ok: true };
+}
+/** 重抽樣平均（Michaud 的 resampled efficiency 概念）：重抽週數、重新估計 μ 與 Σ、各自求解再平均；同時得到每個資產比例的 10%～90% 區間 */
+function resampled(R, w0, K, B) {
+  const T = R[0].length, rnd = seeded(T * 7919 + R.length * 104729 + Math.round(S.win)), A = [], Bw = [];
+  for (let b = 0; b < B; b++) {
+    const ix = []; while (ix.length < T) { const s0 = Math.floor(rnd() * T); for (let j = 0; j < 4 && ix.length < T; j++) ix.push((s0 + j) % T); }   // 4 週一段抽，保留短期相依
+    const Rb = R.map(r => ix.map(i => r[i])), Cb = estCov(Rb).C, mb = muOf(Rb).mu;
+    if (S.mode !== 'eq') A.push(maxRetFor(Cb, mb, K, vol(Cb, w0), 140).w);
+    Bw.push(minRiskFor(Cb, mb, K, dot(mb, w0), 140).w);
+  }
+  const avg = L => L.length ? w0.map((_, i) => mean(L.map(w => w[i]))) : null;
+  const rng = L => L.length ? w0.map((_, i) => [quant(L.map(w => w[i]), 0.1), quant(L.map(w => w[i]), 0.9)]) : null;
+  return { A: avg(A), B: avg(Bw), rA: rng(A), rB: rng(Bw) };
+}
+/** 回測：每週維持比例（weekly）、不調整（none）、每 4 週、每 13 週、偏離超過 5 個百分點才調 */
+function backtest(R, w, rule) {
+  const T = R[0].length, n = w.length; let h = w.slice(), v = 1, peak = 1, dd = 0, cnt = 0; const rp = [];
+  for (let t = 0; t < T; t++) {
+    const tot0 = sum(h); h = h.map((x, i) => x * (1 + R[i][t])); const tot1 = sum(h); rp.push(tot1 / tot0 - 1);
+    v = tot1; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1);
+    const wt = h.map(x => x / tot1);
+    const due = rule === 'weekly' || (rule === 'm4' && (t + 1) % 4 === 0) || (rule === 'q13' && (t + 1) % 13 === 0) || (rule === 'band' && wt.some((x, i) => Math.abs(x - w[i]) > 0.05));
+    if (due && t < T - 1 && wt.some((x, i) => Math.abs(x - w[i]) > 1e-9)) { h = w.map(x => x * tot1); cnt++; }
+  }
+  const m = mean(rp), sd = Math.sqrt(rp.reduce((s, x) => s + (x - m) ** 2, 0) / (T - 1));
+  return { cagr: Math.pow(v, 52 / T) - 1, vol: sd * Math.sqrt(52), dd, cnt, cvar: tail(rp).cvar };
+}
+/** 依相關性分群排序（平均連結，距離＝1−相關係數）：同一群的排在一起 */
+function clusterOrder(M) {
+  const n = M.length; let cl = M.map((_, i) => [i]);
+  const d = (a, b) => { let s = 0, c = 0; a.forEach(i => b.forEach(j => { const x = M[i][j]; if (isFinite(x)) { s += 1 - x; c++; } })); return c ? s / c : 2; };
+  while (cl.length > 1) { let bi = 0, bj = 1, bd = Infinity;
+    for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { const v = d(cl[i], cl[j]); if (v < bd) { bd = v; bi = i; bj = j; } }
+    cl[bi] = cl[bi].concat(cl[bj]); cl.splice(bj, 1); }
+  return cl[0];
+}
+
+// ── 資料對齊：只用所有項目都有價格的那幾週 ──
+function series(items) {
+  const last = {};
+  items.forEach(it => { last[it.name] = it.m.size ? Math.max(...it.m.keys()) : -1; });
+  const top = Math.max(...items.map(it => last[it.name]));
+  const out = { ok: [], drop: [] };
+  items.forEach(it => { if (last[it.name] < 0) out.drop.push([it.name, '抓不到歷史價格']); else if (last[it.name] < top - 4) out.drop.push([it.name, '歷史價格只到 ' + kd(last[it.name]) + '，太舊']); else out.ok.push(it); });
+  if (!out.ok.length) return out;
+  const end = Math.min(...out.ok.map(it => last[it.name])), start = end - S.win;
+  const keep = out.ok.filter(it => { let c = 0; for (let k = start; k <= end; k++) if (it.m.has(k)) c++; if (c < S.win * 0.8) { out.drop.push([it.name, '這段期間資料不足（' + c + ' 週）']); return false; } return true; });
+  const keys = []; for (let k = start; k <= end; k++) if (keep.every(it => it.m.has(k))) keys.push(k);
+  const pairs = []; for (let i = 1; i < keys.length; i++) if (keys[i] - keys[i - 1] <= 2) pairs.push([keys[i - 1], keys[i]]);
+  out.items = keep; out.names = keep.map(it => it.name); out.pairs = pairs; out.from = keys[0]; out.to = keys[keys.length - 1];
+  out.R = keep.map(it => pairs.map(p => it.m.get(p[1]) / it.m.get(p[0]) - 1));
+  return out;
+}
+function cashRet(c, pairs) { const y = (S.yld[c.ccy] || 0) / 100 / 52;
+  return pairs.map(p => { const a = conv(c.ccy, p[0]), b = conv(c.ccy, p[1]); return (a && b ? b / a - 1 : 0) + y; }); }
 
 // ── 主流程 ──
 function run() {
+  if (!S.data || S.loading) return;
+  if (fxNeed().length) { loadFx().then(run); return; }
   const H = holdings();
   if (!H.inc.length) { $('assets').innerHTML = '<div class="note">目前帳戶沒有可以分析的投資部位（需要有市場價格的資產，例如股票、ETF、加密貨幣、黃金）。</div>'; $('out').innerHTML = ''; return; }
-  const sr = series(H.inc.map(a => a.name));
-  const exc = H.exc;
-  const failed = sr.drop.map(d => { const h = S.hist[d[0]] || {}, x = h.err || h.note || '';
-    return { name: d[0], why: /^抓不到/.test(x) ? x : d[1] + (x ? '：' + x : '') }; });
+  const items = H.inc.map(a => { const h = S.hist[a.name] || {}; return { name: a.name, m: mapOf(h.pts, h.q || a.ccy), ml: mapOf(h.pts, h.q || a.ccy, true), q: h.q || a.ccy }; });
+  const sr = series(items);
+  const failed = sr.drop.map(d => { const h = S.hist[d[0]] || {}, x = h.err || h.note || ''; return { name: d[0], why: /^抓不到/.test(x) ? x : d[1] + (x ? '：' + x : '') }; });
   const names = sr.names || [], A = names.map(n => H.inc.find(a => a.name === n));
-  const invTot = A.reduce((s, a) => s + a.v, 0);
+  const invTot = sum(A.map(a => a.v));
+  const fxBad = [...new Set(items.map(it => it.q).concat(H.cash.map(c => c.ccy)))].filter(c => !fxOk(c));
   let h = '<div class="chips">' + A.map(a => `<span class="chip"><b>${esc(a.name)}</b><span>${pct(a.v / invTot, 0)}</span></span>`).join('') + '</div>';
   const notes = [];
   if (failed.length) notes.push(`<b>抓不到足夠的歷史價格，暫時沒算進去：</b>` + failed.map(x => `<div style="margin-top:3px"><b>${esc(x.name)}</b>：<span class="small">${esc(x.why).slice(0, 220)}</span></div>`).join('') +
     `<div style="margin-top:8px"><button type="button" id="retry" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 12px;cursor:pointer">重新抓取這幾個</button></div>`);
-  if (exc.length) { const g = {}; exc.forEach(x => (g[x.why] = g[x.why] || []).push(x.name));
-    notes.push(`<details><summary>另外 ${exc.length} 項不計入（現金、負債、手動估值等）</summary>` +
-      Object.keys(g).map(k => `<div style="margin-top:4px"><b>${g[k].map(esc).join('、')}</b>：${esc(k)}</div>`).join('') + '</details>'); }
-  if (H.cash > 0 && H.tot > 0) notes.push(`你另有現金約 ${usd(H.cash)}（占總資產 ${pct(H.cash / H.tot, 0)}），不參與下面的分析；想讓整體波動再低，最直接的方法是提高現金比例（波動會等比例下降，預期報酬也一起下降）。`);
-  if (names.length >= 2) notes.push(`期間：${kd(sr.from)} 到 ${kd(sr.to)}，共 ${sr.R[0].length} 週。各資產用自己的計價幣別算報酬（未計匯率變動）；比例以美元市值計，只算上面這些有市價的投資部位。`);
+  if (fxBad.length) notes.push(`<b>匯率抓不到：</b>${fxBad.map(c => CCY_N[c] || c).join('、')}計價的資產暫時用原幣計算報酬（沒有換算成${CCY_N[S.base]}）。`);
+  if (H.exc.length) { const g = {}; H.exc.forEach(x => (g[x.why] = g[x.why] || []).push(x.name));
+    notes.push(`<details><summary>另外 ${H.exc.length} 項不計入（負債、手動估值等）</summary>` + Object.keys(g).map(k => `<div style="margin-top:4px"><b>${g[k].map(esc).join('、')}</b>：${esc(k)}</div>`).join('') + '</details>'); }
+  if (names.length >= 2) notes.push(`期間：${kd(sr.from)} 到 ${kd(sr.to)}，共 ${sr.R[0].length} 週。所有價格先換算成<b>${CCY_N[S.base]}</b>再算報酬（含匯率變動）；比例與金額也以${CCY_N[S.base]}計。現金（${H.cash.length ? H.cash.map(c => esc(c.name)).join('、') : '沒有'}）放在「槓鈴」與「壓力測試」裡一起看。`);
   h += notes.map(s => `<div class="note">${s}</div>`).join('');
   $('assets').innerHTML = h;
   const rb = $('retry'); if (rb) rb.onclick = () => { failed.forEach(x => delete S.hist[x.name]); S.forceNext = true; load(); };
   if (names.length < 2) { $('out').innerHTML = '<section class="card"><div class="note">至少要有兩個有足夠歷史價格的資產才能分析相關性。</div></section>'; return; }
+  // 已經有結果時不清掉（避免畫面跳回頂端），只在上方顯示「計算中」
+  if (!$('c-sum')) $('out').innerHTML = '<section class="card"><div class="calc">計算中（重抽樣與回測）…</div></section>';
+  else $('assets').insertAdjacentHTML('beforeend', '<div class="calc" id="calcing">重新計算中…</div>');
+  setTimeout(() => { try { compute(H, sr, A, invTot, items); } catch (e) { $('out').innerHTML = `<section class="card"><div class="note err">計算失敗：${esc(e.message)}</div></section>`; console.error(e); } }, 20);
+}
 
-  const R = sr.R, C = cov(R), n = names.length, sd = C.map((r, i) => Math.sqrt(r[i]));
-  const Cor = C.map((r, i) => r.map((x, j) => x / (sd[i] * sd[j])));
-  const muH = R.map(r => mean(r) * 52), gm = mean(muH);
-  const mu = S.mode === 'hist' ? muH : S.mode === 'half' ? muH.map(x => 0.5 * x + 0.5 * gm) : muH.map(() => gm);
-  const w0 = A.map(a => a.v / invTot), cap = Math.max(S.cap, 1 / n + 1e-9);
+function compute(H, sr, A, invTot, items) {
+  const names = sr.names, R = sr.R, n = names.length, T = R[0].length;
+  const w0 = A.map(a => a.v / invTot);
+  const E = estCov(R), C = E.C, sd = C.map((r, i) => Math.sqrt(r[i]));
+  const Cs = covS(R), Cor = corrOf(Cs);
+  const M = muOf(R), mu = M.mu, muH = M.muH, gm = M.gm;
   const cur = { w: w0, r: dot(w0, mu), s: vol(C, w0) };
-  // 效率前緣：λ 由 0（最小波動）掃到很大（最高報酬）
-  const scale = mean(sd.map(x => x * x)) / (Math.max(...mu.map(Math.abs)) || 1);
-  const lams = [0].concat(Array.from({ length: 34 }, (_, i) => scale * Math.pow(10, -2.5 + i * 0.12)));
-  let prev = null; const F = lams.map(l => { const w = solve(C, mu, l, cap, prev); prev = w; return { l, w, r: dot(w, mu), s: vol(C, w) }; });
-  const byL = l => { const w = solve(C, mu, l, cap, null); return { l, w, r: dot(w, mu), s: vol(C, w) }; };
+  const st0 = stats(R, w0);
+  // 匯率造成的部分：用各資產原幣（報價幣別）的報酬比較
+  const Rl = sr.items.map(it => sr.pairs.map(p => { const a = it.ml.get(p[0]), b = it.ml.get(p[1]); return a && b ? b / a - 1 : 0; }));
+  const rp = prt(R, w0), rl = prt(Rl, w0), fxp = rp.map((x, t) => x - rl[t]);
+  const vp = covS([rp, fxp]); const fxShare = vp[0][0] > 0 ? vp[0][1] / vp[0][0] : 0, fxAny = sr.items.some(it => it.q !== S.base);
+
+  // 重複部位（相關性 ≥ 0.95）在最佳化時合併成一個（例如 GLD 與實體黃金），避免被拆開互相取代
+  const par = names.map((_, i) => i), fd = i => par[i] === i ? i : (par[i] = fd(par[i]));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Cor[i][j] >= 0.95) par[fd(j)] = fd(i);
+  const grpMap = {}; names.forEach((_, i) => (grpMap[fd(i)] = grpMap[fd(i)] || []).push(i));
+  const comps = Object.values(grpMap);
+  const cw0 = comps.map(g => sum(g.map(i => w0[i])));
+  const CR = comps.map((g, k) => R[0].map((_, t) => g.reduce((s, i) => s + w0[i] / cw0[k] * R[i][t], 0)));
+  const cC = estCov(CR).C, cmu = muOf(CR).mu, cCrypto = comps.map(g => g.every(i => isCrypto(A[i])));
+  const K = limits(cw0, cCrypto, S.turn, Math.max(S.cap, 1 / comps.length + 1e-9), S.ccap);
+  const Kfree = limits(cw0, cCrypto, 1, Math.max(S.cap, 1 / comps.length + 1e-9), S.ccap);
+  const expand = cw => { const w = Array(n).fill(0); comps.forEach((g, k) => g.forEach(i => { w[i] = cw[k] * w0[i] / cw0[k]; })); return w; };
+  const ccur = { r: dot(cw0, cmu), s: vol(cC, cw0) };
+  // 效率前緣（不限調整幅度，只有單一上限與加密上限）
+  const sc = lamScale(cC, cmu), lams = [0].concat(Array.from({ length: 30 }, (_, i) => sc * Math.pow(10, -2.5 + i * 0.14)));
+  let prev = null; const F = lams.map(l => { const w = solve(cC, cmu, l, Kfree, prev, 250); prev = w; return { s: vol(cC, w), r: dot(w, cmu) }; });
+  // 兩個建議（有調整幅度限制）：穩健版用重抽樣平均
   const eqMode = S.mode === 'eq';
-  // 同風險、報酬較高：波動不超過目前的前提下報酬最高
-  let sugA = null, sugB = null;
-  if (!eqMode) { const okA = F.filter(p => p.s <= cur.s * 1.0005); if (okA.length) { let lo = okA[okA.length - 1].l, hi = (F[F.indexOf(okA[okA.length - 1]) + 1] || {}).l; if (hi != null) for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (byL(m).s <= cur.s * 1.0005) lo = m; else hi = m; } sugA = byL(lo); } }
-  // 同報酬、風險較低：報酬不低於目前的前提下波動最低
-  { const okB = F.filter(p => p.r >= cur.r - 1e-6); if (okB.length) { const b0 = okB[0], i0 = F.indexOf(b0); let hi = b0.l, lo = i0 > 0 ? F[i0 - 1].l : 0; if (i0 > 0) for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (byL(m).r >= cur.r - 1e-6) hi = m; else lo = m; } sugB = byL(hi); if (eqMode) sugB = F[0]; } }
-  if (sugA && sugA.r <= cur.r + 0.002) sugA = { same: true };
-  if (sugB && !sugB.same && sugB.s >= cur.s - 0.002) sugB = { same: true };
+  let a0 = eqMode ? null : maxRetFor(cC, cmu, K, ccur.s, 260), b0 = minRiskFor(cC, cmu, K, ccur.r, 260);
+  let rs = null; if (S.robust) rs = resampled(CR, cw0, K, 20);
+  const mk = (cw, rng, ok) => { if (!cw) return null; const w = expand(cw); return { w, r: dot(w, mu), s: vol(C, w), ok, rng: rng ? (() => { const out = Array(n).fill(null); comps.forEach((g, k) => g.forEach(i => { out[i] = [rng[k][0] * w0[i] / cw0[k], rng[k][1] * w0[i] / cw0[k]]; })); return out; })() : null }; };
+  let sugA = eqMode ? null : mk(rs && rs.A ? rs.A : a0.w, rs && rs.rA, a0.ok);
+  let sugB = mk(rs ? rs.B : b0.w, rs && rs.rB, b0.ok);
+  const same = p => p && p.w.every((x, i) => Math.abs(x - w0[i]) < 0.005);
+  if (sugA && (sugA.r <= cur.r + 0.002 || same(sugA))) sugA.same = true;
+  if (sugB && (sugB.s >= cur.s - 0.002 || same(sugB))) sugB.same = true;
+  // 樣本外檢驗：前 2/3 的週數估計、後 1/3 驗證
+  let oos = null;
+  if (T >= 60) { const T1 = Math.floor(T * 2 / 3), Ra = CR.map(r => r.slice(0, T1)), Rb2 = R.map(r => r.slice(T1));
+    const Ca = estCov(Ra).C, ma = muOf(Ra).mu, wb = expand(minRiskFor(Ca, ma, K, dot(ma, cw0), 220).w);
+    oos = { from: sr.pairs[T1][0], to: sr.to, w: wb, cur: stats(Rb2, w0), sug: stats(Rb2, wb), T2: T - T1 }; }
+  // 對照指數
+  const refs = refStats(sr.pairs, rp, gm);
+  // 含現金的整體（槓鈴、壓力測試）
+  const cashI = H.cash.filter(c => fxOk(c.ccy));
+  const TT = { names: names.concat(cashI.map(c => c.name)), A: A.concat(cashI), R: R.concat(cashI.map(c => cashRet(c, sr.pairs))) };
+  const totV = sum(TT.A.map(a => a.v)); TT.w = TT.A.map(a => a.v / totV); TT.v = totV;
+  TT.C = estCov(TT.R).C; TT.mu = mu.concat(cashI.map(c => (S.yld[c.ccy] || 0) / 100));
+  TT.safe = TT.A.map(a => !!a.cash || (S.goldSafe && isGold(a)));
 
-  const refs = refStats(sr.pairs, R, w0, gm);
   let o = '';
-  o += corrCard(names, A, Cor, R, w0);
-  o += riskCard(names, A, C, sd, mu, muH, w0, cur);
-  o += frontierCard(names, sd, mu, F, cur, sugA, sugB, refs, stats(R, w0));
-  o += sugCard(names, A, invTot, R, cur, sugA, sugB, cap, eqMode);
-  o += `<section class="card"><details><summary>方法與限制</summary><ul class="meth">
-    <li>報酬：每週收盤的週報酬（只用所有資產都有價格的那幾週），年化＝平均 × 52，波動＝標準差 × √52。</li>
-    <li>相關性：週報酬的皮爾森相關係數。1 ＝完全同步，0 ＝沒關係，−1 ＝完全相反。</li>
-    <li>預期報酬：歷史報酬只是過去的樣子，非常不穩定；預設打五折（往所有資產的平均拉近），避免把錢全部推到過去漲最多的資產。「各資產相同」時只比較風險，等於找最分散的組合。</li>
-    <li>建議配置：只在你現有的這些資產之間重新分配，不放空、不加槓桿、單一資產不超過上限。沒有計入手續費、稅、匯率與再平衡成本。</li>
-    <li>回測：用同一段歷史、每週維持同樣比例；過去的波動與回撤不代表未來。</li>
-    <li>只說明機制與歷史數據，不構成投資建議。</li></ul></details></section>`;
+  const ctx = { H, sr, A, names, R, C, Cs, Cor, sd, mu, muH, gm, w0, cur, st0, fxShare, fxAny, E, invTot, sugA, sugB, oos, refs, F, TT, K, comps, items, rp, eqMode };
+  o += summaryCard(ctx);
+  o += barbellCard(ctx);
+  o += corrCard(ctx);
+  o += riskCard(ctx);
+  o += frontierCard(ctx);
+  o += sugCard(ctx);
+  o += stressCard(ctx);
+  o += methCard(ctx);
   $('out').innerHTML = o;
-  wire(names, Cor, A, R, w0);
+  const cg = $('calcing'); if (cg) cg.remove();
+  wire(ctx);
+  rcDraw(ctx);
 }
-const kd = k => { const d = new Date(k * WK - 3 * 864e5 + 4 * 864e5); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
 
+// ── 共用：風險貢獻、相關性資料 ──
+function rcOf(C, w) { const m = mv(C, w), v2 = dot(w, m); return w.map((x, i) => v2 > 0 ? x * m[i] / v2 : 0); }
+function prepCorr(ctx) {
+  if (ctx.HM) return ctx.HM;
+  // 熱圖：投資部位＋外幣現金（換算成基準幣別後會隨匯率波動，等於「匯率」這個風險來源）
+  const fc = ctx.TT.A.map((a, i) => i).filter(i => i >= ctx.names.length && ctx.TT.A[i].ccy !== S.base);
+  const ix = ctx.names.map((_, i) => i).concat(fc);
+  const HM = { labels: ix.map(i => ctx.TT.names[i]), R: ix.map(i => ctx.TT.R[i]), v: ix.map(i => ctx.TT.A[i].v), cat: ix.map(i => ctx.TT.A[i].cash ? '外幣現金' : ctx.TT.A[i].cat) };
+  const T = HM.R[0].length;
+  HM.Cor = corrOf(covS(HM.R));
+  // 90% 信賴區間（4 週一段的重抽樣 200 次）
+  const rnd = seeded(T * 31 + HM.R.length), p = HM.R.length, bs = []; for (let i = 0; i < p; i++) { bs.push([]); for (let j = 0; j < p; j++) bs[i].push([]); }
+  for (let b = 0; b < 200; b++) { const id = []; while (id.length < T) { const s0 = Math.floor(rnd() * T); for (let j = 0; j < 4 && id.length < T; j++) id.push((s0 + j) % T); }
+    const Rb = HM.R.map(r => id.map(t => r[t])); for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) { const c = corr1(Rb[i], Rb[j]); if (isFinite(c)) bs[i][j].push(c); } }
+  HM.ci = HM.Cor.map((r, i) => r.map((_, j) => { const a = bs[Math.min(i, j)][Math.max(i, j)]; return i === j || a.length < 20 ? null : [quant(a, 0.05), quant(a, 0.95)]; }));
+  // 下跌週：SPY（美元）下跌的週；SPY 沒有資料時用你的投資組合下跌的週
+  let dn = null, by = '';
+  const spy = S.ref.SPY && (S.ref.SPY.pts || []).length ? mapOf(S.ref.SPY.pts, 'USD', true) : null;
+  if (spy) { const r = ctx.sr.pairs.map(pp => spy.has(pp[0]) && spy.has(pp[1]) ? spy.get(pp[1]) / spy.get(pp[0]) - 1 : null); if (r.filter(x => x != null).length >= T * 0.8) { dn = r.map((x, t) => x != null && x < 0 ? t : -1).filter(t => t >= 0); by = 'SPY（美股大盤）下跌的週'; } }
+  if (!dn) { dn = ctx.rp.map((x, t) => x < 0 ? t : -1).filter(t => t >= 0); by = '你的投資組合下跌的週'; }
+  HM.dn = dn; HM.by = by;
+  HM.CorD = dn.length >= 12 ? corrOf(covS(HM.R.map(r => dn.map(t => r[t])))) : null;
+  const avgC = Mx => { let a = 0, ws = 0; for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) if (isFinite(Mx[i][j])) { a += HM.v[i] * HM.v[j] * Mx[i][j]; ws += HM.v[i] * HM.v[j]; } return ws ? a / ws : NaN; };
+  HM.avg = avgC(HM.Cor); HM.avgD = HM.CorD ? avgC(HM.CorD) : null;
+  ctx.HM = HM; return HM;
+}
+
+// ── 重點 ──
+function summaryCard(ctx) {
+  const { names, w0, C, cur, sugB, sugA, oos, TT, fxShare, fxAny } = ctx, HM = prepCorr(ctx);
+  const rc = rcOf(C, w0), ord = names.map((_, i) => i).sort((a, b) => rc[b] - rc[a]);
+  const L = [];
+  const t2 = ord.slice(0, 2), w2 = sum(t2.map(i => w0[i])), r2 = sum(t2.map(i => rc[i]));
+  if (r2 > w2 + 0.1) L.push(`<b>風險集中在 ${t2.map(i => esc(names[i])).join('、')}</b>：放了投資部位的 ${pct(w2, 0)}，卻貢獻 <b>${pct(r2, 0)}</b> 的波動。要降波動，從這裡下手最有效。`);
+  if (HM.avgD != null && isFinite(HM.avg)) L.push(`<b>大跌時分散效果${HM.avgD > HM.avg + 0.05 ? '會變弱' : '大致維持'}</b>：平均相關性平常 ${HM.avg.toFixed(2)}，${esc(HM.by)}是 <b>${HM.avgD.toFixed(2)}</b>。`);
+  if (fxAny && Math.abs(fxShare) >= 0.03) L.push(`<b>匯率約占投資部位波動的 ${pct(fxShare, 0)}</b>（外幣資產換算成${CCY_N[S.base]}）。${fxShare > 0.15 ? '這是不小的風險來源，' : ''}在相關性表裡外幣現金那一列可以看到它和其他資產的關係。`);
+  const moves = p => names.map((n, i) => [n, p.w[i] - w0[i]]).filter(x => Math.abs(x[1]) >= 0.01).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).map(x => `${esc(x[0])} ${spct(x[1], 0)}`).join('、');
+  if (sugB && !sugB.same) L.push(`<b>守住預期報酬、降低波動</b>：${sugB.ok ? '' : '（在目前的限制下達不到原本的預期報酬，這是最接近的）'}波動 ${pct(cur.s)} → <b>${pct(sugB.s)}</b>，預期報酬 ${pct(cur.r)} → ${pct(sugB.r)}。主要動作：${moves(sugB)}（每個資產最多調 ${S.turn < 1 ? '±' + pct(S.turn, 0) : '不限'}）。`);
+  else if (sugB) L.push('在目前的限制下，現在的配置已經接近「同樣預期報酬下的最低風險」。');
+  if (oos && sugB && !sugB.same) L.push(`<b>樣本外檢驗</b>：用前 ${ctx.R[0].length - oos.T2} 週估出的配置，在之後 ${oos.T2} 週實際波動 ${pct(oos.sug.vol)}（目前的比例 ${pct(oos.cur.vol)}）${oos.sug.vol < oos.cur.vol - 0.005 ? '，降波動的效果有出現。' : '，這段期間沒有明顯降低，建議以小幅、分次調整為主。'}`);
+  const vT = vol(TT.C, TT.w), wS = sum(TT.w.filter((_, i) => TT.safe[i]));
+  if (TT.A.some(a => a.cash)) L.push(`<b>含現金的整體波動 ${pct(vT)}</b>：安全端占 ${pct(wS, 0)}。用下面的「目標波動」可以直接看要把多少錢從進攻端移到安全端。`);
+  return `<section class="card sumc" id="c-sum"><h2>重點</h2><ul>${L.map(x => '<li>' + x + '</li>').join('')}</ul></section>`;
+}
+
+// ── 槓鈴：安全端（現金、黃金）與進攻端 ──
+function bbMix(TT, k) {   // 進攻端占 k，兩端內部比例不變
+  const wS = sum(TT.w.filter((_, i) => TT.safe[i])), wO = 1 - wS;
+  return TT.w.map((x, i) => TT.safe[i] ? (wS > 0 ? x / wS * (1 - k) : 0) : (wO > 0 ? x / wO * k : 0));
+}
+function barbellCard(ctx) {
+  const TT = ctx.TT;
+  if (!TT.A.some(a => a.cash) && !TT.safe.some(Boolean)) return '';
+  const rc = rcOf(TT.C, TT.w), wS = sum(TT.w.filter((_, i) => TT.safe[i])), rS = sum(rc.filter((_, i) => TT.safe[i]));
+  const vT = vol(TT.C, TT.w), rT = dot(TT.w, TT.mu), stT = stats(TT.R, TT.w);
+  const sv = TT.A.map((a, i) => i).filter(i => TT.safe[i]), ov = TT.A.map((a, i) => i).filter(i => !TT.safe[i]).sort((a, b) => TT.w[b] - TT.w[a]);
+  const ccys = [...new Set(TT.A.filter(a => a.cash).map(a => a.ccy))];
+  const bar = (lb, s, cls) => `<span>${lb}</span><div class="tr"><i class="sf" style="width:${(s * 100).toFixed(1)}%">${s >= 0.08 ? '安全 ' + pct(s, 0) : ''}</i><i class="of" style="width:${((1 - s) * 100).toFixed(1)}%">${1 - s >= 0.08 ? '進攻 ' + pct(1 - s, 0) : ''}</i></div>`;
+  const v0 = vol(TT.C, bbMix(TT, 0)), v1 = vol(TT.C, bbMix(TT, 1));
+  const lo = Math.min(v0, v1), hi = Math.max(v0, v1), tgt = S.tgt == null ? vT : Math.min(hi, Math.max(lo, S.tgt));
+  return `<section class="card" id="c-bb"><h2>槓鈴：安全端與進攻端（含現金）</h2>
+    <p class="lead">把現金放進來看整體：安全端＝現金${S.goldSafe ? '＋黃金' : ''}，進攻端＝其他。金額比例和風險比例差很多時，代表整體波動幾乎都由進攻端決定。</p>
+    <div class="kpi"><div><div class="k">整體年化波動</div><div class="v">${pct(vT)}</div></div><div><div class="k">整體預期報酬</div><div class="v">${pct(rT)}</div></div>
+      <div><div class="k">最差 5% 週平均</div><div class="v">${spct(stT.cvar)}</div></div><div><div class="k">這段期間最大回撤</div><div class="v">${spct(stT.dd)}</div></div></div>
+    <div class="sbar">${bar('金額', wS)}${bar('風險', Math.max(0, Math.min(1, rS)))}</div>
+    <div class="small muted">安全端 ${money(wS * TT.v)}：${sv.map(i => `${esc(TT.names[i])} ${pct(TT.w[i], 0)}`).join('、') || '—'}。進攻端 ${money((1 - wS) * TT.v)}：${ov.slice(0, 6).map(i => `${esc(TT.names[i])} ${pct(TT.w[i], 0)}`).join('、')}${ov.length > 6 ? ' 等' : ''}。</div>
+    <div class="inrow">${ccys.map(c => `<label>${CCY_N[c] || c}現金收益率 <input type="number" step="0.1" min="0" max="20" data-yld="${c}" value="${S.yld[c] || 0}">%</label>`).join('')}
+      <label><input type="checkbox" id="goldSafe" ${S.goldSafe ? 'checked' : ''}> 黃金算安全端</label>
+      <label>每月支出 <input type="number" step="1000" min="0" id="spend" style="width:110px" value="${S.spend || ''}" placeholder="${S.base === 'TWD' ? '80000' : '3000'}"> ${S.base === 'TWD' ? '台幣' : '美元'}</label></div>
+    <h3 class="sub">目標波動</h3>
+    <div class="inrow"><label>整體波動目標 <input type="range" id="tgt" min="${(lo * 100).toFixed(1)}" max="${(hi * 100).toFixed(1)}" step="0.1" value="${(tgt * 100).toFixed(1)}"> <b id="tgtv">${pct(tgt)}</b></label></div>
+    <div class="tvout" id="tvout"></div></section>`;
+}
+function bbUpdate(ctx) {
+  const TT = ctx.TT, el = $('tvout'); if (!el) return;
+  const t = +$('tgt').value / 100; S.tgt = t; $('tgtv').textContent = pct(t);
+  const wS = sum(TT.w.filter((_, i) => TT.safe[i])), k0 = 1 - wS;
+  let best = k0, bd = Infinity; for (let i = 0; i <= 400; i++) { const k = i / 400, d = Math.abs(vol(TT.C, bbMix(TT, k)) - t); if (d < bd - 1e-12 || (Math.abs(d - bd) < 1e-9 && k > best)) { bd = d; best = k; } }
+  const w1 = bbMix(TT, best), r0 = dot(TT.w, TT.mu), r1 = dot(w1, TT.mu), s0 = stats(TT.R, TT.w), s1 = stats(TT.R, w1);
+  const move = (k0 - best) * TT.v;
+  const wc = sum(TT.w.filter((_, i) => TT.A[i].cash));
+  // 近 26 週進攻端的實際波動和全期比
+  const oi = TT.A.map((_, i) => i).filter(i => !TT.safe[i]), wo = oi.map(i => TT.w[i]), so = sum(wo);
+  let recent = '';
+  if (so > 0 && TT.R[0].length >= 52) { const ro = TT.R[0].map((_, t2) => oi.reduce((s, i, j) => s + wo[j] / so * TT.R[i][t2], 0)), rr = ro.slice(-26);
+    const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1) * 52); }, vF = sdv(ro), vR = sdv(rr);
+    if (vR > vF * 1.15) recent = `近 26 週進攻端實際波動 ${pct(vR)}，比全期 ${pct(vF)} 高；用目標波動管理的話，現在進攻端要再縮到約 ${pct(Math.max(0, best * vF / vR), 0)}。`;
+    else if (vR < vF * 0.85) recent = `近 26 週進攻端實際波動 ${pct(vR)}，比全期 ${pct(vF)} 低（市場比較平靜時，同樣的目標可以放比較多進攻端，但要留意波動回升）。`; }
+  const sp = +S.spend || 0, cashV = sum(TT.A.filter(a => a.cash).map(a => a.v)), safeV = sum(TT.A.filter((_, i) => TT.safe[i]).map(a => a.v));
+  el.innerHTML = (Math.abs(move) < TT.v * 0.005 ? `目前整體波動已經在 ${pct(t)} 附近。` :
+      `要讓整體波動到 <b>${pct(t)}</b>：進攻端 ${pct(k0, 0)} → <b>${pct(best, 0)}</b>，約 <b>${money(Math.abs(move))}</b> ${move > 0 ? '從進攻端移到安全端' : '從安全端移到進攻端'}（兩端內部比例不變）。` +
+      `預期報酬 ${pct(r0)} → <b>${pct(r1)}</b>；最差 5% 週平均 ${spct(s0.cvar)} → ${spct(s1.cvar)}；這段期間最大回撤 ${spct(s0.dd)} → ${spct(s1.dd)}。`) +
+    (wc > 0 ? `<br>補回報酬：現金收益率每提高 1 個百分點，整體預期報酬增加約 <b>${pct(wc * 0.01, 2)}</b>（現金占 ${pct(wc, 0)}；改放短天期公債或貨幣基金幾乎不增加波動）。` : '') +
+    (recent ? '<br>' + recent : '') +
+    (sp > 0 ? `<br>每月支出 ${money(sp)}：現金可以撐 <b>${(cashV / sp).toFixed(0)} 個月</b>${safeV > cashV ? `，加上黃金約 ${(safeV / sp).toFixed(0)} 個月` : ''}。` : '');
+}
+
+// ── 相關性 ──
 function cellColor(c) { const a = Math.min(1, Math.abs(c)) * 0.85; return c >= 0 ? `rgba(179,38,30,${a.toFixed(3)})` : `rgba(47,106,163,${a.toFixed(3)})`; }
-function matrix(labels, M) {
-  return '<div class="tw"><table class="mx"><thead><tr><th></th>' + labels.map(l => `<th><span>${esc(l)}</span></th>`).join('') + '</tr></thead><tbody>' +
-    labels.map((l, i) => `<tr><th class="r">${esc(l)}</th>` + M[i].map((c, j) => i === j ? '<td class="d">1</td>' :
-      `<td style="background:${cellColor(c)};color:${Math.abs(c) > 0.55 ? '#fff' : 'var(--ink)'}" title="${esc(labels[i])} × ${esc(labels[j])}：${c.toFixed(2)}">${c.toFixed(2)}</td>`).join('') + '</tr>').join('') +
-    '</tbody></table></div><div class="lg">−1 反向<i></i>+1 同步</div>';
+function matrix(labels, M, ci, ord) {
+  const o = ord || labels.map((_, i) => i);
+  return '<div class="tw"><table class="mx"><thead><tr><th></th>' + o.map(i => `<th><span>${esc(labels[i])}</span></th>`).join('') + '</tr></thead><tbody>' +
+    o.map(i => `<tr><th class="r">${esc(labels[i])}</th>` + o.map(j => { if (i === j) return '<td class="d">1</td>'; const c = M[i][j]; if (!isFinite(c)) return '<td class="d">—</td>';
+      const iv = ci && ci[i][j], ns = iv && iv[0] < 0 && iv[1] > 0;
+      return `<td class="${ns ? 'ns' : ''}" style="background:${cellColor(c)};color:${Math.abs(c) > 0.55 ? '#fff' : 'var(--ink)'}" title="${esc(labels[i])} × ${esc(labels[j])}：${c.toFixed(2)}${iv ? `（90% 區間 ${iv[0].toFixed(2)}～${iv[1].toFixed(2)}${ns ? '，不能排除沒有關係' : ''}）` : ''}">${c.toFixed(2)}</td>`; }).join('') + '</tr>').join('') +
+    '</tbody></table></div>';
 }
-function catCorr(names, A, R, w0) {
-  const cats = [...new Set(A.map(a => a.cat))];
-  const CR = cats.map(c => { const ix = A.map((a, i) => a.cat === c ? i : -1).filter(i => i >= 0), W = ix.reduce((s, i) => s + w0[i], 0);
-    return R[0].map((_, t) => ix.reduce((s, i) => s + w0[i] / W * R[i][t], 0)); });
-  const C = cov(CR), sd = C.map((r, i) => Math.sqrt(r[i]));
-  return { cats, M: C.map((r, i) => r.map((x, j) => x / (sd[i] * sd[j]))) };
-}
-function corrCard(names, A, Cor, R, w0) {
-  const pairs = []; for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) pairs.push([names[i], names[j], Cor[i][j]]);
-  const hi = pairs.filter(p => p[2] >= 0.75).sort((a, b) => b[2] - a[2]).slice(0, 4), lo = pairs.slice().sort((a, b) => a[2] - b[2]).slice(0, 3).filter(p => p[2] < 0.3);
-  let avg = 0, ws = 0; for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) { avg += w0[i] * w0[j] * Cor[i][j]; ws += w0[i] * w0[j]; }
+function corrCard(ctx) {
+  const HM = prepCorr(ctx), p = HM.labels.length;
+  const down = S.wk === 'down' && HM.CorD;
+  const Mx = down ? HM.CorD : HM.Cor;
+  const pairs = []; for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) if (isFinite(Mx[i][j])) pairs.push([HM.labels[i], HM.labels[j], Mx[i][j], i, j]);
+  const hi = pairs.filter(x => x[2] >= 0.75).sort((a, b) => b[2] - a[2]).slice(0, 4), lo = pairs.slice().sort((a, b) => a[2] - b[2]).slice(0, 3).filter(x => x[2] < 0.3);
   const ins = [];
-  ins.push(`依你目前的比例加權，資產之間的平均相關性約 <b>${(avg / ws).toFixed(2)}</b>：` + (avg / ws > 0.6 ? '偏高，多數資產會一起漲跌，分散效果有限。' : avg / ws > 0.3 ? '中等，有一些分散效果。' : '偏低，分散效果不錯。'));
-  if (hi.length) ins.push('走勢幾乎同步（相關性 ≥ 0.75）：' + hi.map(p => `${esc(p[0])}－${esc(p[1])} <b>${p[2].toFixed(2)}</b>`).join('、') + '。同時持有它們，風險上接近同一個部位。');
-  if (lo.length) ins.push('分散效果最好的組合：' + lo.map(p => `${esc(p[0])}－${esc(p[1])} <b>${p[2].toFixed(2)}</b>`).join('、') + '。');
-  const cc = catCorr(names, A, R, w0);
-  return `<section class="card"><h2>相關性</h2><p class="lead">兩個資產的週報酬有多同步。紅色＝一起漲跌，藍色＝走勢相反，越深越明顯。</p>
-    <div class="ctl" style="margin-bottom:10px"><span class="seg" id="view"><button data-v="asset" class="${S.view === 'asset' ? 'on' : ''}">依資產</button><button data-v="cat" class="${S.view === 'cat' ? 'on' : ''}" ${cc.cats.length < 2 ? 'disabled' : ''}>依類別</button></span>
-    ${S.view === 'cat' ? '<span class="small muted">類別內依你目前的比例加權</span>' : ''}</div>
-    ${S.view === 'cat' && cc.cats.length >= 2 ? matrix(cc.cats, cc.M) : matrix(names, Cor)}
-    <ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul></section>`;
+  ins.push(`依金額加權的平均相關性：平常 <b>${HM.avg.toFixed(2)}</b>${HM.avgD != null ? `，${esc(HM.by)} <b>${HM.avgD.toFixed(2)}</b>（共 ${HM.dn.length} 週）` : ''}。` + (HM.avgD != null && HM.avgD > HM.avg + 0.05 ? '大跌時資產更容易一起跌，分散效果在最需要的時候變弱。' : ''));
+  if (hi.length) ins.push('走勢幾乎同步（≥ 0.75）：' + hi.map(x => `${esc(x[0])}－${esc(x[1])} <b>${x[2].toFixed(2)}</b>`).join('、') + '。風險上接近同一個部位。');
+  if (lo.length) ins.push('分散效果最好：' + lo.map(x => `${esc(x[0])}－${esc(x[1])} <b>${x[2].toFixed(2)}</b>`).join('、') + '。');
+  if (!down) { let ns = 0, tot = 0; for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) if (HM.ci[i][j]) { tot++; if (HM.ci[i][j][0] < 0 && HM.ci[i][j][1] > 0) ns++; }
+    if (ns) ins.push(`有 ${ns} 組（共 ${tot} 組）的相關性區間跨過 0（白底淡字）：資料不足以判斷它們有沒有關係，別把這些數字當真。`); }
+  let body;
+  if (S.view === 'cat') {
+    const cats = [...new Set(HM.cat)];
+    const CR = cats.map(c => { const ix = HM.cat.map((x, i) => x === c ? i : -1).filter(i => i >= 0), W = sum(ix.map(i => HM.v[i])); return HM.R[0].map((_, t) => ix.reduce((s, i) => s + HM.v[i] / W * HM.R[i][t], 0)); });
+    const R2 = down ? CR.map(r => HM.dn.map(t => r[t])) : CR;
+    body = cats.length >= 2 ? matrix(cats, corrOf(covS(R2))) : '<div class="note">只有一個類別。</div>';
+  } else {
+    const ord = S.order === 'clu' ? clusterOrder(HM.Cor) : HM.labels.map((_, i) => i).sort((a, b) => HM.v[b] - HM.v[a]);
+    body = matrix(HM.labels, Mx, down ? null : HM.ci, ord);
+  }
+  const opts = [['__p', '你的投資組合']].concat(HM.labels.map(l => [l, l]));
+  if (!S.rc.a || HM.labels.indexOf(S.rc.a) < 0) S.rc.a = HM.labels[0];
+  if (S.rc.b !== '__p' && HM.labels.indexOf(S.rc.b) < 0) S.rc.b = '__p';
+  return `<section class="card" id="c-corr"><h2>相關性</h2><p class="lead">兩個資產的週報酬（換算成${CCY_N[S.base]}）有多同步。紅＝一起漲跌，藍＝走勢相反。外幣現金那一列就是匯率和各資產的關係。</p>
+    <div class="ctl" style="margin-bottom:10px">
+      <span class="seg" id="view"><button data-v="asset" class="${S.view === 'asset' ? 'on' : ''}">依資產</button><button data-v="cat" class="${S.view === 'cat' ? 'on' : ''}">依類別</button></span>
+      <span class="seg" id="wk"><button data-v="all" class="${S.wk === 'all' ? 'on' : ''}">全部週</button><button data-v="down" class="${S.wk === 'down' ? 'on' : ''}" ${HM.CorD ? '' : 'disabled'}>下跌週</button></span>
+      ${S.view === 'asset' ? `<span class="seg" id="ord"><button data-v="clu" class="${S.order === 'clu' ? 'on' : ''}">依分群排序</button><button data-v="size" class="${S.order === 'size' ? 'on' : ''}">依金額排序</button></span>` : ''}</div>
+    ${down ? `<div class="small muted" style="margin-bottom:6px">只用${esc(HM.by)}（${HM.dn.length} 週）計算。</div>` : ''}
+    ${body}
+    <div class="lg2"><span><span class="lg" style="display:inline-flex;margin:0">−1 反向<i></i>+1 同步</span></span>${!down && S.view === 'asset' ? '<span><span class="ns"></span>白底淡字＝90% 區間跨過 0，不確定</span>' : ''}${S.view === 'asset' && S.order === 'clu' ? '<span>依分群排序：走勢相近的排在一起</span>' : ''}</div>
+    <ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul>
+    <h3 class="sub">滾動相關性</h3>
+    <div class="inrow" style="margin-top:0"><select id="rcA">${HM.labels.map(l => `<option ${l === S.rc.a ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select> 和
+      <select id="rcB">${opts.map(o => `<option value="${esc(o[0])}" ${o[0] === S.rc.b ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>
+      <span class="seg" id="rcW"><button data-v="26" class="${S.rc.w === 26 ? 'on' : ''}">26 週</button><button data-v="52" class="${S.rc.w === 52 ? 'on' : ''}">52 週</button></span></div>
+    <div id="rcbox" style="margin-top:8px"></div></section>`;
 }
-function riskCard(names, A, C, sd, mu, muH, w0, cur) {
-  const m = mv(C, w0), v2 = dot(w0, m), rc = w0.map((w, i) => w * m[i] / v2);
-  const order = names.map((_, i) => i).sort((a, b) => rc[b] - rc[a]);
-  const dr = w0.reduce((s, w, i) => s + w * sd[i], 0) / cur.s;
+function rcDraw(ctx) {
+  const box = $('rcbox'); if (!box) return; const HM = prepCorr(ctx);
+  const ia = HM.labels.indexOf(S.rc.a), x = HM.R[ia], y = S.rc.b === '__p' ? ctx.rp : HM.R[HM.labels.indexOf(S.rc.b)], w = S.rc.w, T = x.length;
+  if (S.rc.b === S.rc.a) { box.innerHTML = '<div class="small muted">請選兩個不同的項目。</div>'; return; }
+  if (T < w + 4) { box.innerHTML = `<div class="small muted">這段期間只有 ${T} 週，不夠算 ${w} 週滾動相關性；把期間調長一點。</div>`; return; }
+  const pts = []; for (let t = w; t <= T; t++) pts.push([t, corr1(x.slice(t - w, t), y.slice(t - w, t))]);
+  const all = corr1(x, y), W = Math.max(300, Math.min(900, (box.clientWidth || 680))), Hh = 170, L = 34, Rm = 10, Tp = 10, B = 22;
+  const X = t => L + (t - w) / Math.max(1, T - w) * (W - L - Rm), Y = c => Tp + (1 - c) / 2 * (Hh - Tp - B);
+  let g = ''; [-1, -0.5, 0, 0.5, 1].forEach(c => { g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(c)}" y2="${Y(c)}" stroke="${c === 0 ? '#b9c2cc' : '#ebeef2'}"/><text x="${L - 5}" y="${Y(c) + 4}" font-size="10.5" fill="#7a8592" text-anchor="end">${c}</text>`; });
+  const kx = ctx.sr.pairs.map(p => p[1]); [0.02, 0.5, 0.98].forEach(f => { const t = Math.round(w + f * (T - w)); if (kx[t - 1] != null) g += `<text x="${X(t)}" y="${Hh - 6}" font-size="10.5" fill="#7a8592" text-anchor="middle">${kd(kx[t - 1])}</text>`; });
+  if (isFinite(all)) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(all)}" y2="${Y(all)}" stroke="#2f6aa3" stroke-dasharray="4 4"/>`;
+  g += `<path d="${pts.filter(p => isFinite(p[1])).map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="#17212b" stroke-width="1.8"/>`;
+  const vs = pts.map(p => p[1]).filter(isFinite), mn = Math.min(...vs), mx2 = Math.max(...vs);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" style="display:block;max-width:${W}px">${g}</svg>
+    <div class="small muted">黑線＝最近 ${w} 週的相關性，藍虛線＝整段期間 ${isFinite(all) ? all.toFixed(2) : '—'}。這段期間在 ${mn.toFixed(2)} 到 ${mx2.toFixed(2)} 之間變動${mx2 - mn > 0.6 ? '，很不穩定：只看平均值容易誤判' : ''}。</div>`;
+}
+
+// ── 每個資產的風險（含尾部）──
+function riskCard(ctx) {
+  const { names, A, C, sd, mu, muH, w0, cur, st0, R, rp, fxShare, fxAny, E } = ctx;
+  const rc = rcOf(C, w0), order = names.map((_, i) => i).sort((a, b) => rc[b] - rc[a]);
+  const T = rp.length, k = Math.max(1, Math.ceil(T * 0.05)), worst = rp.map((x, t) => [x, t]).sort((a, b) => a[0] - b[0]).slice(0, k).map(x => x[1]);
+  const pw = mean(worst.map(t => rp[t])), wc = names.map((_, i) => mean(worst.map(t => w0[i] * R[i][t])) / pw);
+  const tl = R.map(r => tail(r));
+  const dr = sum(w0.map((w, i) => w * sd[i])) / cur.s;
   const ins = [];
-  const t = order[0]; if (rc[t] > w0[t] + 0.1) ins.push(`<b>${esc(names[t])}</b> 占投資部位 ${pct(w0[t], 0)}，卻貢獻了 <b>${pct(rc[t], 0)}</b> 的整體波動：它是組合風險的主要來源。`);
+  const t = order[0]; if (rc[t] > w0[t] + 0.1) ins.push(`<b>${esc(names[t])}</b> 占 ${pct(w0[t], 0)}，貢獻 <b>${pct(rc[t], 0)}</b> 的波動，也占最差那幾週虧損的 ${pct(wc[t], 0)}。`);
   const low = order.filter(i => w0[i] > 0.05 && rc[i] < w0[i] * 0.5); if (low.length) ins.push('比例不小、但對整體波動貢獻很低（有分散效果）：' + low.slice(0, 3).map(i => `${esc(names[i])}（占 ${pct(w0[i], 0)}、貢獻 ${pct(rc[i], 0)}）`).join('、') + '。');
-  ins.push(`分散效果：組合的年化波動 ${pct(cur.s)}，比各資產各自波動的加權平均低 <b>${pct(1 - 1 / dr, 0)}</b>。`);
+  const fat = names.map((_, i) => i).filter(i => tl[i].cvar < -2.6 * sd[i] / Math.sqrt(52) * 0.9 && w0[i] > 0.02);
+  if (fat.length) ins.push('尾部比常態分布更肥（最差 5% 週的跌幅比波動推算的更深）：' + fat.slice(0, 4).map(i => esc(names[i])).join('、') + '。只看波動會低估它們的風險。');
+  if (fxAny) ins.push(`匯率（外幣資產換算成${CCY_N[S.base]}）約貢獻投資部位波動的 <b>${pct(fxShare, 0)}</b>。`);
+  ins.push(`分散效果：組合年化波動 ${pct(cur.s)}，比各資產各自波動的加權平均低 <b>${pct(1 - 1 / dr, 0)}</b>。`);
   const mxR = Math.max(...rc.map(Math.abs)), mxW = Math.max(...w0);
-  return `<section class="card"><h2>每個資產的風險</h2><p class="lead">占比是你放了多少錢；風險貢獻是整體波動有多少來自它（會因為相關性而和占比不同）。</p>
-    <div class="kpi"><div><div class="k">組合年化波動</div><div class="v">${pct(cur.s)}</div></div><div><div class="k">組合預期報酬（用於分析）</div><div class="v">${pct(cur.r)}</div></div>
-    <div><div class="k">資產數</div><div class="v">${names.length}</div></div><div><div class="k">分散後波動降低</div><div class="v">${pct(1 - 1 / dr, 0)}</div></div></div>
-    <div class="tw"><table class="rt"><thead><tr><th>資產</th><th>占比</th><th>風險貢獻</th><th>年化波動</th><th>歷史年化報酬</th><th>預期報酬（用於分析）</th></tr></thead><tbody>` +
-    order.map(i => `<tr><td>${esc(names[i])} <span class="muted small">${esc(A[i].cat)}</span></td><td>${pct(w0[i])}<span class="bar w" style="width:${(w0[i] / mxW * 60).toFixed(0)}px"></span></td>
-      <td>${pct(rc[i])}<span class="bar" style="width:${(Math.max(0, rc[i]) / mxR * 60).toFixed(0)}px"></span></td><td>${pct(sd[i])}</td><td class="${muH[i] >= 0 ? 'up' : 'dn'}">${spct(muH[i])}</td><td>${spct(mu[i])}</td></tr>`).join('') +
-    `</tbody></table></div><ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul></section>`;
+  return `<section class="card" id="c-risk"><h2>每個資產的風險</h2><p class="lead">占比是放了多少錢；風險貢獻是整體波動有多少來自它；最差週貢獻是組合最差 5% 那幾週的虧損有多少來自它（看尾部）。</p>
+    <div class="kpi k5"><div><div class="k">年化波動</div><div class="v">${pct(cur.s)}</div></div><div><div class="k">預期報酬（分析用）</div><div class="v">${pct(cur.r)}</div></div>
+      <div><div class="k">最差 5% 週平均</div><div class="v">${spct(st0.cvar)}</div></div><div><div class="k">下行波動</div><div class="v">${pct(st0.semi)}</div></div>
+      <div><div class="k">分散後波動降低</div><div class="v">${pct(1 - 1 / dr, 0)}</div></div></div>
+    <div class="tw"><table class="rt" style="min-width:820px"><thead><tr><th>資產</th><th>占比</th><th>風險貢獻</th><th>最差週貢獻</th><th>年化波動</th><th>下行波動</th><th>最差 5% 週</th><th>歷史年化報酬</th><th>預期報酬（分析用）</th></tr></thead><tbody>` +
+    order.map(i => `<tr><td>${esc(names[i])} <span class="muted small">${esc(A[i].cat)}</span></td><td>${pct(w0[i])}<span class="bar w" style="width:${(w0[i] / mxW * 50).toFixed(0)}px"></span></td>
+      <td>${pct(rc[i])}<span class="bar" style="width:${(Math.max(0, rc[i]) / mxR * 50).toFixed(0)}px"></span></td><td>${pct(wc[i])}</td><td>${pct(sd[i])}</td><td>${pct(tl[i].semi)}</td><td class="dn">${spct(tl[i].cvar)}</td>
+      <td class="${muH[i] >= 0 ? 'up' : 'dn'}">${spct(muH[i])}</td><td>${spct(mu[i])}</td></tr>`).join('') +
+    `</tbody></table></div><ul class="ins">${ins.map(s => '<li>' + s + '</li>').join('')}</ul>
+    <div class="small muted" style="margin-top:6px">${S.est === 'lw' ? `共變異數用收縮估計（收縮強度 ${pct(E.d, 0)}：資產多、週數少時把雜訊往「平均相關性」拉近）。` : '共變異數用樣本估計。'}「最差 5% 週」是週報酬最差的 5% 那幾週的平均（CVaR）。</div></section>`;
 }
-/** 參考標的在同一段期間、同樣週期的波動、報酬，以及和你目前組合的相關性 */
-function refStats(pairs, R, w0, gm) {
-  const rp = pairs.map((_, t) => R.reduce((s, r, i) => s + w0[i] * r[t], 0));
+
+// ── 對照指數 ──
+function refStats(pairs, rp, gm) {
   return REFS.filter(r => S.refOn[r[0]]).map(([k, label]) => {
     const h = S.ref[k];
     if (!h) return { k, label, wait: true };
-    const m = new Map(); (h.pts || []).forEach(p => { if (p[1] > 0) m.set(wkey(p[0]), p[1]); });
-    const x = [], y = [];
+    const m = mapOf(h.pts, h.q || 'USD'), x = [], y = [];
     pairs.forEach((p, t) => { if (m.has(p[0]) && m.has(p[1])) { x.push(m.get(p[1]) / m.get(p[0]) - 1); y.push(rp[t]); } });
     if (!m.size) return { k, label, bad: h.err || h.note || '抓不到歷史價格' };
     if (x.length < pairs.length * 0.8) return { k, label, bad: '這段期間資料不足（' + x.length + ' 週）' };
-    const mx = mean(x), my = mean(y), sx = Math.sqrt(x.reduce((s, v) => s + (v - mx) ** 2, 0) / (x.length - 1)), sy = Math.sqrt(y.reduce((s, v) => s + (v - my) ** 2, 0) / (y.length - 1));
-    const c = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0) / (x.length - 1) / (sx * sy);
+    const mx = mean(x), sx = Math.sqrt(x.reduce((s, v) => s + (v - mx) ** 2, 0) / (x.length - 1));
     let v = 1, peak = 1, dd = 0; x.forEach(r => { v *= 1 + r; peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); });
     const muH = mx * 52, r = S.mode === 'hist' ? muH : S.mode === 'half' ? 0.5 * muH + 0.5 * gm : gm;
-    return { k, label, s: sx * Math.sqrt(52), r, muH, cagr: Math.pow(v, 52 / x.length) - 1, dd, corr: c };
+    return { k, label, s: sx * Math.sqrt(52), r, muH, cagr: Math.pow(v, 52 / x.length) - 1, dd, corr: corr1(x, y), cvar: tail(x).cvar };
   });
 }
-function frontierCard(names, sd, mu, F, cur, A, B, refs, st0) {
+function frontierCard(ctx) {
+  const { names, sd, mu, F, cur, sugA: A, sugB: B, refs, st0 } = ctx;
   const host = document.querySelector('.wrap'), W0 = host ? host.clientWidth - 34 : 680, small = W0 < 560;
   const W = small ? Math.max(300, W0) : Math.min(900, Math.max(680, W0)), H = small ? 310 : 390, L = 48, Rm = 14, T = 26, Bm = 36;
   const RF = (refs || []).filter(r => r.s != null);
@@ -368,22 +758,17 @@ function frontierCard(names, sd, mu, F, cur, A, B, refs, st0) {
   const placed = [[X(cur.s), Y(cur.r)]];
   names.map((n, i) => i).sort((a, b) => sd[b] - sd[a]).forEach(i => { const n = names[i], x = X(sd[i]), y = Y(mu[i]);
     g += `<circle cx="${x}" cy="${y}" r="3.5" fill="#b9c2cc"><title>${esc(n)}：波動 ${pct(sd[i])}、預期報酬 ${spct(mu[i])}</title></circle>`;
-    // 名稱太擠就只留點（滑過看名稱）
     if (placed.every(p => Math.abs(p[0] - x) > 46 || Math.abs(p[1] - y) > 13)) { placed.push([x, y, n]); g += `<text x="${x + 5}" y="${y + 4}" font-size="10.5" fill="#7a8592">${esc(n)}</text>`; } });
-  // 參考標的：紫色空心點。名稱找一個不壓到其他名稱、也不蓋到其他點的位置（右、左、上、下、四個斜角）
-  const tw = t => [...String(t)].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 11 : 6.8), 0);
-  const boxes = placed.slice(1).map(p => ({ x0: p[0] + 3, x1: p[0] + 6 + tw(p[2]) * 0.95, y0: p[1] - 7, y1: p[1] + 5 })).concat([{ x0: X(cur.s) + 7, x1: X(cur.s) + 36, y0: Y(cur.r) - 8, y1: Y(cur.r) + 6 }]);
+  const tw2 = t => [...String(t)].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 11 : 6.8), 0);
+  const boxes = placed.slice(1).map(p => ({ x0: p[0] + 3, x1: p[0] + 6 + tw2(p[2]) * 0.95, y0: p[1] - 7, y1: p[1] + 5 })).concat([{ x0: X(cur.s) + 7, x1: X(cur.s) + 36, y0: Y(cur.r) - 8, y1: Y(cur.r) + 6 }]);
   const dots = RF.map(r => [X(r.s), Y(r.r)]).concat([[X(cur.s), Y(cur.r)]], [A, B].filter(p => p && !p.same).map(p => [X(p.s), Y(p.r)]));
-  RF.forEach((r, ri) => { const x = X(r.s), y = Y(r.r);
-    g += `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" stroke="#6a4c9c" stroke-width="2"><title>${esc(r.k)} ${esc(r.label)}（參考）：波動 ${pct(r.s)}、預期報酬 ${spct(r.r)}</title></circle>`; });
-  RF.forEach((r, ri) => { const x = X(r.s), y = Y(r.r), w = tw(r.k);
+  RF.forEach(r => { g += `<circle cx="${X(r.s)}" cy="${Y(r.r)}" r="4.5" fill="#fff" stroke="#6a4c9c" stroke-width="2"><title>${esc(r.k)} ${esc(r.label)}（參考）：波動 ${pct(r.s)}、預期報酬 ${spct(r.r)}</title></circle>`; });
+  RF.forEach((r, ri) => { const x = X(r.s), y = Y(r.r), w = tw2(r.k);
     const spots = [[x + 8, y + 4, 'start'], [x - 8, y + 4, 'end'], [x, y - 9, 'middle'], [x, y + 17, 'middle'], [x + 6, y - 7, 'start'], [x + 6, y + 14, 'start'], [x - 6, y - 7, 'end'], [x - 6, y + 14, 'end']];
     const rect = ([tx, ty, an]) => { const x0 = an === 'start' ? tx : an === 'end' ? tx - w : tx - w / 2; return { x0: x0 - 2, x1: x0 + w + 2, y0: ty - 10, y1: ty + 3 }; };
-    const bad = b => boxes.filter(o => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1).length * 2 +
-      dots.filter((d, di) => di !== ri && d[0] > b.x0 - 5 && d[0] < b.x1 + 5 && d[1] > b.y0 - 5 && d[1] < b.y1 + 5).length + (b.x0 < L || b.x1 > W - Rm ? 3 : 0);
+    const bad = b => boxes.filter(o => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1).length * 2 + dots.filter((d, di) => di !== ri && d[0] > b.x0 - 5 && d[0] < b.x1 + 5 && d[1] > b.y0 - 5 && d[1] < b.y1 + 5).length + (b.x0 < L || b.x1 > W - Rm ? 3 : 0);
     let best = spots[0], bs = 1e9; for (const sp of spots) { const v = bad(rect(sp)); if (v < bs) { bs = v; best = sp; } if (!v) break; }
-    boxes.push(rect(best));
-    g += `<text x="${best[0]}" y="${best[1]}" font-size="11" font-weight="600" fill="#6a4c9c" text-anchor="${best[2]}">${esc(r.k)}</text>`; });
+    boxes.push(rect(best)); g += `<text x="${best[0]}" y="${best[1]}" font-size="11" font-weight="600" fill="#6a4c9c" text-anchor="${best[2]}">${esc(r.k)}</text>`; });
   const pt = (p, c, lb) => p && !p.same ? `<circle cx="${X(p.s)}" cy="${Y(p.r)}" r="6.5" fill="${c}" stroke="#fff" stroke-width="2"><title>${lb}：波動 ${pct(p.s)}、預期報酬 ${pct(p.r)}</title></circle>` : '';
   g += pt(A, '#0b7a45', '同風險、報酬較高') + pt(B, '#b26b00', '同報酬、風險較低');
   g += `<circle cx="${X(cur.s)}" cy="${Y(cur.r)}" r="6.5" fill="#17212b" stroke="#fff" stroke-width="2"><title>目前：波動 ${pct(cur.s)}、預期報酬 ${pct(cur.r)}</title></circle><text x="${X(cur.s) + 9}" y="${Y(cur.r) + 4}" font-size="11.5" font-weight="600" fill="#17212b">目前</text>`;
@@ -393,48 +778,147 @@ function frontierCard(names, sd, mu, F, cur, A, B, refs, st0) {
   let tbl = '';
   if (shown.length) {
     const like = shown[0];
-    const row = (nm, s, r, cagr, dd, c, me) => `<tr${me ? ' class="me"' : ''}><td>${nm}</td><td>${pct(s)}</td><td>${spct(r)}</td><td>${spct(cagr)}</td><td>${spct(dd)}</td><td>${c == null ? '—' : c.toFixed(2)}</td></tr>`;
-    tbl = `<div class="tw" style="margin-top:10px"><table class="rt" style="min-width:560px"><thead><tr><th>對照</th><th>年化波動</th><th>預期報酬</th><th>這段期間年化</th><th>最大回撤</th><th>和你的組合的相關性</th></tr></thead><tbody>` +
-      row('你目前的組合', cur.s, cur.r, st0.cagr, st0.dd, null, true) + shown.map(r => row(`<b>${esc(r.k)}</b> <span class="muted">${esc(r.label)}</span>`, r.s, r.r, r.cagr, r.dd, r.corr)).join('') + '</tbody></table></div>' +
-      `<div class="note">你目前的組合走勢最像 <b>${esc(like.k)}</b>（相關性 ${like.corr.toFixed(2)}）。波動 ${pct(cur.s)}，是 ${esc(like.k)}（${pct(like.s)}）的 ${(cur.s / like.s).toFixed(1)} 倍。對照標的用同一段期間、同樣的預期報酬算法，只用來比較，不放進建議配置。</div>`;
+    const row = (nm, s, r, cagr, dd, cv, c, me) => `<tr${me ? ' class="me"' : ''}><td>${nm}</td><td>${pct(s)}</td><td>${spct(r)}</td><td>${spct(cagr)}</td><td>${spct(dd)}</td><td>${spct(cv)}</td><td>${c == null ? '—' : c.toFixed(2)}</td></tr>`;
+    tbl = `<div class="tw" style="margin-top:10px"><table class="rt" style="min-width:640px"><thead><tr><th>對照</th><th>年化波動</th><th>預期報酬</th><th>這段期間年化</th><th>最大回撤</th><th>最差 5% 週</th><th>和你的組合的相關性</th></tr></thead><tbody>` +
+      row('你目前的組合', cur.s, cur.r, st0.cagr, st0.dd, st0.cvar, null, true) + shown.map(r => row(`<b>${esc(r.k)}</b> <span class="muted">${esc(r.label)}</span>`, r.s, r.r, r.cagr, r.dd, r.cvar, r.corr)).join('') + '</tbody></table></div>' +
+      `<div class="note">你目前的組合走勢最像 <b>${esc(like.k)}</b>（相關性 ${like.corr.toFixed(2)}）。波動 ${pct(cur.s)}，是 ${esc(like.k)}（${pct(like.s)}）的 ${(cur.s / like.s).toFixed(1)} 倍。對照指數同樣換算成${CCY_N[S.base]}、用同一段期間與同樣的預期報酬算法，只用來比較，不放進建議配置。</div>`;
   }
-  return `<section class="card"><h2>風險與預期報酬</h2><p class="lead">藍線是「在你這些資產之間，各種風險下能做到的最高預期報酬」（效率前緣）。目前的配置離藍線越遠，越有調整空間。紫色空心點是常見的指數 ETF，拿來對照。</p>
+  return `<section class="card" id="c-front"><h2>風險與預期報酬</h2><p class="lead">藍線是「在你這些資產之間，各種風險下能做到的最高預期報酬」（效率前緣，只限單一上限與加密上限）。兩個彩色點是下面的建議（另外限制每次調整幅度，所以不一定在藍線上）。紫色空心點是常見的指數 ETF。</p>
     ${chips}
     <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:${W}px" role="img" aria-label="效率前緣">${g}</svg>
     <div class="lg" style="flex-wrap:wrap;gap:6px 14px"><span>● <b style="color:#17212b">目前</b></span><span style="color:#0b7a45">● 同風險、報酬較高</span><span style="color:#b26b00">● 同報酬、風險較低</span><span>● 各資產</span><span style="color:#6a4c9c">○ 對照指數</span></div>${tbl}</section>`;
 }
-function sugCard(names, A, invTot, R, cur, sA, sB, cap, eqMode) {
-  const st0 = stats(R, cur.w);
+
+// ── 調整建議 ──
+function sugCard(ctx) {
+  const { names, A, invTot, R, cur, sugA: sA, sugB: sB, K, comps, eqMode, oos, w0, st0 } = ctx;
   const box = (p, title, color, off) => {
     if (off) return `<div class="sbox off"><h3><i style="background:${color}"></i>${title}</h3><div>${off}</div></div>`;
     const st = stats(R, p.w);
     return `<div class="sbox"><h3><i style="background:${color}"></i>${title}</h3>
       <div class="big">預期報酬 <b>${pct(p.r)}</b>（目前 ${pct(cur.r)}，${spct(p.r - cur.r)}）</div>
       <div class="big">年化波動 <b>${pct(p.s)}</b>（目前 ${pct(cur.s)}，${spct(p.s - cur.s)}）</div>
-      <div class="small muted">歷史回測：年化報酬 ${pct(st.cagr)}（目前 ${pct(st0.cagr)}）、波動 ${pct(st.vol)}（${pct(st0.vol)}）、最大回撤 ${pct(st.dd)}（${pct(st0.dd)}）</div></div>`; };
-  const offA = eqMode ? '「各資產相同」時預期報酬都一樣，只看右邊的「降低風險」。' : !sA ? `在單一資產上限 ${pct(cap, 0)} 的限制下，做不到和目前一樣低的波動；可以把上限調高再看。` : sA.same ? '目前的配置已經很接近這個風險下的最高預期報酬，沒有明顯的調整空間。' : '';
-  const offB = !sB ? `在單一資產上限 ${pct(cap, 0)} 的限制下，達不到目前的預期報酬（目前集中在預期報酬最高的資產）；可以把上限調高再看。` : sB.same ? '目前的配置已經很接近這個預期報酬下的最低風險。' : '';
+      <div class="small">最差 5% 週平均 ${spct(st.cvar)}（目前 ${spct(st0.cvar)}）</div>
+      <div class="small muted">歷史回測：年化報酬 ${spct(st.cagr)}（目前 ${spct(st0.cagr)}）、最大回撤 ${spct(st.dd)}（${spct(st0.dd)}）</div>
+      ${p.ok === false ? '<div class="small" style="color:var(--warn)">在目前的限制下達不到目標，這是限制內最接近的配置。</div>' : ''}</div>`; };
+  const offA = eqMode ? '「各資產相同」時預期報酬都一樣，只看右邊的「降低風險」。' : !sA ? '算不出來。' : sA.same ? '在目前的限制下，現在的配置已經接近這個風險下的最高預期報酬。' : '';
+  const offB = !sB ? '算不出來。' : sB.same ? '在目前的限制下，現在的配置已經接近這個預期報酬下的最低風險。' : '';
   const cols = [[sA, offA], [sB, offB]];
-  const row = i => { const w = cur.w[i];
-    const c = cols.map(([p, off]) => { if (off || !p) return '<td class="muted">—</td>'; const d = p.w[i] - w, amt = d * invTot;
-      return `<td>${pct(p.w[i])}<div class="chg ${Math.abs(d) < 0.005 ? 'muted' : d > 0 ? 'up' : 'dn'} small">${Math.abs(d) < 0.005 ? '不變' : spct(d) + '（' + (amt > 0 ? '+' : '−') + usd(Math.abs(amt)).replace('−', '') + '）'}</div></td>`; }).join('');
-    return `<tr><td>${esc(names[i])}</td><td>${pct(w)}<div class="small muted">${usd(A[i].v)}</div></td>${c}</tr>`; };
-  const order = names.map((_, i) => i).sort((a, b) => cur.w[b] - cur.w[a]);
-  return `<section class="card"><h2>調整建議</h2><p class="lead">只在你現有的資產之間重新分配（總金額不變、不放空、不加槓桿、單一資產最多 ${pct(cap, 0)}）。括號內是要增加或減少的美元金額。</p>
+  const row = i => { const w = w0[i];
+    const c = cols.map(([p, off]) => { if (off || !p) return '<td class="muted">—</td>'; const d = p.w[i] - w, amt = d * invTot, rg = p.rng && p.rng[i];
+      return `<td>${pct(p.w[i])}${rg && rg[1] - rg[0] >= 0.01 ? ` <span class="rng">${(rg[0] * 100).toFixed(0)}–${(rg[1] * 100).toFixed(0)}%</span>` : ''}<div class="chg ${Math.abs(d) < 0.005 ? 'muted' : d > 0 ? 'up' : 'dn'} small">${Math.abs(d) < 0.005 ? '不變' : spct(d) + '（' + smoney(amt) + '）'}</div></td>`; }).join('');
+    return `<tr><td>${esc(names[i])}</td><td>${pct(w)}<div class="small muted">${money(A[i].v)}</div></td>${c}</tr>`; };
+  const order = names.map((_, i) => i).sort((a, b) => w0[b] - w0[a]);
+  const merged = comps.filter(g => g.length > 1).map(g => g.map(i => esc(names[i])).join('＋'));
+  const lim = [`單一資產最多 ${pct(Math.max(S.cap, 1 / comps.length), 0)}`, S.turn < 1 ? `每個資產一次最多調 ±${pct(S.turn, 0)}${K.relaxed ? '（為了滿足其他限制，放寬了）' : ''}` : '調整幅度不限', S.ccap < 1 ? `加密貨幣合計最多 ${pct(Math.max(S.ccap, K.G), 0)}${K.Gup ? '（在調整幅度內最多只能降到這裡）' : ''}` : ''].filter(Boolean);
+  // 再平衡回測：用「同報酬、風險較低」（沒有就用目前比例）
+  const bw = sB && !sB.same ? sB.w : w0, bl = sB && !sB.same ? '建議配置（同報酬、風險較低）' : '目前比例';
+  const rules = [['weekly', '每週調回比例'], ['m4', '每 4 週'], ['q13', '每季（13 週）'], ['band', '偏離超過 5 個百分點才調'], ['none', '買了不動']];
+  const bts = rules.map(r => [r[1], backtest(R, bw, r[0])]);
+  const best = bts.slice(0, 4).reduce((a, b) => b[1].vol < a[1].vol ? b : a);
+  let oosH = '';
+  if (oos && sB && !sB.same) oosH = `<h3 class="sub">樣本外檢驗</h3><p class="small muted" style="margin:0 0 6px">用前 ${ctx.R[0].length - oos.T2} 週估出「同報酬、風險較低」的配置，看它在之後 ${oos.T2} 週（${kd(oos.from)}～${kd(oos.to)}）的實際表現；用來確認降波動不只是在同一段資料上「看起來」有效。</p>
+    <div class="tw"><table class="mini" style="min-width:480px"><thead><tr><th></th><th>實際年化波動</th><th>實際年化報酬</th><th>最大回撤</th><th>最差 5% 週</th></tr></thead><tbody>
+    <tr><td>目前比例</td><td>${pct(oos.cur.vol)}</td><td>${spct(oos.cur.cagr)}</td><td>${spct(oos.cur.dd)}</td><td>${spct(oos.cur.cvar)}</td></tr>
+    <tr class="me"><td>前段估出的建議</td><td>${pct(oos.sug.vol)}</td><td>${spct(oos.sug.cagr)}</td><td>${spct(oos.sug.dd)}</td><td>${spct(oos.sug.cvar)}</td></tr></tbody></table></div>`;
+  return `<section class="card" id="c-sug"><h2>調整建議</h2><p class="lead">只在現有資產之間重新分配（總金額不變、不放空、不加槓桿）。限制：${lim.join('、')}。${merged.length ? `走勢幾乎一樣的部位視為同一個（${merged.join('；')}），按目前比例一起增減。` : ''}${S.robust ? '比例是重抽樣 20 次的平均，灰色小字是 10%～90% 區間：區間越寬，這個資產的建議越不確定。' : ''}括號內是要增減的金額（${CCY_N[S.base]}）。</p>
     <div class="sug">${box(sA, '同樣風險，預期報酬較高', '#0b7a45', offA)}${box(sB, '同樣預期報酬，風險較低', '#b26b00', offB)}</div>
     <div class="tw" style="margin-top:12px"><table class="rt wt"><thead><tr><th>資產</th><th>目前</th><th>同風險、報酬較高</th><th>同報酬、風險較低</th></tr></thead><tbody>${order.map(row).join('')}</tbody></table></div>
-    <div class="note">預期報酬是由歷史推估的，很不準；比較可靠的是「降低風險」那一欄（主要靠相關性與波動，比較穩定）。調整前也要考慮稅、手續費，以及資產本身的長期看法。</div></section>`;
+    ${oosH}
+    <h3 class="sub">再平衡方式回測（${bl}）</h3>
+    <div class="tw"><table class="mini" style="min-width:520px"><thead><tr><th>方式</th><th>年化報酬</th><th>年化波動</th><th>最大回撤</th><th>最差 5% 週</th><th>調整次數</th></tr></thead><tbody>
+    ${bts.map(b => `<tr${b === best ? ' class="me"' : ''}><td>${b[0]}</td><td>${spct(b[1].cagr)}</td><td>${pct(b[1].vol)}</td><td>${spct(b[1].dd)}</td><td>${spct(b[1].cvar)}</td><td>${b[1].cnt}</td></tr>`).join('')}</tbody></table></div>
+    <div class="note">預期報酬是由歷史推估的，很不準；比較可靠的是「降低風險」那一欄。調整前也要考慮稅、手續費與自己對資產的長期看法；分次、小幅調整比一次到位穩。</div></section>`;
 }
-function wire() {
-  const v = $('view'); if (v) v.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.view = b.dataset.v; run(); };
+
+// ── 壓力測試 ──
+function priceAt(m, k) { for (let i = 0; i <= 2; i++) { if (m.has(k - i)) return m.get(k - i); if (m.has(k + i)) return m.get(k + i); } return null; }
+function stressCard(ctx) {
+  const TT = ctx.TT, its = ctx.items;
+  const ratio = (i, k0, k1) => { const a = TT.A[i];
+    if (a.cash) { const x = conv(a.ccy, k0), y = conv(a.ccy, k1); return x && y ? y / x : null; }
+    const it = its.find(z => z.name === a.name), p0 = it && priceAt(it.m, k0), p1 = it && priceAt(it.m, k1); return p0 && p1 ? p1 / p0 : null; };
+  const rows = SCEN.map(([nm, d0, d1]) => { const k0 = wkey(d0), k1 = wkey(d1); let loss = 0; const miss = [], con = [];
+    TT.A.forEach((a, i) => { const r = ratio(i, k0, k1); if (r == null) { miss.push(TT.names[i]); return; } const d = a.v * (r - 1); loss += d; con.push([TT.names[i], d]); });
+    con.sort((a, b) => a[1] - b[1]);
+    const mv2 = sum(TT.A.filter((_, i) => miss.indexOf(TT.names[i]) >= 0).map(a => a.v));
+    return { nm, d0, d1, loss, miss, short: mv2 > TT.v * 0.3, top: con.filter(c => c[1] < 0).slice(0, 3) }; });
+  const fxLb = S.base === 'TWD' ? '外幣對台幣' : '非美元貨幣對美元';
+  return `<section class="card" id="c-stress"><h2>壓力測試</h2><p class="lead">用你現在的持有（含現金、不含負債與手動估值），套用過去幾次大跌期間各資產的實際漲跌（換算成${CCY_N[S.base]}），看整體會虧多少。</p>
+    <div class="tw"><table class="mini" style="min-width:600px"><thead><tr><th>情境</th><th>期間</th><th>整體變化</th><th>金額</th><th>虧最多的</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(r.nm)}</td><td class="small">${r.d0.slice(0, 7)}～${r.d1.slice(0, 7)}</td>${r.short ? '<td class="muted">資料不夠</td><td class="muted">—</td>' : `<td class="${r.loss < 0 ? 'dn' : 'up'}">${spct(r.loss / TT.v)}</td><td>${smoney(r.loss)}</td>`}
+      <td class="small" style="white-space:normal;text-align:left">${r.top.map(c => `${esc(c[0])} ${smoney(c[1])}`).join('、')}${r.miss.length ? `<div class="muted">${r.short ? '這段期間沒有資料' : '沒有資料（當作不變）'}：${r.miss.map(esc).join('、')}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>
+    <h3 class="sub">自訂情境</h3>
+    <div class="inrow" style="margin-top:0"><label>加密貨幣 <input type="number" step="5" data-sh="c" value="${S.shock.c}">%</label><label>股票、ETF <input type="number" step="5" data-sh="s" value="${S.shock.s}">%</label>
+      <label>黃金 <input type="number" step="5" data-sh="g" value="${S.shock.g}">%</label><label>${fxLb} <input type="number" step="1" data-sh="f" value="${S.shock.f}">%</label></div>
+    <div class="tvout" id="shout"></div></section>`;
+}
+function stUpdate(ctx) {
+  const el = $('shout'); if (!el) return; const TT = ctx.TT, sh = S.shock;
+  let loss = 0; const con = [];
+  TT.A.forEach((a, i) => { const it = ctx.items.find(z => z.name === a.name), q = a.cash ? a.ccy : it ? it.q : a.ccy;
+    const base = a.cash ? 0 : isCrypto(a) ? sh.c : isGold(a) ? sh.g : sh.s, fx = q !== S.base ? sh.f : 0;
+    const d = a.v * ((1 + base / 100) * (1 + fx / 100) - 1); loss += d; con.push([TT.names[i], d]); });
+  con.sort((a, b) => a[1] - b[1]);
+  const sp = +S.spend || 0;
+  el.innerHTML = `整體 <b class="${loss < 0 ? 'dn' : 'up'}">${spct(loss / TT.v)}</b>（${smoney(loss)}），虧最多的：${con.filter(c => c[1] < 0).slice(0, 4).map(c => `${esc(c[0])} ${smoney(c[1])}`).join('、') || '—'}。` +
+    (sp > 0 ? (() => { const cv = sum(TT.A.filter(a => a.cash).map(a => a.v * (a.ccy !== S.base ? 1 + sh.f / 100 : 1))); return `<br>這個情境下現金約 ${money(cv)}，可以撐 <b>${(cv / sp).toFixed(0)} 個月</b>的支出，不必在低點賣出進攻端。`; })() : '');
+}
+
+function methCard() {
+  return `<section class="card"><details><summary>方法與限制</summary><ul class="meth">
+    <li>報酬：每週收盤，先用每週匯率換算成${CCY_N[S.base]}再算週報酬（含匯率變動）；只用所有資產都有價格的那幾週。年化＝平均 × 52，波動＝標準差 × √52。</li>
+    <li>相關性：週報酬的皮爾森相關係數；90% 區間用「4 週一段」的重抽樣 200 次估計。下跌週矩陣只用 SPY 下跌的週（沒有 SPY 時用你的組合下跌的週）。依分群排序用平均連結的階層式分群（距離＝1−相關係數）。</li>
+    <li>共變異數：預設用 Ledoit–Wolf 收縮估計（目標＝固定相關係數），比樣本共變異數穩定，最佳化比較不會被雜訊帶著走。</li>
+    <li>尾部：下行波動只算負的週報酬；「最差 5% 週」是 CVaR（預期損失）；最差週貢獻＝組合最差 5% 那幾週裡，各資產占虧損的比例。</li>
+    <li>預期報酬：預設把歷史報酬打五折（往所有資產的平均拉近），避免把錢推到過去漲最多的資產；現金的預期報酬＝你填的收益率（不預測匯率方向）。</li>
+    <li>建議配置：只做多、總和 100%、單一上限、加密合計上限、每次調整幅度；相關性 ≥ 0.95 的部位合併成一個。穩健版重抽樣 20 次（每次重新估計預期報酬與共變異數再求解）後取平均，等於把估計誤差也考慮進去。</li>
+    <li>樣本外檢驗：前 2/3 週數估計、後 1/3 驗證；週數少時參考價值有限。再平衡回測沒有計入交易成本與稅。</li>
+    <li>壓力測試：用過去大跌期間的實際價格變化套在現在的持有上；沒有資料的資產當作不變。過去的情境不代表未來會一樣。</li>
+    <li>只說明機制與歷史數據，不構成投資建議。</li></ul></details></section>`;
+}
+
+// ── 互動 ──
+function wire(ctx) {
+  S.ctx = ctx;
+  wireCorr(ctx); wireFront(ctx);
+  const bb = $('c-bb');
+  if (bb) {
+    bb.querySelectorAll('[data-yld]').forEach(el => el.addEventListener('change', () => { S.yld[el.dataset.yld] = Math.max(0, +el.value || 0); run(); }));
+    const gs = $('goldSafe'); if (gs) gs.onchange = () => { S.goldSafe = gs.checked; S.tgt = null; run(); };
+    const sp = $('spend'); if (sp) sp.addEventListener('input', () => { S.spend = +sp.value || 0; bbUpdate(ctx); stUpdate(ctx); });
+    const tg = $('tgt'); if (tg) tg.addEventListener('input', () => bbUpdate(ctx));
+    bbUpdate(ctx);
+  }
+  document.querySelectorAll('[data-sh]').forEach(el => el.addEventListener('input', () => { S.shock[el.dataset.sh] = +el.value || 0; stUpdate(ctx); }));
+  stUpdate(ctx);
+}
+function swap(id, html) { const el = $(id); if (!el) return; const t = document.createElement('div'); t.innerHTML = html; el.replaceWith(t.firstElementChild); }
+function wireCorr(ctx) {
+  const seg = (id, key, num) => { const el = $(id); if (el) el.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S[key] = num ? +b.dataset.v : b.dataset.v; swap('c-corr', corrCard(ctx)); wireCorr(ctx); rcDraw(ctx); }; };
+  seg('view', 'view'); seg('wk', 'wk'); seg('ord', 'order');
+  const a = $('rcA'), b = $('rcB'), w = $('rcW');
+  if (a) a.onchange = () => { S.rc.a = a.value; rcDraw(ctx); };
+  if (b) b.onchange = () => { S.rc.b = b.value; rcDraw(ctx); };
+  if (w) w.onclick = e => { const x = e.target.closest('button'); if (!x) return; S.rc.w = +x.dataset.v; [...w.children].forEach(y => y.classList.toggle('on', y === x)); rcDraw(ctx); };
+}
+function wireFront(ctx) {
   const rf = $('refs'); if (rf) rf.onclick = e => { const b = e.target.closest('button[data-ref]'); if (!b) return; const k = b.dataset.ref;
     if (S.refOn[k]) delete S.refOn[k]; else { S.refOn[k] = 1; if (S.ref[k] && !(S.ref[k].pts || []).length) delete S.ref[k]; }
-    run(); loadRefs(); };
+    refreshRefs(); loadRefs(); };
 }
-$('win').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.win = +b.dataset.v; [...$('win').children].forEach(x => x.classList.toggle('on', x === b)); if (S.data && !S.loading) run(); };
-$('mode').onchange = () => { S.mode = $('mode').value; if (S.data && !S.loading) run(); };
-$('cap').onchange = () => { S.cap = +$('cap').value; if (S.data && !S.loading) run(); };
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.data && !S.loading && $('out').innerHTML) run(); }, 300); });
+function refreshRefs() { const ctx = S.ctx; if (!ctx || !$('c-front')) return; ctx.refs = refStats(ctx.sr.pairs, ctx.rp, ctx.gm); swap('c-front', frontierCard(ctx)); wireFront(ctx); }
+if (window.__corrTest) window.__corrTest({ S, covS, covLW, proj, projBox, limits, solve, minRiskFor, maxRetFor, backtest, clusterOrder, tail, stats, vol, dot, resampled, muOf });   // 測試用
+const rerun = () => { if (S.data && !S.loading) run(); };
+$('win').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.win = +b.dataset.v; [...$('win').children].forEach(x => x.classList.toggle('on', x === b)); rerun(); };
+$('base').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.base = b.dataset.v; S.tgt = null; [...$('base').children].forEach(x => x.classList.toggle('on', x === b)); rerun(); };
+$('mode').onchange = () => { S.mode = $('mode').value; rerun(); };
+$('cap').onchange = () => { S.cap = +$('cap').value; rerun(); };
+$('ccap').onchange = () => { S.ccap = +$('ccap').value; rerun(); };
+$('turn').onchange = () => { S.turn = +$('turn').value; rerun(); };
+$('est').onchange = () => { S.est = $('est').value; rerun(); };
+$('robust').onchange = () => { S.robust = $('robust').checked; rerun(); };
+let rz, lw = window.innerWidth; window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - lw) < 40) return; lw = window.innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (S.ctx && $('c-front')) { swap('c-front', frontierCard(S.ctx)); wireFront(S.ctx); rcDraw(S.ctx); } }, 300); });
 })();
 </script>
 </body>

@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.78';
+const APP_VER = '3.79';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2640,7 +2640,7 @@ function syncMutations_() {
 }
 function syncCalls_() {
   return { api_load, api_refreshPrices, api_saveAi, api_aiList, api_aiDelete, api_aiStep, api_renameAccount, api_deleteAccount,
-    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_refHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto, api_pageAi, api_pageAiNews, api_gridGetMarket, api_gridUpdateMarket, api_gridAsk };
+    api_saveAssets, api_addAccount, api_setPassword, api_priceHistory, api_refHistory, api_fxHistory, api_fetchLogos, api_addPortfolioItem, api_updateAssetInfo, api_snapshotNow, api_calendar, api_calAiStep, api_calAiSetAuto, api_pageAi, api_pageAiNews, api_gridGetMarket, api_gridUpdateMarket, api_gridAsk };
 }
 function safeEq_(a, b) {
   if (a.length !== b.length) return false;
@@ -2755,19 +2755,35 @@ function api_refHistory(sym, force) {
   return out;
 }
 /** 抓（或讀快取）一個資產的每週歷史價格；key 是快取工作表裡的名稱 */
-function phGet_(a, asset, force) {
+/**
+ * 歷史價格實際的報價幣別（各來源不一定和資產設定的計價幣別相同，例如易方达沪深300 用港股 2827 的走勢）。
+ * 研究室換算成同一個基準幣別時用這個。從來源字串推（快取工作表裡只存來源）。
+ */
+function phQccy_(src, a) {
+  src = str_(src);
+  let m = /^Yahoo Finance（([^，）]+)/.exec(src);
+  if (m) { const y = m[1]; if (/\.TWO?$/.test(y)) return 'TWD'; if (/\.HK$/.test(y)) return 'HKD'; if (/\.(SS|SZ)$/.test(y)) return 'CNY'; if (/\.T$/.test(y)) return 'JPY';
+    m = /-([A-Z]{3})$/.exec(y); if (m) return normCcy_(m[1]); m = /^([A-Z]{3})TWD=X$/.exec(y); if (m) return 'TWD'; return 'USD'; }
+  if (/^Kraken/.test(src)) return 'USD';
+  m = /^騰訊財經（(us|hk|sh|sz)/.exec(src); if (m) return { us: 'USD', hk: 'HKD', sh: 'CNY', sz: 'CNY' }[m[1]];
+  if (/^FinMind/.test(src)) return 'TWD';
+  return a ? normCcy_(a.ccy) : 'USD';
+}
+function phGet_(a, asset, force, custom) {
+  const q = r => { if (r && !r.qccy) r.qccy = custom ? 'TWD' : phQccy_(r.source, a); return r; };
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
   const ss = ss_();
   let sh = ss.getSheetByName(PH_SHEET);
   const cached = phRead_(sh, asset, tz);
   const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  if (cached && !force && cached.points.length && daysBetween_(cached.updated, today) < 7) return cached;
+  if (cached && !force && cached.points.length && daysBetween_(cached.updated, today) < 7) return q(cached);
   let res = null;
   const tries = [];
   // 依序試：Yahoo（已含分割調整）→ 加密貨幣：Kraken、CoinGecko → 股票：騰訊財經（美股、港股、A 股）、FinMind（台股）→ 黃金：PAXG、GLD → GOOGLEFINANCE
   const thin = () => !res || res.points.length < 10;
   const tryP = (tag, fn) => { try { const r = fn(); tries.push(tag + ':' + (r ? r.points.length : '略過')); if (r && r.points.length && (!res || r.points.length > res.points.length)) res = r; } catch (e) { tries.push(tag + ':' + e.message); } };
   const metal = metalCode_(a), crypto = !metal && (a.cg || !a.gf || /^CURRENCY:/i.test(a.gf));
+  if (custom) custom(tryP); else {
   tryP('yahoo', () => phYahoo_(a));
   if (thin() && crypto) tryP('kraken', () => phKraken_(a));
   if (thin() && crypto && a.cg) tryP('cg', () => phCoinGecko_(a));
@@ -2775,9 +2791,10 @@ function phGet_(a, asset, force) {
   if (thin() && !crypto) { const tc = phTencentCode_(a); if (tc) tryP('tencent', () => phTencent_(a, tc)); }
   if (thin() && !crypto) { const tw = phTwCode_(a); if (tw) tryP('finmind', () => phFinMind_(a, tw)); }
   if (thin() && (a.gf || /^[A-Z]{2,6}$/.test(a.name))) tryP('gf', () => phGoogleFinance_(a, sh));
+  }
   console.log('priceHistory ' + asset + ' ' + tries.join(' | '));
   if (!res || !res.points.length) {
-    if (cached && cached.points.length) return cached;
+    if (cached && cached.points.length) return q(cached);
     return { asset: asset, ccy: a.ccy, source: '', points: [], updated: today, note: '抓不到歷史價格（' + tries.join('；') + '）' };
   }
   // 只留 2013 年以後（老牌股票的 range=max 會有幾十年，工作表會變得很大、讀寫很慢）
@@ -2795,7 +2812,29 @@ function phGet_(a, asset, force) {
       SpreadsheetApp.flush();
     } finally { lock.releaseLock(); }
   } catch (e) { console.warn('priceHistory 快取寫入失敗 ' + asset + '：' + e.message); }
-  return { asset: asset, ccy: a.ccy, source: res.source, points: res.points, updated: today };
+  return q({ asset: asset, ccy: a.ccy, source: res.source, points: res.points, updated: today });
+}
+/**
+ * 研究室「資產相關性」換算基準幣別用的每週匯率：1 單位外幣＝多少台幣。
+ * 來源：Yahoo（USDTWD=X 等）→ FinMind 台灣銀行牌告（即期買賣中價，沒有即期就用現金中價）。快取在「歷史價格」工作表（匯率:USD）。
+ */
+function api_fxHistory(ccy, force) {
+  ccy = str_(ccy).toUpperCase();
+  if (['USD', 'CNY', 'HKD', 'JPY'].indexOf(ccy) < 0) throw new Error('不支援的幣別 ' + ccy);
+  const out = phGet_({ name: ccy, gf: '', cg: '', ccy: 'TWD' }, '匯率:' + ccy, force, tryP => {
+    tryP('yahoo', () => phYahoo_({ name: ccy, gf: '', cg: '', ccy: 'TWD' }, ccy + 'TWD=X'));
+    tryP('finmind', () => phFinMindFx_(ccy));
+  });
+  out.ccy = ccy; out.qccy = 'TWD';
+  return out;
+}
+function phFinMindFx_(ccy) {
+  const res = UrlFetchApp.fetch('https://api.finmindtrade.com/api/v4/data?dataset=TaiwanExchangeRate&data_id=' + encodeURIComponent(ccy) + '&start_date=' + PH_FROM, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+  const j = JSON.parse(res.getContentText());
+  if (!j || j.status !== 200 || !Array.isArray(j.data) || !j.data.length) throw new Error(String((j && j.msg) || '無資料').slice(0, 80));
+  const mid = r => +r.spot_buy > 0 && +r.spot_sell > 0 ? (+r.spot_buy + +r.spot_sell) / 2 : +r.cash_buy > 0 && +r.cash_sell > 0 ? (+r.cash_buy + +r.cash_sell) / 2 : 0;
+  return { source: 'FinMind（台灣銀行牌告 ' + ccy + '/TWD，每週）', points: phWeekly_(j.data.map(r => [String(r.date).slice(0, 10), mid(r)])) };
 }
 function daysBetween_(d1, d2) { return Math.round((new Date(d2) - new Date(d1)) / 864e5); }
 function phRead_(sh, asset, tz) {
@@ -2837,8 +2876,8 @@ function phYahooSymbol_(a) {
   if (a.cg || !gf) return /^[A-Za-z0-9]{2,10}$/.test(a.name) ? a.name.toUpperCase() + '-' + a.ccy : null;   // 加密貨幣
   return null;
 }
-function phYahoo_(a) {
-  const sym = phYahooSymbol_(a);
+function phYahoo_(a, symOverride) {
+  const sym = symOverride || phYahooSymbol_(a);
   if (!sym) return null;
   const mult = (/\)\s*\*\s*(\d+(?:\.\d+)?)/.exec(String(a.gf || '')) || [0, 1])[1] * 1 || 1;
   const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
@@ -3039,5 +3078,5 @@ function assignIds_(orders, prefix) {
 }
 
 // ── 匯出（由 build 產生）──
-const __EXPORTS = { __CORE_EXPORTS__: true, api_refHistory: api_refHistory, phGet_: phGet_, api_gridGetMarket: api_gridGetMarket, api_gridUpdateMarket: api_gridUpdateMarket, api_gridAsk: api_gridAsk, api_saveLabTool: api_saveLabTool, api_deleteLabTool: api_deleteLabTool, readLab_: readLab_, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
+const __EXPORTS = { __CORE_EXPORTS__: true, api_refHistory: api_refHistory, api_fxHistory: api_fxHistory, phGet_: phGet_, phQccy_: phQccy_, api_gridGetMarket: api_gridGetMarket, api_gridUpdateMarket: api_gridUpdateMarket, api_gridAsk: api_gridAsk, api_saveLabTool: api_saveLabTool, api_deleteLabTool: api_deleteLabTool, readLab_: readLab_, holdBreak_: holdBreak_, api_pageAi: api_pageAi, api_pageAiNews: api_pageAiNews, api_setAvatar: api_setAvatar, api_saveGifts: api_saveGifts, api_calAiStep: api_calAiStep, api_calAiSetAuto: api_calAiSetAuto, calAiAuto_: calAiAuto_, calAiRun_: calAiRun_, calAiRead_: calAiRead_, calAiPlan_: calAiPlan_, calSym_: calSym_, api_calendar: api_calendar, dailySnapshot: dailySnapshot, api_snapshotNow: api_snapshotNow, snapshotAll_: snapshotAll_, holdingsEst_: holdingsEst_, readSnaps_: readSnaps_, api_updateAssetInfo: api_updateAssetInfo, renameAsset_: renameAsset_, metalPrices_: metalPrices_, metalCode_: metalCode_, api_addPortfolioItem: api_addPortfolioItem, api_setManualPrice: api_setManualPrice, importPortfolio: importPortfolio, normCat_: normCat_, dateStr_: dateStr_, assetName_: assetName_, todayStr_: todayStr_, CATS: CATS, APP_VER: APP_VER, aiCfg_: aiCfg_, aiContext_: aiContext_, aiNeedKey_: aiNeedKey_, aiSheet_: aiSheet_, altPrices_: altPrices_, api_addAccount: api_addAccount, api_addOrder: api_addOrder, api_addOrders: api_addOrders, api_aiDelete: api_aiDelete, api_aiList: api_aiList, api_aiStep: api_aiStep, api_confirmReal: api_confirmReal, api_deleteAccount: api_deleteAccount, api_deleteDone: api_deleteDone, api_deleteHolding: api_deleteHolding, api_deleteOrders: api_deleteOrders, api_deleteReal: api_deleteReal, api_deleteTrade: api_deleteTrade, api_duplicate: api_duplicate, api_fetchLogos: api_fetchLogos, api_importReal: api_importReal, api_load: api_load, api_priceHistory: api_priceHistory, api_recordFills: api_recordFills, api_refreshPrices: api_refreshPrices, api_renameAccount: api_renameAccount, api_saveAi: api_saveAi, api_saveAssets: api_saveAssets, api_saveDone: api_saveDone, api_saveHolding: api_saveHolding, api_saveNotes: api_saveNotes, api_saveReal: api_saveReal, api_saveSettings: api_saveSettings, api_saveTrade: api_saveTrade, api_setPassword: api_setPassword, api_setStatus: api_setStatus, api_setup: api_setup, api_updateOrder: api_updateOrder, assignIds_: assignIds_, cell_: cell_, cgCacheKey_: cgCacheKey_, cgPrices_: cgPrices_, cid_: cid_, claude_: claude_, cleanAcct_: cleanAcct_, daysBetween_: daysBetween_, doGet: doGet, doPost: doPost, doSetup_: doSetup_, ensureTable_: ensureTable_, fetchFavicon_: fetchFavicon_, fixImportNotes_: fixImportNotes_, fixRealKinds_: fixRealKinds_, fxFetchMany_: fxFetchMany_, fxForLoad_: fxForLoad_, fxHist_: fxHist_, fxLatest_: fxLatest_, fxParse_: fxParse_, fxUrls_: fxUrls_, ghFetch_: ghFetch_, guessKind_: guessKind_, intOr_: intOr_, isGfExpr_: isGfExpr_, isReady_: isReady_, logoDomain_: logoDomain_, ms_: ms_, mutate_: mutate_, nextIds_: nextIds_, normCcy_: normCcy_, num_: num_, onOpen: onOpen, phCoinGecko_: phCoinGecko_, phGoogleFinance_: phGoogleFinance_, phKraken_: phKraken_, phRead_: phRead_, phWeekly_: phWeekly_, phYahooSymbol_: phYahooSymbol_, phYahoo_: phYahoo_, pwHash_: pwHash_, readAssetRows_: readAssetRows_, readAssets_: readAssets_, readOrders_: readOrders_, readSettings_: readSettings_, readT_: readT_, readV1_: readV1_, realKind_: realKind_, round_: round_, rpc: rpc, safeEq_: safeEq_, seed_: seed_, setup: setup, sheet_: sheet_, showWebAppLink: showWebAppLink, ss_: ss_, str_: str_, syncCalls_: syncCalls_, syncMutations_: syncMutations_, syncOps_: syncOps_, syncResetKey: syncResetKey, syncSetup: syncSetup, syncTransient_: syncTransient_, thinkingFor_: thinkingFor_, toSet_: toSet_, uiHtml_: uiHtml_, uiInject_: uiInject_, uiSourceToggle: uiSourceToggle, uiSource_: uiSource_, updateFromGitHub: updateFromGitHub, writeAssets_: writeAssets_, writeOrders_: writeOrders_, writeSettings_: writeSettings_, writeT_: writeT_ };
 return __EXPORTS;

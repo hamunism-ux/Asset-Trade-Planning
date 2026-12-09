@@ -607,7 +607,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.78';
+const APP_UI_VER = '3.79';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1425,8 +1425,8 @@ function go(v, extra) {
  */
 const LAB_BASE = 'https://hamunism-ux.github.io/Asset-Trade-Planning/';
 const LAB_BUILTIN = [
-  { id: 'b-corr', name: '資產相關性與配置', desc: '用目前持有的資產算相關性與風險貢獻，找出同風險報酬較高、同報酬風險較低的配置。', src: LAB_BASE + 'lab/correlation/',
-    rpc: ['api_priceHistory', 'api_refHistory'], seam: true },
+  { id: 'b-corr', name: '資產相關性與配置', desc: '換算成同一幣別看相關性、風險與尾部風險；含現金的槓鈴與目標波動、穩健的調整建議、壓力測試。', src: LAB_BASE + 'lab/correlation/',
+    rpc: ['api_priceHistory', 'api_refHistory', 'api_fxHistory'], seam: true },
   { id: 'b-mstr', name: 'MSTR 分析', desc: '你的 MSTR 持股與交易評估、比特幣飛輪、槓桿試算器、歷史走勢與 mNAV。', src: LAB_BASE + 'lab/mstr/', trades: ['MSTR'] },
   // 原本的獨立 App，v3.66 搬進來：頁面在 lab/btc-grid/，後端在 core.js（api_grid*）。
   // own：允許它用自己的瀏覽器儲存（記住參數）；noData：不傳 App 資料；rpc：允許它請 App 代為呼叫的後端功能
