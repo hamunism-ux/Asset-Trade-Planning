@@ -607,7 +607,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.77';
+const APP_UI_VER = '3.78';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2419,13 +2419,23 @@ function ladderChart(host, buckets, o) {
   s += `<rect class="hb" x="0" y="${padT}" width="${band}" height="${top2 + H2 - padT}" fill="#2f6aa3" opacity="0" pointer-events="none"/><circle class="hd" r="4" fill="#2f6aa3" stroke="#fff" stroke-width="2" opacity="0" pointer-events="none"/></svg>`;
   host.innerHTML = s + '<div class="tip"></div>';
   const svg = host.querySelector('svg'), tip = host.querySelector('.tip'), hb = svg.querySelector('.hb'), hd = svg.querySelector('.hd');
+  // 已成交的單：從對應的成交紀錄找成交日期（2026 以前匯入的沒有日期）
+  const fillDates = b => {
+    if (!(b.f > 0) || !b.ids) return '';
+    const ds = [];
+    b.ids.forEach(id => { const od = A.s.orders.find(x => x.id === id); if (!od || od.status !== ST.FILLED) return;
+      const t = od.logId && A.s.trades.find(x => x.id === od.logId); const d = t && t.time ? shortDay(t.time) : '2026 以前';
+      if (ds.indexOf(d) < 0) ds.push(d); });
+    if (!ds.length) return '';
+    return `<div class="r"><span>成交日期</span><b>${esc(ds.slice(0, 3).join('、') + (ds.length > 3 ? ' 等' : ''))}</b></div>`;
+  };
   const show = i => {
     const b = buckets[i];
     hb.setAttribute('x', x0 + band * i); hb.setAttribute('opacity', '.07');
     hd.setAttribute('cx', x0 + band * (i + 0.5)); hd.setAttribute('cy', y2(b.cv)); hd.setAttribute('opacity', '1');
     const row = (l, v) => v ? `<div class="r"><span>${l}</span><b>${fq(v, o.asset)}</b></div>` : '';
     tip.innerHTML = `<div class="h">${fp(b.price, o.asset)} <span style="color:var(--muted);font-weight:400">${o.cur ? fpct(b.price / o.cur - 1) : ''}</span></div>` +
-      row('已成交', b.f) + row((o.labels && o.labels.p) || '已掛單', b.p) + row((o.labels && o.labels.n) || '規劃', b.n) + row('暫停', b.z) +
+      row('已成交', b.f) + fillDates(b) + row((o.labels && o.labels.p) || '已掛單', b.p) + row((o.labels && o.labels.n) || '規劃', b.n) + row('暫停', b.z) +
       row('目前已掛單', b.xp) + row('目前已規劃', b.xn) +
       (b.ghost !== undefined && b.ghost !== null && Math.abs(b.ghost - b.tot) > 1e-9 ? `<div class="r"><span>目前掛單簿</span><b>${fq(b.ghost, o.asset)}</b></div>` : '') +
       `<div class="r"><span>價值</span><b>${fusd((b.f + b.p + b.n + b.z) * b.price, o.asset)}</b></div>` +
@@ -5196,6 +5206,8 @@ const I18N_WORDS = {};
 已同步⇒synced
 已複製⇒copied
 已解鎖⇒unlocked
+成交日期⇒Filled on
+2026 以前⇒before 2026
 下一個買單⇒Next buy
 下一個賣單⇒Next sell
 沒有未成交的掛單⇒No open orders
