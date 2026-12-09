@@ -132,6 +132,9 @@
   .bar i:first-child { border-radius: 4px 0 0 4px; }
   .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); align-items: center; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .legend i.lg-f { background: #1baf7a; }
+  .legend i.lg-p { background: repeating-linear-gradient(45deg, #1baf7a 0 1.4px, #fff 1.4px 3.6px); box-shadow: inset 0 0 0 1.2px #1baf7a; }
+  .legend i.lg-n { background: #fff; box-shadow: inset 0 0 0 1.2px #1baf7a; }
   .legend i.tick { height: 2px; width: 12px; background: var(--ink); vertical-align: 3px; }
 
   /* overview */
@@ -612,7 +615,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.76';
+const APP_UI_VER = '3.77';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2224,15 +2227,15 @@ function vAsset() {
         : hi.missing.length ? `<p class="small" style="margin:10px 0 0;color:var(--warn)">${esc(hi.missing.join('、'))} 還沒設定持倉，以上只計算 ${esc(hi.known.join('、'))} 的持倉與掛單。</p>` : ''}</div>
   </div>`;
   // 圖表
-  h += `<div class="grid mt gchart">
-    <div class="card"><div class="legend" style="margin-bottom:6px"><b style="color:var(--ink)">賣單階梯</b>
-      <span><i style="background:var(--filled)"></i>已成交</span><span><i style="background:var(--placed)"></i>已掛單</span><span><i style="background:var(--plan)"></i>規劃</span><span><i style="background:var(--paused)"></i>暫停</span>
-      <span class="sp"></span><span class="muted">上：每個價位數量　下：累計兌現</span></div><div class="chart" id="chSell"></div></div>
-    <div class="grid" style="align-content:start">
+  // 賣單、買單階梯一樣寬、一樣高，上下對照；價格都由左到右、由低到高
+  const ldLeg = `<span><i class="lg-f"></i>已成交</span><span><i class="lg-p"></i>已掛單</span><span><i class="lg-n"></i>規劃</span><span><i style="background:var(--paused)"></i>暫停</span>`;
+  h += `<div class="card mt"><div class="legend" style="margin-bottom:6px"><b style="color:var(--ink)">賣單階梯</b>${ldLeg}
+      <span class="sp"></span><span class="muted">上：每個價位數量　下：累計兌現</span></div><div class="chart" id="chSell"></div></div>`;
+  h += `<div class="card mt"><div class="legend" style="margin-bottom:6px"><b style="color:var(--ink)">買單階梯</b>${ldLeg}
+      <span class="sp"></span><span class="muted">上：每個價位數量　下：累計花費</span></div><div class="chart" id="chBuy"></div></div>`;
+  h += `<div class="grid g2 mt">
       <div class="card"><h2>賣單狀態比例 <small class="muted" style="font-weight:400">依數量</small></h2><div id="dnSell"></div></div>
-      <div class="card"><h2>買單狀態比例 <small class="muted" style="font-weight:400">依數量</small></h2><div id="dnBuy"></div></div>
-    </div></div>`;
-  h += `<div class="card mt"><div class="legend" style="margin-bottom:6px"><b style="color:var(--ink)">買單階梯</b><span class="sp"></span><span class="muted">上：每個價位數量　下：累計花費</span></div><div class="chart" id="chBuy"></div></div>`;
+      <div class="card"><h2>買單狀態比例 <small class="muted" style="font-weight:400">依數量</small></h2><div id="dnBuy"></div></div></div>`;
   // 情境
   h += `<div class="card mt"><div class="scen"><span><b>情境價格</b></span><input type="range" id="scR"><input type="number" id="scV" step="any" placeholder="輸入價格"></div><div class="scen-out" id="scOut"></div></div>`;
   // 階梯表
@@ -2241,8 +2244,8 @@ function vAsset() {
   view().innerHTML = h;
   const bS = bucketsFrom(sS.os, '賣'), bB = bucketsFrom(sB.os, '買');
   const scen = A.scen[n] || null;
-  ladderChart($('chSell'), bS, { side: '賣', cur: a.price, scen: scen, asset: n });
-  ladderChart($('chBuy'), bB, { side: '買', cur: a.price, scen: scen, asset: n, h1: 150, h2: 80 });
+  ladderChart($('chSell'), bS, { side: '賣', cur: a.price, scen: scen, asset: n, green: true });
+  ladderChart($('chBuy'), bB, { side: '買', cur: a.price, scen: scen, asset: n, green: true, asc: true });
   $('dnSell').innerHTML = donut(sS, n);
   $('dnBuy').innerHTML = donut(sB, n);
   // 情境
@@ -2253,7 +2256,7 @@ function vAsset() {
     r.min = lo; r.max = hi; r.step = (hi - lo) / 1000; r.value = scen || a.price || lo;
   }
   $('scV').value = scen ? roundTo(scen, a.pd) : '';
-  const upd = v => { A.scen[n] = v; scenText(n, v, sS, sB, hi); ladderChart($('chSell'), bS, { side: '賣', cur: a.price, scen: v, asset: n }); ladderChart($('chBuy'), bB, { side: '買', cur: a.price, scen: v, asset: n, h1: 150, h2: 80 }); };
+  const upd = v => { A.scen[n] = v; scenText(n, v, sS, sB, hi); ladderChart($('chSell'), bS, { side: '賣', cur: a.price, scen: v, asset: n, green: true }); ladderChart($('chBuy'), bB, { side: '買', cur: a.price, scen: v, asset: n, green: true, asc: true }); };
   r.oninput = () => { $('scV').value = roundTo(+r.value, a.pd); upd(+r.value); };
   $('scV').onchange = () => { const v = num($('scV').value); if (v > 0) { r.value = v; upd(v); } else { A.scen[n] = null; scenText(n, null); } };
   scenText(n, scen, sS, sB, hi);
@@ -2337,6 +2340,7 @@ function ladderChart(host, buckets, o) {
   const bw = Math.max(1.5, Math.min(26, band - Math.max(2, band * 0.22)));
   // x 軸方向：o.asc＝價格由低到高（左→右）。累計一律從最接近現價的那端開始算（買單＝從高價往低價）
   const ascX = o.asc !== undefined ? !!o.asc : o.side !== '買', cumRev = o.side === '買' && ascX;
+  buckets = buckets.slice().sort((p, q) => ascX ? p.price - q.price : q.price - p.price);
   let cq = 0, cv = 0;
   (cumRev ? buckets.slice().reverse() : buckets).forEach(b => { const q = b.f + b.p + b.n; cq += q; cv += q * b.price; b.cq = cq; b.cv = cv; b.tot = q + b.z; });
   const qMax = niceMax(Math.max(...buckets.map(b => Math.max(b.tot, b.ghost || 0, (b.xp || 0) + (b.xn || 0)))) * 1.08);
@@ -2350,6 +2354,9 @@ function ladderChart(host, buckets, o) {
   s += `<text x="${x0 - padL + 4}" y="${padT - 12}" fill="#4b5866" font-weight="600">每層數量（${u}）</text>`;
   s += `<text x="${x0 - padL + 4}" y="${top2 - 12}" fill="#4b5866" font-weight="600">${sell ? '累計兌現' : '累計花費'}（${ccyFor(o.asset)}，不含暫停）</text>`;
   const segs = [['f', COL.filled], ['p', COL.placed], ['n', COL.plan], ['z', COL.paused]];
+  // o.green（資產頁）：已成交＝綠色實心、已掛單＝綠框加斜線、規劃＝綠框（白底）、暫停＝灰
+  const G = o.green ? { f: [COL.placed, null], p: ['url(#ldPat)', COL.placed], n: ['#fff', COL.placed], z: [COL.paused, null] } : null;
+  if (G) s += `<defs><pattern id="ldPat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="${COL.placed}" stroke-width="1.6"/></pattern></defs>`;
   // 對照用的「目前掛單」（不算進累計）：和模擬的柱子並排，已掛單＝綠框加斜線、已規劃＝綠框
   if (hasX) s += `<defs><pattern id="xpPat" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="5" stroke="${COL.placed}" stroke-width="1.6"/></pattern></defs>`;
   const bwX = hasX ? Math.max(1.5, Math.min(18, (band - Math.max(2, band * 0.22)) / 2)) : bw;
@@ -2375,7 +2382,9 @@ function ladderChart(host, buckets, o) {
       const yb = y1(acc), yt = y1(acc + b[sg[0]]);
       const last = j === present.length - 1;
       const hgt = Math.max(0, yb - yt - (last ? 0 : 1.5));
-      s += last ? `<path d="${topRound(x, yb - hgt, bwM, hgt, 3)}" fill="${sg[1]}"/>` : `<rect x="${x}" y="${yb - hgt}" width="${bwM}" height="${hgt}" fill="${sg[1]}"/>`;
+      if (G) { const g = G[sg[0]], sw = g[1] ? 1.2 : 0;
+        s += `<rect x="${(x + sw / 2).toFixed(1)}" y="${(yb - hgt + sw / 2).toFixed(1)}" width="${Math.max(1, bwM - sw).toFixed(1)}" height="${Math.max(0, hgt - sw).toFixed(1)}" fill="${g[0]}"${g[1] ? ` stroke="${g[1]}" stroke-width="${sw}"` : ''} rx="1.5"/>`; }
+      else s += last ? `<path d="${topRound(x, yb - hgt, bwM, hgt, 3)}" fill="${sg[1]}"/>` : `<rect x="${x}" y="${yb - hgt}" width="${bwM}" height="${hgt}" fill="${sg[1]}"/>`;
       acc += b[sg[0]];
     });
     if (b.ghost !== undefined && b.ghost !== null && Math.abs(b.ghost - b.tot) > 1e-9) {
