@@ -598,7 +598,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.74';
+const APP_UI_VER = '3.75';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -3615,11 +3615,10 @@ function vReal() {
   const list = realList();
   const all = s.real.filter(inAcct), pending = all.filter(t => !t.confirmed);
   const years = [...new Set(all.filter(t => t.time).map(t => String(new Date(t.time).getFullYear())))].sort().reverse();
-  let h = `<h1>真實交易紀錄 <small>${f.asset === '全部' ? '全部資產' : esc(f.asset)} ${list.length} 筆 · ${esc(A.acct)} 共 ${all.length} 筆</small><span class="sp"></span>
-    <button class="btn" data-act="realImport">⇪ 匯入</button><button class="btn" data-act="gainAdd" data-asset="${esc(f.asset === '全部' ? '' : f.asset)}" title="質押收益、利息、空投、贈與等沒有成本的增加">＋ 額外取得</button><button class="btn" data-act="addReal">＋ 新增交易</button></h1>
-    <p class="small muted" style="margin-top:-6px">這裡是你實際成交的買賣（含掛單以外的交易，例如市價單、定投、轉帳換幣）。掛單登記成交（或在「成交狀態」新增成交）時，會自動寫進來並標示<b>待確認</b>；其他紀錄都由你自己新增或修改。</p>`;
+  let h = `<h1>真實交易紀錄<span class="sp"></span>
+    <button class="btn" data-act="realImport">⇪ 匯入</button><button class="btn" data-act="gainAdd" data-asset="${esc(f.asset === '全部' ? '' : f.asset)}" title="質押收益、利息、空投、贈與等沒有成本的增加">＋ 額外取得</button><button class="btn" data-act="addReal">＋ 新增交易</button></h1>`;
   if (pending.length) h += `<div class="alerts"><div class="alert near" data-act="rfPending"><b>${pending.length}</b> 筆由掛單成交自動寫入的交易待確認（${[...new Set(pending.map(t => t.asset))].join('、')}）→</div></div>`;
-  h += `<div class="chips" style="margin-bottom:10px"><button class="chipbtn ${f.asset === '全部' ? 'on' : ''}" data-act="rfPick" data-asset="全部">全部<span class="c">${all.length}</span></button>${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<button class="chipbtn ${f.asset === a.name ? 'on' : ''}" data-act="rfPick" data-asset="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}<span class="c">${all.filter(t => t.asset === a.name).length}</span></button>`).join('')}</div>
+  h += `<div class="chips" style="margin-bottom:10px"><button class="chipbtn ${f.asset === '全部' ? 'on' : ''}" data-act="rfPick" data-asset="全部">全部</button>${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<button class="chipbtn ${f.asset === a.name ? 'on' : ''}" data-act="rfPick" data-asset="${esc(a.name)}">${logo(a.name, 16)}${esc(a.name)}</button>`).join('')}</div>
   <div class="filters"><select data-act="rfAsset"><option value="全部" ${f.asset === '全部' ? 'selected' : ''}>全部資產</option>${s.assets.filter(a => all.some(t => t.asset === a.name) || a.name === f.asset).map(a => `<option ${f.asset === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
     <div class="seg">${['全部', '買', '賣'].map(x => `<button data-act="rfSide" data-v="${x}" class="${f.side === x ? 'on' : ''}">${x === '全部' ? '買＋賣' : x === '賣' ? '賣出' : '買入'}</button>`).join('')}</div>
     <select data-act="rfYear"><option value="">全部年份</option>${years.map(y => `<option ${f.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
@@ -3630,7 +3629,7 @@ function vReal() {
     h += '<div class="kpis" style="margin-bottom:12px">';
     assets.forEach(a => {
       const st = realStats(a.name), hold = s.holdings.find(x => x.acct === A.acct && x.asset === a.name), hq = hold && hold.est !== null && hold.est !== undefined ? hold.est : null;
-      h += `<div class="kpi"${assets.length === 1 ? ' style="max-width:560px"' : ''}><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b>　${st.n} 筆</div>
+      h += `<div class="kpi"${assets.length === 1 ? ' style="max-width:560px"' : ''}><div class="l">${logo(a.name, 16)} <b style="color:var(--ink)">${esc(a.name)}</b></div>
         <div class="kv" style="margin-top:4px"><span>淨部位</span><b class="${st.pos < 0 ? 'down' : ''}">${fq(st.pos, a.name)} ${esc(unitOf(a.name))}<small>${a.price ? '市值 ' + fusd(st.pos * a.price, a.name) : ''}</small></b>
         <span>法幣淨投入</span><b class="${st.net <= 0 ? 'up' : ''}">${st.net > 0 ? fusd(st.net, a.name) : '已全部回本'}<small>${st.net > 0 ? (st.unitCost ? '剩餘部位每單位成本 ' + fp(st.unitCost, a.name) : '') : '多收回 ' + fusd(-st.net, a.name) + '，剩餘部位成本 0'}</small></b>
         <span>目前持倉</span><b>${hq === null ? '<span class="muted">—</span>' : fq(hq, a.name) + ' ' + esc(unitOf(a.name))}<small>${esc(holdHow(hold, a.name))}</small></b>
