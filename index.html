@@ -230,6 +230,20 @@
   .bs tr.liab .bsnote { color: inherit; opacity: .75; }
   .mdbox { width: 100%; height: 52vh; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical; box-sizing: border-box; }
   .pu { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+  .acard .gap { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .acard .gap > div { display: flex; flex-direction: column; min-width: 0; }
+  .acard .gap .gs { align-items: flex-end; text-align: right; }
+  .acard .gap span { font-size: 12px; color: var(--ink2); }
+  .acard .gap b { font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .acard .gap em { font-style: normal; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .acard .gap .gb em { color: #157a52; } .acard .gap .gs em { color: #9a5b00; }
+  .acard .gap .off b { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .acard .gbar { position: relative; display: flex; height: 8px; margin: 9px 0 3px; border-radius: 4px; background: var(--line2); }
+  .acard .gbar i { display: block; height: 100%; }
+  .acard .gbar i.b { background: #9fd6bd; border-radius: 4px 0 0 4px; }
+  .acard .gbar i.s { background: #f1cf86; border-radius: 0 4px 4px 0; }
+  .acard .gbar u { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card); box-sizing: border-box; }
+  .acard .gapnone { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
   .acard .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin: 9px 0 4px; }
 
   /* tables */
@@ -598,7 +612,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.75';
+const APP_UI_VER = '3.76';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1365,6 +1379,20 @@ function holdingInfo(asset, acct) {
   return { q: known.length ? q : null, known: known, missing: missing };
 }
 function holdingOf(asset, acct) { return holdingInfo(asset, acct).q; }
+/**
+ * 掛單計畫卡片：現價到「下一個買單」與「下一個賣單」的距離。
+ * 長條用價格的對數比例（漲一倍和跌一半看起來一樣長），圓點是現價。
+ */
+function gapHtml(a, buy, sell) {
+  const n = a.name, cur = a.price;
+  if (!cur) return '<div class="gapnone">沒有現價，算不出距離</div>';
+  if (!buy && !sell) return '<div class="gapnone">沒有未成交的掛單</div>';
+  const lb = buy ? Math.log(cur / buy) : 0, ls = sell ? Math.log(sell / cur) : 0;
+  const pos = !buy ? 0 : !sell ? 100 : Math.min(94, Math.max(6, lb / (lb + ls) * 100));
+  const side = (cls, lbl, px) => px ? `<div class="${cls}"><span>${lbl}</span><b>${fpx(px, n)}</b><em>${fpct(px / cur - 1)}</em></div>` : `<div class="${cls} off"><span>${lbl}</span><b>沒有</b></div>`;
+  return `<div class="gap">${side('gb', '下一個買單', buy)}${side('gs', '下一個賣單', sell)}</div>
+    <div class="gbar" role="img" aria-label="現價到下一個買單 ${buy ? fpct(buy / cur - 1) : '沒有'}、到下一個賣單 ${sell ? fpct(sell / cur - 1) : '沒有'}"><i class="b" style="width:${pos}%"></i><i class="s" style="width:${100 - pos}%"></i><u style="left:${pos}%"></u></div>`;
+}
 function sideStats(asset, side, filterFn) {
   const os = A.s.orders.filter(o => o.asset === asset && o.side === side && (filterFn ? filterFn(o) : inAcct(o)));
   const by = st => os.filter(o => o.status === st);
@@ -2091,23 +2119,11 @@ function vOverview() {
   h += '<div class="acards">';
   shown.forEach(a => {
     const sS = sideStats(a.name, '賣'), sB = sideStats(a.name, '買');
-    const hi = holdingInfo(a.name), hq = hi.q;
-    const tot = sS[ST.FILLED].q + sS[ST.PLACED].q + sS[ST.PLAN].q;
-    const w = q => tot ? (q / tot * 100) + '%' : '0';
     h += `<div class="card acard" data-act="goAsset" data-asset="${esc(a.name)}">
       <div class="hd">${logo(a.name, 26)}<b>${esc(a.name)}</b><span class="src">${a.price ? '' : '沒有價格'}</span><span class="p">${a.price ? fpx(a.price, a.name) + perUnit(a.name) : ''}</span></div>
-      <div class="kv"><span>持倉${hq !== null && hi.missing.length ? `<small class="muted">（只含 ${esc(hi.known.join('、'))}）</small>` : ''}</span><b>${hq === null ? '<span class="muted">未設定</span>' : fq(hq, a.name)}<small>${hq !== null && a.price ? fusd(hq * a.price, a.name) : ''}</small></b></div>
-      ${tot ? `<div class="lbl"><span>賣單完成 <b>${fpct(sS[ST.FILLED].q / tot, false)}</b></span><span>${fq(sS[ST.FILLED].q, a.name)} / ${fq(tot, a.name)}</span></div>
-      <div class="bar"><i style="width:${w(sS[ST.FILLED].q)};background:var(--filled)"></i><i style="width:${w(sS[ST.PLACED].q)};background:var(--placed)"></i><i style="width:${w(sS[ST.PLAN].q)};background:var(--plan)"></i></div>` : '<div class="lbl"><span class="muted">沒有賣單</span></div>'}
-      <div class="kv" style="margin-top:9px">
-        <span>下一個賣價</span><b>${sS.next ? fpx(sS.next, a.name) + `<small>${fpct(sS.next / a.price - 1)}</small>` : '—'}</b>
-        <span>下一個買價</span><b>${sB.next ? fpx(sB.next, a.name) + `<small>${fpct(sB.next / a.price - 1)}</small>` : '—'}</b>
-        <span>當前掛單已兌現／未成交賣單</span><b>${fusd(sS.tV, a.name)}<small>${fusd(sS.openV, a.name)}</small></b>
-        ${sB.os.length ? `<span>當前買單已成交／未成交</span><b>${fq(sB[ST.FILLED].q, a.name)}<small>${fq(sB.openQ, a.name)}</small></b>` : ''}
-      </div></div>`;
+      ${gapHtml(a, sB.next, sS.next)}</div>`;
   });
   h += '</div>';
-  if (shown.length) h += '<div class="legend mt"><span><i style="background:var(--filled)"></i>已成交</span><span><i style="background:var(--placed)"></i>已掛單</span><span><i style="background:var(--plan)"></i>規劃</span></div>';
   h += giftHtml();
   view().innerHTML = h;
   nwWire();
@@ -5179,6 +5195,10 @@ const I18N_WORDS = {};
 已同步⇒synced
 已複製⇒copied
 已解鎖⇒unlocked
+下一個買單⇒Next buy
+下一個賣單⇒Next sell
+沒有未成交的掛單⇒No open orders
+沒有現價，算不出距離⇒No price, distance unavailable
 或輸入密碼⇒or enter the password
 用密碼解鎖⇒Unlock with password
 已取消⇒Cancelled
