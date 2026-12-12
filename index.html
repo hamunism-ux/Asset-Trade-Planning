@@ -453,6 +453,7 @@
   .avaname { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
   .avabtn { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; line-height: 0; }
   .avabtn:hover .ava { box-shadow: 0 0 0 2px var(--accent); }
+  .avagh { font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
   .avagrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 4px 0 6px; }
   .avaopt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; font-size: 12.5px; color: var(--ink2); }
   .avaopt:hover { border-color: #c5cdd6; background: var(--surface); }
@@ -620,7 +621,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.82';
+const APP_UI_VER = '3.83';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -4053,7 +4054,7 @@ function sha256hex(str) {
 const pwHashOf = (acct, pw) => sha256hex(acct + ':' + pw);
 const UNLOCK = { set: new Set((() => { try { return JSON.parse(sessionStorage.getItem('alp.unlocked') || '[]'); } catch (e) { return []; } })()) };
 function unlockSave() { try { sessionStorage.setItem('alp.unlocked', JSON.stringify([...UNLOCK.set])); } catch (e) { /* 無 */ } }
-// ── 帳戶頭像：動物（簡單的幾何插圖，不用 emoji）──
+// ── 帳戶頭像：動物與人物（簡單的幾何插圖，不用 emoji）──
 const AVA = {
   fox: ['狐狸', '#fbe3cf', '<path d="M9 7.5 16.5 14 8.5 18Z M31 7.5 23.5 14 31.5 18Z" fill="#e8762b"/><path d="M10.6 10.5 14.4 14 10.4 15.8Z M29.4 10.5 25.6 14 29.6 15.8Z" fill="#9c4614"/><path d="M8 16Q20 8 32 16L28.5 27Q20 34.5 11.5 27Z" fill="#e8762b"/><path d="M9.6 19.5Q14 24.5 20 25Q26 24.5 30.4 19.5L26 28.5Q20 33.5 14 28.5Z" fill="#fff"/><circle cx="15" cy="19" r="1.6" fill="#2b2b2b"/><circle cx="25" cy="19" r="1.6" fill="#2b2b2b"/><circle cx="20" cy="27" r="1.8" fill="#2b2b2b"/>'],
   panda: ['熊貓', '#e3e9ee', '<circle cx="11" cy="11.5" r="4.6" fill="#24282d"/><circle cx="29" cy="11.5" r="4.6" fill="#24282d"/><circle cx="20" cy="22" r="12" fill="#fff"/><ellipse cx="15" cy="21.5" rx="3.3" ry="4.3" transform="rotate(-25 15 21.5)" fill="#24282d"/><ellipse cx="25" cy="21.5" rx="3.3" ry="4.3" transform="rotate(25 25 21.5)" fill="#24282d"/><circle cx="15.5" cy="21" r="1.2" fill="#fff"/><circle cx="24.5" cy="21" r="1.2" fill="#fff"/><ellipse cx="20" cy="27.3" rx="2" ry="1.4" fill="#24282d"/>'],
@@ -4064,6 +4065,50 @@ const AVA = {
   penguin: ['企鵝', '#e0eaf5', '<circle cx="20" cy="21.5" r="12" fill="#26313d"/><ellipse cx="16" cy="23.5" rx="5" ry="6.2" fill="#fff"/><ellipse cx="24" cy="23.5" rx="5" ry="6.2" fill="#fff"/><circle cx="16.6" cy="21.6" r="1.3" fill="#26313d"/><circle cx="23.4" cy="21.6" r="1.3" fill="#26313d"/><path d="M17.6 25.2h4.8L20 28.4Z" fill="#f2a33a"/>'],
   koala: ['無尾熊', '#e8ecef', '<circle cx="10" cy="14" r="6.4" fill="#9aa4ae"/><circle cx="30" cy="14" r="6.4" fill="#9aa4ae"/><circle cx="10" cy="14" r="3.6" fill="#e5d6de"/><circle cx="30" cy="14" r="3.6" fill="#e5d6de"/><circle cx="20" cy="22" r="10.6" fill="#a9b2bb"/><circle cx="15.4" cy="20.4" r="1.3" fill="#2b2b2b"/><circle cx="24.6" cy="20.4" r="1.3" fill="#2b2b2b"/><ellipse cx="20" cy="24.5" rx="3" ry="3.9" fill="#3a3f45"/>']
 };
+// 人物：同樣是簡單幾何（身體、臉、頭髮），膚色與髮型各不相同
+const AVA_ANIMALS = Object.keys(AVA);   // 沒選過頭像的帳戶只從動物裡自動配（避免已有帳戶的預設頭像改變）
+(() => {
+  const ink = '#2b2b2b';
+  const P = (skin, shirt, o) => (o.back || '') +
+    `<path d="M9.5 37Q11 30.5 20 30.5Q29 30.5 30.5 37A20 20 0 0 1 9.5 37Z" fill="${shirt}"/>${o.collar || ''}` +
+    `<rect x="17.6" y="25.5" width="4.8" height="6" rx="1.6" fill="${skin}"/><rect x="17.6" y="25.5" width="4.8" height="6" rx="1.6" fill="#000" opacity=".08"/>` +
+    (o.ears === false ? '' : `<circle cx="12.5" cy="21" r="1.6" fill="${skin}"/><circle cx="27.5" cy="21" r="1.6" fill="${skin}"/>`) +
+    `<ellipse cx="20" cy="20.5" rx="7.6" ry="8.4" fill="${skin}"/>` +
+    (o.cheek ? `<circle cx="15.6" cy="23.4" r="1.4" fill="${o.cheek}" opacity=".55"/><circle cx="24.4" cy="23.4" r="1.4" fill="${o.cheek}" opacity=".55"/>` : '') +
+    `<circle cx="17.1" cy="20.8" r="1.05" fill="${ink}"/><circle cx="22.9" cy="20.8" r="1.05" fill="${ink}"/>` +
+    (o.mouth === false ? '' : `<path d="M17.8 24.4Q20 26.2 22.2 24.4" stroke="${ink}" stroke-width=".9" fill="none" stroke-linecap="round"/>`) +
+    (o.front || '') + (o.extra || '');
+  const glasses = c => `<g fill="none" stroke="${c}" stroke-width=".8"><circle cx="17.1" cy="20.8" r="2.3"/><circle cx="22.9" cy="20.8" r="2.3"/><path d="M19.4 20.6h1.2"/></g>`;
+  Object.assign(AVA, {
+    man: ['男生', '#dfe8f3', P('#f1c7a5', '#4a78b5', {
+      front: '<path d="M12.2 19.6Q11.6 11 20 10.6Q28.4 11 27.8 19.6Q26.6 15 21 15.2Q16 15.3 12.2 19.6Z" fill="#3b2a20"/>',
+      collar: '<path d="M17 30.6 20 33.6 23 30.6Z" fill="#fff"/>' })],
+    woman: ['女生', '#fbe4ea', P('#f3cdb1', '#d9728f', {
+      back: '<path d="M10.8 31Q9.6 11.8 20 11.2Q30.4 11.8 29.2 31Q26 29.4 25 26H15Q14 29.4 10.8 31Z" fill="#5a3a28"/>', ears: false,
+      front: '<path d="M12.4 20Q12.4 12.2 20 12.2Q27.6 12.2 27.6 20Q26 15.6 19 15.4Q15 15.6 12.4 20Z" fill="#5a3a28"/>', cheek: '#f08aa4' })],
+    grandpa: ['爺爺', '#e7eadf', P('#eec4a0', '#7f8f6c', {
+      front: '<path d="M12.4 21.5Q11.8 16 13.6 14.6Q14.4 17.4 14.2 20.5Z M27.6 21.5Q28.2 16 26.4 14.6Q25.6 17.4 25.8 20.5Z" fill="#dfe2e6"/><path d="M15.5 13.4Q20 11.6 24.5 13.4" stroke="#dfe2e6" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+      extra: glasses('#5b4636') + '<path d="M16.8 23.6Q18.6 22.6 20 23.4Q21.4 22.6 23.2 23.6Q21.6 25.2 20 24.4Q18.4 25.2 16.8 23.6Z" fill="#e6e8eb"/>', mouth: false })],
+    grandma: ['奶奶', '#ece6f6', P('#f0c9ab', '#8d6fae', {
+      back: '<circle cx="20" cy="9.6" r="3.6" fill="#c9ccd3"/>',
+      front: '<path d="M12.2 21Q11.6 11.8 20 11.6Q28.4 11.8 27.8 21Q26.6 15.4 20 15.2Q13.4 15.4 12.2 21Z" fill="#c9ccd3"/>',
+      extra: glasses('#8a6d55'), cheek: '#ea9aa8' })],
+    boy: ['男孩', '#fdf0d2', P('#f3cba9', '#f2b632', {
+      front: '<path d="M12.2 17.6Q12.2 10.6 20 10.6Q27.8 10.6 27.8 17.6Z" fill="#d9483b"/><path d="M19 16.6h11.4Q31.6 18.4 29.8 18.6H19Z" fill="#b8392e"/><circle cx="20" cy="10.9" r=".9" fill="#b8392e"/>',
+      cheek: '#ef9b7f' })],
+    girl: ['女孩', '#dff2ef', P('#f5d0b4', '#3fa39a', {
+      back: '<circle cx="10.4" cy="16.4" r="3.4" fill="#7a4a2a"/><circle cx="29.6" cy="16.4" r="3.4" fill="#7a4a2a"/><circle cx="12.4" cy="14.4" r="1.3" fill="#f28ca8"/><circle cx="27.6" cy="14.4" r="1.3" fill="#f28ca8"/>',
+      front: '<path d="M12.4 19.6Q12.4 12 20 12Q27.6 12 27.6 19.6Q25.4 16.2 20 15.8Q14.6 16.2 12.4 19.6Z" fill="#7a4a2a"/>', cheek: '#f08aa4' })],
+    beard: ['鬍子先生', '#e2eee5', P('#d9a37e', '#4f8a5b', {
+      front: '<path d="M12.2 19Q11.8 11 20 10.8Q28.2 11 27.8 19Q26.6 14.4 20 14.6Q13.4 14.4 12.2 19Z" fill="#2b2420"/><path d="M12.6 21Q13 30.4 20 30.4Q27 30.4 27.4 21Q26.4 24.6 24 24.8Q22 23.4 20 23.6Q18 23.4 16 24.8Q13.6 24.6 12.6 21Z" fill="#2b2420"/><path d="M18.2 26.4Q20 27.6 21.8 26.4" stroke="#f3e1d4" stroke-width=".9" fill="none" stroke-linecap="round"/>',
+      mouth: false })],
+    curly: ['捲髮女生', '#f8e6d8', P('#b97a56', '#e07b39', {
+      back: [[13, 13, 4.2], [20, 10.6, 4.4], [27, 13, 4.2], [11, 19.5, 3.8], [29, 19.5, 3.8], [11.6, 25.4, 3.4], [28.4, 25.4, 3.4]].map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="#2a1d17"/>`).join(''), ears: false,
+      front: '<path d="M13 18.6Q14 13.4 20 13.2Q26 13.4 27 18.6Q24.4 15.8 20 16Q15.6 15.8 13 18.6Z" fill="#2a1d17"/>',
+      extra: '<circle cx="12.6" cy="25.6" r="1" fill="#f2c14e"/><circle cx="27.4" cy="25.6" r="1" fill="#f2c14e"/>' })]
+  });
+})();
+const AVA_PEOPLE = Object.keys(AVA).filter(k => AVA_ANIMALS.indexOf(k) < 0);
 const AVA_KEYS = Object.keys(AVA);
 /** 每個帳戶的頭像：有存就用存的；沒有就依名稱挑一隻（盡量不和其他帳戶重複） */
 function avaOf(acct) {
@@ -4074,8 +4119,8 @@ function avaOf(acct) {
   for (const a of (st.accounts || [acct])) {
     if (AVA[saved[a]]) continue;
     let h = 0; for (const ch of String(a)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-    let k = AVA_KEYS[h % AVA_KEYS.length];
-    for (let i = 0; i < AVA_KEYS.length && used.has(k); i++) k = AVA_KEYS[(h + i + 1) % AVA_KEYS.length];
+    let k = AVA_ANIMALS[h % AVA_ANIMALS.length];
+    for (let i = 0; i < AVA_ANIMALS.length && used.has(k); i++) k = AVA_ANIMALS[(h + i + 1) % AVA_ANIMALS.length];
     used.add(k);
     if (a === acct) { pick = k; break; }
   }
@@ -4086,7 +4131,7 @@ function avaHtml(acct, size) { return acct ? avaSvg(avaOf(acct), size || 22) : '
 function openAvaPick(acct) {
   const cur = avaOf(acct);
   modal(`<h3>${esc(acct)} 的頭像</h3>
-    <div class="avagrid">${AVA_KEYS.map(k => `<button class="avaopt${k === cur ? ' on' : ''}" data-m="ava:${k}">${avaSvg(k, 48)}<span>${AVA[k][0]}</span></button>`).join('')}</div>
+    ${[['人物', AVA_PEOPLE], ['動物', AVA_ANIMALS]].map(g => `<div class="avagh">${g[0]}</div><div class="avagrid">${g[1].map(k => `<button class="avaopt${k === cur ? ' on' : ''}" data-m="ava:${k}">${avaSvg(k, 48)}<span>${AVA[k][0]}</span></button>`).join('')}</div>`).join('')}
     <div class="foot"><button class="btn" data-m="close">取消</button></div>`, act => {
     if (!/^ava:/.test(act)) return;
     const k = act.slice(4); closeModal();

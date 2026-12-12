@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.82';
+const APP_VER = '3.83';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -57,8 +57,8 @@ const AI_MODELS = [
   ['claude-haiku-5-5', 'Claude Haiku 5.5（最快最便宜）']
 ];
 const NOTE_PREFIX = '筆記:';
-const AVA_PREFIX = '頭像:';    // 每個帳戶的頭像（動物代號，例如 fox）
-const AVATARS = ['fox', 'panda', 'cat', 'bear', 'rabbit', 'owl', 'penguin', 'koala'];
+const AVA_PREFIX = '頭像:';    // 每個帳戶的頭像（代號，例如 fox、grandma）
+const AVATARS = ['fox', 'panda', 'cat', 'bear', 'rabbit', 'owl', 'penguin', 'koala', 'man', 'woman', 'grandpa', 'grandma', 'boy', 'girl', 'beard', 'curly'];
 const GIFT_PREFIX = '獲贈:';   // 每個帳戶一列的「獲贈紀錄」（純文字備忘，不計入任何資產）   // 每個帳戶一列：「筆記:我」「筆記:MOM」…
 const OLD_IMPORT_NOTE = '原表匯入（成交日期／實際成交價待補）';
 const IMPORT_NOTE = '原表匯入（2026 以前）';
