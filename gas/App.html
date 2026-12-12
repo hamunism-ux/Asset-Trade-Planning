@@ -621,7 +621,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.84';
+const APP_UI_VER = '3.85';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2117,11 +2117,11 @@ function vOverview() {
   h += '</div>';
   const bs = balanceSheet();
   // 霧化：金額預設模糊，點一下才顯示（再點一下又藏起來；重新整理後恢復模糊）
-  if (bs.rows.length) h += `<div class="kpis fog${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'}" style="margin-bottom:12px">
+  h += bsHtml(bs);
+  if (bs.rows.length) h += `<div class="kpis fog${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'}" style="margin:12px 0">
     ${kpi('淨資產', fusd(bs.net), bs.liab ? '總資產 − 負債' : '沒有負債')}
     ${kpi('總資產', fusd(bs.tot), `${bs.rows.filter(r => !r.liab).length} 項`)}
     ${bs.liab ? kpi('負債', fusd(bs.liab), `${bs.rows.filter(r => r.liab).length} 項`) : ''}</div>`;
-  h += bsHtml(bs);
   h += nwHtml();
   // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
   const shown = s.assets.filter(a => hasOrders(a.name));
