@@ -629,7 +629,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.85';
+const APP_UI_VER = '3.86';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1942,7 +1942,7 @@ function nwWire() {
 }
 
 // ═════════════ 資產負債表 ═════════════
-const CATS = ['加密貨幣', '股票', 'ETF', '基金', '貴金屬', '現金', '不動產', '負債'];
+const CATS = ['現金', '股票', 'ETF', '加密貨幣', '基金', '貴金屬', '不動產', '負債'];   // 資產負債表、走勢圖、匯出都照這個順序
 const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', 'ETF': '#6ea6dc', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#9aa3b2' };
 const catOf = a => (a && CATS.indexOf(a.cat) >= 0) ? a.cat : (a && a.cg ? '加密貨幣' : '股票');
 const manualish = a => ['基金', '不動產'].indexOf(catOf(a)) >= 0 || (a.manual > 0 && ['現金', '負債'].indexOf(catOf(a)) < 0);
@@ -2047,7 +2047,7 @@ function openBsAdd() {
   modal(`<h3>新增到資產負債表</h3>
     <p class="muted small">已經存在的資產只會設定這個帳戶的持有數量。</p>
     <div class="fg"><label>名稱<input type="text" id="nN" placeholder="例如 日圓現金、AMZN"></label>
-      <label>類別<select id="nC">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label>
+      <label>類別<select id="nC">${CATS.map(c => `<option${c === '加密貨幣' ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       <label>計價幣別<select id="nY">${ccys.map(c => `<option>${c}</option>`).join('')}</select></label>
       <label>持有數量<input type="number" step="any" id="nQ"></label>
       <label>數量單位（選填）<input type="text" id="nU" placeholder="股、張、oz…"></label>
