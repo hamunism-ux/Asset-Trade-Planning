@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * 版本標籤與版本紀錄（CHANGELOG.md）
+ * 版本紀錄（CHANGELOG.md）與「某一版是哪個提交」
  *
- *   node tools/versions.js          幫每一版補上 git 標籤（vX.Y，指向那一版最後一個提交；已有的不動），
- *                                   並檢查 CHANGELOG.md 有沒有目前版本（APP_VER）的那一行，沒有就結束碼 1。
- *                                   之後 `git push origin --tags` 把標籤推上去。
+ *   node tools/versions.js          檢查 CHANGELOG.md 有沒有目前版本（APP_VER）的那一行，沒有就結束碼 1。
+ *   node tools/versions.js v3.75    印出 v3.75 那一版最後一個提交的 hash（回溯時用）。
+ *   node tools/versions.js --list   列出所有版本、日期與提交。
  *   node tools/versions.js --init   依 git 歷史重新產生整份 CHANGELOG.md（只在第一次或要重整時用；之後每版手動在最上面加一行）。
+ *
+ * 不用 git 標籤：版本號本來就寫在每個提交訊息的開頭，從 git log 就能找到任何一版（這個環境也不能推送標籤）。
  *
  * 版本的認定：提交訊息以「vX.Y：」開頭（第一個提交是「…手機離線版 v3.0（PWA 前端）」）。
  * 每天的資料更新（MSTR 分析：資料更新）和 README 的提交不算；其他沒有版本號的小修正附在前一版。
@@ -43,7 +45,7 @@ const line = v => `- **${v.ver}**（${v.date}）：${cell(v.parts.filter(p => !/
 
 const HEAD = `# 版本紀錄
 
-每一版都在 git 留有完整的快照，並打上標籤（例如 \`v3.75\`，在 GitHub 的 Tags 頁看得到）。
+每一版都是 git 裡的一個提交（完整的快照），提交訊息以「vX.Y：」開頭，所以任何一版都找得回來。
 想回到某一版，跟 Claude 說「回到 v3.75」或「把 v3.77 的改動拿掉」就可以，做法見 README 的「版本與回溯」。
 
 - 介面與伺服器程式都能回去的範圍：**v3.8（2026-11-01）以後**。v3.7 只有介面；v3.0～v3.6 只有手機版前端；更早的 v1、v2 不在 git 裡。
@@ -57,13 +59,17 @@ function main() {
     fs.writeFileSync(LOG, HEAD + vs.slice().reverse().map(line).join('\n') + '\n');
     console.log('CHANGELOG.md：' + vs.length + ' 個版本');
   }
-  const have = new Set(git('tag --list "v*"').split('\n').filter(Boolean));
-  const made = [];
-  vs.forEach(v => { if (!have.has(v.ver)) { git(`tag ${v.ver} ${v.last}`); made.push(v.ver); } });
-  console.log(made.length ? '新增標籤：' + made.join(' ') : '標籤都已經有了（' + have.size + ' 個）');
+  const want = process.argv.slice(2).find(a => /^v\d/.test(a));
+  if (want) {
+    const v = vs.find(x => x.ver === want);
+    if (!v) { console.error('找不到 ' + want + '（可以回到的版本：' + vs[0].ver + '～' + vs[vs.length - 1].ver + '）'); process.exit(1); }
+    console.log(v.last); return;
+  }
+  if (process.argv.includes('--list')) { vs.forEach(v => console.log(v.ver.padEnd(8), v.date, v.last.slice(0, 7), v.parts[0].slice(0, 40))); return; }
   const core = fs.readFileSync(path.join(ROOT, 'gas/core.js'), 'utf8');
   const cur = 'v' + ((/const APP_VER = '([^']+)'/.exec(core) || [])[1] || '?');
   const text = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '';
   if (!text.includes(`- **${cur}**（`)) { console.error(`CHANGELOG.md 沒有 ${cur} 那一行：請在版本清單最上面補上`); process.exit(1); }
+  console.log(`CHANGELOG.md 有 ${cur}`);
 }
 main();

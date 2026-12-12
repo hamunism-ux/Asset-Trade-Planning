@@ -75,15 +75,15 @@
    - 圖表依實際寬度畫，窄畫面減少刻度與字數。
 4. 在 `CHANGELOG.md` 的版本清單最上面加一行 `- **vX.Y**（日期）：做了什麼`（和 commit 訊息同一句）。
 5. commit，`git pull --rebase`（研究室的資料每天由 GitHub Actions 自動提交），再 push 到 `main`。電腦版與手機版都會自動更新。
-6. `node tools/versions.js`（替新版打上 `vX.Y` 標籤，並檢查 CHANGELOG 有這一版），再 `git push origin --tags`。
+   push 前跑 `node tools/versions.js`，確認 CHANGELOG 有這一版。
 
 ### 版本與回溯
-每一版都有完整快照與標籤（`v3.0`～），清單與每版做了什麼見 [`CHANGELOG.md`](CHANGELOG.md)。介面與伺服器程式都能回去的範圍是 v3.8 以後（v3.7 只有介面、v3.0～v3.6 只有手機版前端）。
+每一版都是一個提交（訊息以「vX.Y：」開頭），清單與每版做了什麼見 [`CHANGELOG.md`](CHANGELOG.md)；`node tools/versions.js v3.75` 印出那一版的提交，`--list` 列出全部。介面與伺服器程式都能回去的範圍是 v3.8 以後（v3.7 只有介面、v3.0～v3.6 只有手機版前端）。
 - **整個回到某一版 vA**：不改寫歷史，而是把 vA 的內容做成一個新版本往前發佈（例如 v3.82＝內容同 v3.75），之後要再回到新版也一樣做得到：
   ```
-  git checkout vA -- . ':(exclude)lab/mstr/data' ':(exclude).github' ':(exclude)README.md' ':(exclude)CHANGELOG.md' ':(exclude)tools/versions.js'
+  git checkout $(node tools/versions.js vA) -- . ':(exclude)lab/mstr/data' ':(exclude).github' ':(exclude)README.md' ':(exclude)CHANGELOG.md' ':(exclude)tools/versions.js'
   ```
   然後照發佈流程把 `APP_UI_VER`、`APP_VER` 設成新版號、build、CHANGELOG 寫「vN：回到 vA 的內容」。MSTR 每天更新的資料、自動更新的排程、README 和版本紀錄都保留最新的。
-- **只拿掉某一版的改動**：`git revert` 那一版的提交（`git log vPrev..vX` 看有哪些），之後的版本保留；後面的版本若改到同一段程式要手動整合。同樣當成一個新版本發佈。
+- **只拿掉某一版的改動**：`git revert` 那一版的提交（`--list` 看是哪幾個），之後的版本保留；後面的版本若改到同一段程式要手動整合。同樣當成一個新版本發佈。
 - **資料不跟著版本走**：試算表裡的資料不在 git。回到舊版程式不會改動或刪除資料，但新版才有的資料（例如 v3.73 的「收益」類交易、v3.81 的手動估值設定）舊版可能看不懂，回退前先比對那段期間有沒有改資料格式。資料本身要還原用 Google 試算表的「檔案 → 版本記錄」。
 - Apps Script 專案裡的載入器（`Code.gs`）和一次性匯入腳本不在這個 repo（含個人資料的不放 GitHub），回溯時不受影響。
