@@ -331,6 +331,11 @@
   .dlg { background: var(--card); border-radius: 12px; width: 520px; max-width: 100%; max-height: calc(100vh - 24px); overflow: auto; padding: 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.2); }
   .dlg h3 { margin: 0 0 12px; font-size: 16px; }
   .dlg.wide { width: 860px; }
+  .vl { max-height: 60vh; overflow-y: auto; }
+  .vl-d { font-size: 12px; color: var(--muted, #6b7280); margin: 12px 0 4px; font-weight: 600; }
+  .vl-r { display: grid; grid-template-columns: 56px 1fr; gap: 10px; padding: 6px 8px; border-top: 1px solid rgba(0,0,0,.06); font-size: 13.5px; line-height: 1.55; }
+  .vl-r b { font-variant-numeric: tabular-nums; }
+  .vl-r.cur { background: rgba(37,99,235,.07); }
   .aiout { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; min-height: 80px; }
   .aiprog { margin-top: 10px; font-size: 13px; color: var(--ink2); }
   .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
@@ -607,7 +612,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.81';
+const APP_UI_VER = '3.82';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -3088,7 +3093,7 @@ function openHoldEdit(asset) {
 function vSettings() {
   const s = A.s, st = s.settings;
   const cnt = (list, a) => list.filter(x => x.acct === a).length;
-  let h = `<h1>設定 <button class="btn sm mlang" type="button" data-no-i18n onclick="document.getElementById('gLang').click()" title="中文／English">中文／English</button> <small>網頁 v${esc(APP_UI_VER)}${A.raw && A.raw.ver ? ' · 伺服器 v' + esc(A.raw.ver) : ''}${A.raw && A.raw.ver && A.raw.ver !== APP_UI_VER ? ' <span class="muted">（介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &amp;fresh=1 重新整理）</span>' : ''}</small></h1><div class="grid g2">
+  let h = `<h1>設定 <button class="btn sm mlang" type="button" data-no-i18n onclick="document.getElementById('gLang').click()" title="中文／English">中文／English</button> <button class="btn sm" type="button" data-act="verLog" title="每一版改了什麼">版本紀錄</button> <small>網頁 v${esc(APP_UI_VER)}${A.raw && A.raw.ver ? ' · 伺服器 v' + esc(A.raw.ver) : ''}${A.raw && A.raw.ver && A.raw.ver !== APP_UI_VER ? ' <span class="muted">（介面與伺服器版本不同，通常幾分鐘內會一致；要立刻更新可在網址後加 &amp;fresh=1 重新整理）</span>' : ''}</small></h1><div class="grid g2">
   <div class="card"><h2>帳戶</h2>
     <div class="tw"><table><thead><tr><th class="l">名稱</th><th>掛單</th><th>掛單成交</th><th>真實交易</th><th>持倉列</th><th class="l">密碼</th><th></th></tr></thead><tbody>
     ${st.accounts.map(a => `<tr><td class="l"><span class="avaname"><button class="avabtn" data-act="avaPick" data-a="${esc(a)}" title="${isLocked(a) ? '請先切換到該帳戶並輸入密碼' : '換頭像'}">${avaHtml(a, 26)}</button><b>${esc(a)}</b></span>${a === A.acct ? ' <span class="pending" style="background:var(--accent-wash);color:var(--accent-ink)">目前</span>' : ''}</td>
@@ -4176,6 +4181,43 @@ function openPassword(acct) {
     closeModal();
     call('api_setPassword', [acct, old, nw], () => { if (nw) { UNLOCK.set.add(acct); unlockSave(); } else UNLOCK.set.delete(acct); toast(nw ? '密碼已設定' : '密碼已移除'); render(); });
   });
+}
+
+// ═════════════ 版本紀錄（CHANGELOG.md，GitHub Pages 上的同一份；離線時用上次抓到的） ═════════════
+function verLogParse(md) {
+  const out = [];
+  String(md || '').split('\n').forEach(l => {
+    const m = /^- \*\*(v[\d.]+)\*\*（([\d-]+)）：(.*)$/.exec(l.trim());
+    if (m) out.push({ v: m[1], d: m[2], t: m[3] });
+  });
+  return out;
+}
+function verLogHtml(list, note) {
+  const q = ($('vlQ') && $('vlQ').value || '').trim().toLowerCase();
+  const rows = list.filter(x => !q || (x.v + ' ' + x.t).toLowerCase().includes(q));
+  let day = '';
+  const body = rows.map(x => {
+    const head = x.d !== day ? `<div class="vl-d">${esc(x.d)}</div>` : ''; day = x.d;
+    return head + `<div class="vl-r${x.v === 'v' + APP_UI_VER ? ' cur' : ''}"><b>${esc(x.v)}</b><span>${esc(x.t)}</span></div>`;
+  }).join('');
+  return (note ? `<p class="muted small">${note}</p>` : '') + (body || '<p class="muted">沒有符合的版本</p>');
+}
+function openVerLog() {
+  let list = verLogParse(LS.get('verLog') || ''), note = list.length ? '' : '讀取中…';
+  modal(`<h3>版本紀錄 <small class="muted">目前 v${esc(APP_UI_VER)}</small></h3>
+    <p class="muted small">每一版大概改了什麼（新的在上面）。想回到某一版，跟 Claude 說「回到 v3.75」或「把 v3.77 的改動拿掉」即可；試算表裡的資料不會跟著改。</p>
+    <input id="vlQ" type="search" placeholder="搜尋版本或關鍵字，例如 相關性、v3.7" style="width:100%;margin-bottom:8px">
+    <div id="vlBody" class="vl">${verLogHtml(list, note)}</div>
+    <div class="foot"><button class="btn" data-m="close">關閉</button></div>`, () => {}, 'wide');
+  $('vlQ').addEventListener('input', () => { $('vlBody').innerHTML = verLogHtml(list, ''); });
+  const urls = [LAB_BASE + 'CHANGELOG.md', 'https://raw.githubusercontent.com/hamunism-ux/Asset-Trade-Planning/main/CHANGELOG.md'];
+  const tryF = i => i >= urls.length ? Promise.reject(new Error('連不上')) :
+    fetch(urls[i] + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).catch(() => tryF(i + 1));
+  tryF(0).then(md => {
+    const l = verLogParse(md); if (!l.length) throw new Error('格式不對');
+    list = l; try { LS.set('verLog', md); } catch (e) { /* 存不下沒關係 */ }
+    if ($('vlBody')) $('vlBody').innerHTML = verLogHtml(list, '');
+  }).catch(() => { if ($('vlBody')) $('vlBody').innerHTML = verLogHtml(list, list.length ? '目前連不上，顯示的是上次讀到的版本紀錄。' : '目前連不上，讀不到版本紀錄，請稍後再試。'); });
 }
 
 // ═════════════ 彈出視窗 ═════════════
@@ -5424,6 +5466,7 @@ document.addEventListener('click', e => {
     case 'lkBio': return bioUnlock(A.acct, false);
     case 'acctBio': return bioOn(d.a) ? bioDisable(d.a) : bioEnable(d.a);
     case 'acctLock': return lockNow(d.a);
+    case 'verLog': return openVerLog();
     case 'acctPw': return openPassword(d.a);
     case 'rbConfirm': return call('api_confirmReal', [[...A.rsel]], () => { toast('已確認'); A.rsel.clear(); render(); });
     case 'rbDel': return confirmBox(`刪除 ${A.rsel.size} 筆真實交易`, '刪除後無法復原。', '刪除', () => call('api_deleteReal', [[...A.rsel]], () => { toast('已刪除'); A.rsel.clear(); render(); }));
