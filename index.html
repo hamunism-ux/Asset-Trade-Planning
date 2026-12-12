@@ -162,6 +162,7 @@
   .bs tr.liab td { color: var(--ink2); }
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #f8fafb; }
   .bs .upd { color: var(--muted); font-size: 11.5px; }
+  .bs .bsm { display: none; }
   .nw .chips { display: inline-flex; gap: 4px; }
   /* 重要時程 */
   .ic .icbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
@@ -399,7 +400,14 @@
     .pxb .pxl { display: none; }
     .tools { gap: 5px; }
     .tools select { max-width: 74px; padding-left: 6px; padding-right: 2px; }
-    .bs th:nth-child(3), .bs td:nth-child(3) { display: none; }
+    /* 資產負債表：手機只留「名稱｜市值」兩欄，數量放名稱下面、占比放市值下面，不用左右滑 */
+    .bs th:nth-child(2), .bs td:nth-child(2), .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(5), .bs td:nth-child(5) { display: none; }
+    .bs table { min-width: 0; width: 100%; }
+    .bs td.l { white-space: normal; }
+    .bs .bsm { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; margin-top: 2px; white-space: nowrap; }
+    .bs tr.it td.l .bsm { margin-left: 22px; }
+    .bs tr.it td.l:first-child { padding-left: 14px; }
+    .bs .bsnote { max-width: 120px; }
     .syncb .sbl { display: none; }
     .brand .en { display: none; }
     main { padding: 12px 10px 100px; }
@@ -621,7 +629,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.83';
+const APP_UI_VER = '3.84';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1970,14 +1978,15 @@ function bsHtml(bs) {
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   bs.cats.forEach(c => {
     const open = !closed.has(c.cat), liab = c.cat === '負債';
-    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${c.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}</td><td>${liab ? '' : pctOf(c.v)}</td></tr>`;
+    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${c.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}${liab ? '' : `<span class="bsm">${pctOf(c.v)}</span>`}</td><td>${liab ? '' : pctOf(c.v)}</td></tr>`;
     if (!open) return;
     c.rows.forEach(r => {
       const a = r.a, md = manualish(r.ra) && r.ra.mdate;
-      h += `<tr class="it${liab ? ' liab' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}${r.ra.note ? ` <small class="bsnote" title="${esc(r.ra.note)}">${esc(r.ra.note)}</small>` : ''}</td>
-        <td>${fq(r.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small></td>
+      const qtyH = `${fq(r.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>`, pctH = liab || r.v === null ? '' : pctOf(r.v);
+      h += `<tr class="it${liab ? ' liab' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}${r.ra.note ? ` <small class="bsnote" title="${esc(r.ra.note)}">${esc(r.ra.note)}</small>` : ''}<span class="bsm">${qtyH}</span></td>
+        <td>${qtyH}</td>
         <td>${cashLike(r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td>
-        <td>${r.v === null ? '—' : (liab ? '−' : '') + fusd(r.v)}</td><td>${liab || r.v === null ? '' : pctOf(r.v)}</td>
+        <td>${r.v === null ? '—' : (liab ? '−' : '') + fusd(r.v)}${pctH ? `<span class="bsm">${pctH}</span>` : ''}</td><td>${pctH}</td>
         </tr>`;
     });
   });
