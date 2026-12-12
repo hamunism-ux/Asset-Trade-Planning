@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+/**
+ * 版本標籤與版本紀錄（CHANGELOG.md）
+ *
+ *   node tools/versions.js          幫每一版補上 git 標籤（vX.Y，指向那一版最後一個提交；已有的不動），
+ *                                   並檢查 CHANGELOG.md 有沒有目前版本（APP_VER）的那一行，沒有就結束碼 1。
+ *                                   之後 `git push origin --tags` 把標籤推上去。
+ *   node tools/versions.js --init   依 git 歷史重新產生整份 CHANGELOG.md（只在第一次或要重整時用；之後每版手動在最上面加一行）。
+ *
+ * 版本的認定：提交訊息以「vX.Y：」開頭（第一個提交是「…手機離線版 v3.0（PWA 前端）」）。
+ * 每天的資料更新（MSTR 分析：資料更新）和 README 的提交不算；其他沒有版本號的小修正附在前一版。
+ */
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const git = cmd => execSync('git ' + cmd, { cwd: ROOT, encoding: 'utf8' });
+const LOG = path.join(ROOT, 'CHANGELOG.md');
+
+function versions() {
+  const lines = git('log --reverse --date=short --format=%H%x1f%ad%x1f%s').split('\n').filter(Boolean);
+  const out = [];
+  lines.forEach(l => {
+    const [h, d, s] = l.split('\x1f');
+    const m = /^v(\d+(?:\.\d+)+)：\s*(.*)$/.exec(s) || /離線版 v(3\.0)（(.*)）$/.exec(s);
+    if (m) {
+      const v = 'v' + m[1];
+      let cur = out.length && out[out.length - 1].ver === v ? out[out.length - 1] : null;
+      if (!cur) { cur = { ver: v, date: d, parts: [], extras: [], last: h }; out.push(cur); }
+      cur.parts.push(v === 'v3.0' && !/^v/.test(s) ? '手機離線版（' + m[2].trim() + '）' : m[2].trim()); cur.last = h;
+      return;
+    }
+    if (/資料更新|^README/.test(s) || !out.length) return;
+    out[out.length - 1].extras.push(s.trim());
+  });
+  return out;
+}
+
+const cell = t => t.replace(/\s+/g, ' ').trim();
+const line = v => `- **${v.ver}**（${v.date}）：${cell(v.parts.filter(p => !/^伺服器版本號同步$/.test(p)).join('；'))}` +
+  (v.extras.length ? `（另：${cell(v.extras.join('；'))}）` : '');
+
+const HEAD = `# 版本紀錄
+
+每一版都在 git 留有完整的快照，並打上標籤（例如 \`v3.75\`，在 GitHub 的 Tags 頁看得到）。
+想回到某一版，跟 Claude 說「回到 v3.75」或「把 v3.77 的改動拿掉」就可以，做法見 README 的「版本與回溯」。
+
+- 介面與伺服器程式都能回去的範圍：**v3.8（2026-11-01）以後**。v3.7 只有介面；v3.0～v3.6 只有手機版前端；更早的 v1、v2 不在 git 裡。
+- 試算表裡的資料不跟著版本走：回到舊版程式不會改動或刪除資料。
+
+`;
+
+function main() {
+  const vs = versions();
+  if (process.argv.includes('--init')) {
+    fs.writeFileSync(LOG, HEAD + vs.slice().reverse().map(line).join('\n') + '\n');
+    console.log('CHANGELOG.md：' + vs.length + ' 個版本');
+  }
+  const have = new Set(git('tag --list "v*"').split('\n').filter(Boolean));
+  const made = [];
+  vs.forEach(v => { if (!have.has(v.ver)) { git(`tag ${v.ver} ${v.last}`); made.push(v.ver); } });
+  console.log(made.length ? '新增標籤：' + made.join(' ') : '標籤都已經有了（' + have.size + ' 個）');
+  const core = fs.readFileSync(path.join(ROOT, 'gas/core.js'), 'utf8');
+  const cur = 'v' + ((/const APP_VER = '([^']+)'/.exec(core) || [])[1] || '?');
+  const text = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '';
+  if (!text.includes(`- **${cur}**（`)) { console.error(`CHANGELOG.md 沒有 ${cur} 那一行：請在版本清單最上面補上`); process.exit(1); }
+}
+main();
