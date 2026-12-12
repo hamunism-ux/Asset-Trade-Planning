@@ -33,7 +33,7 @@ function versions() {
       cur.parts.push(v === 'v3.0' && !/^v/.test(s) ? '手機離線版（' + m[2].trim() + '）' : m[2].trim()); cur.last = h;
       return;
     }
-    if (/資料更新|^README/.test(s) || !out.length) return;
+    if (/資料更新|^README|^版本紀錄/.test(s) || !out.length) return;
     out[out.length - 1].extras.push(s.trim());
   });
   return out;
