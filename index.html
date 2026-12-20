@@ -169,6 +169,12 @@
   .bs tr.cat td { background: #f3f5f8; font-weight: 650; cursor: pointer; }
   .bs tr.cat td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
   .bs tr.it { cursor: pointer; }
+  .bs tr.cu td { font-weight: 600; cursor: pointer; border-bottom-color: var(--line); }
+  .bs tr.cu td.l:first-child { padding-left: 26px; }
+  .bs tr.it.in td.l:first-child { padding-left: 44px; }
+  .bs tr.gap td { height: 16px; padding: 0; border: 0; background: transparent; }
+  .bs tr.sec td { font-weight: 700; } .bs tr.sec td.l { font-size: 14.5px; }
+  .bs tr.cu td { color: var(--ink2); }
   .bs tr.it td.l:first-child { padding-left: 26px; }
   .bs tr.liab td { color: var(--ink2); }
   .bs tr.tot td { font-weight: 700; border-top: 1px solid var(--line); background: #f8fafb; }
@@ -421,6 +427,8 @@
     .bs .bsm { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; margin-top: 2px; white-space: nowrap; }
     .bs tr.it td.l .bsm { margin-left: 22px; }
     .bs tr.it td.l:first-child { padding-left: 14px; }
+    .bs tr.cu td.l:first-child { padding-left: 14px; }
+    .bs tr.it.in td.l:first-child { padding-left: 26px; }
     .bs .bsnote { max-width: 120px; }
     .syncb .sbl { display: none; }
     .brand .en { display: none; }
@@ -643,7 +651,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.90';
+const APP_UI_VER = '3.91';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2035,7 +2043,7 @@ function bsHtml(bs) {
 }
 // ── 保管處（銀行、券商、交易所、錢包）：每個帳戶一份清單＋各資產放在哪裡多少（分配表）。持倉總數照舊由基準與交易算 ──
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '實體保管', '其他'];
-const CUST_COLOR = ['#3b6fd8', '#4caf7a', '#e3a03a', '#8e6bbf', '#c0574f', '#2aa3a3', '#a1887f', '#6ea6dc', '#c9a227', '#7a8592'];
+const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '實體保管': '#a1887f', '其他': '#7a8592' };
 function custClean(d) {
   d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', note: String(c.note || '').trim().slice(0, 120) }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
@@ -2053,9 +2061,9 @@ function bsBy() { try { return localStorage.getItem(BSBY_KEY) === 'cust' ? 'cust
 function setBsBy(v) { try { localStorage.setItem(BSBY_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
 /** 依保管處分組：每個保管處放了哪些資產（依分配數量換算市值）；沒分配到的歸「未分配」；負債照舊另列 */
 function custGroups(bs) {
-  const cu = custOf(), eps = 1e-9, groups = cu.list.map((c, i) => ({ c: c, color: CUST_COLOR[i % CUST_COLOR.length], rows: [], v: 0 }));
+  const cu = custOf(), eps = 1e-9, groups = cu.list.map(c => ({ c: c, rows: [], v: 0 }));
   const gi = {}; groups.forEach((g, i) => gi[g.c.id] = i);
-  const un = { c: { id: '__un', name: '未分配', type: '' }, color: '#c3c9d1', rows: [], v: 0 }, over = [];
+  const un = { c: { id: '__un', name: '未分配', type: '' }, rows: [], v: 0 }, over = [];
   bs.rows.filter(r => !r.liab).forEach(r => {
     const al = cu.alloc[r.a.name] || {}; let used = 0;
     Object.keys(al).forEach(id => { if (gi[id] === undefined) return; const q = Math.min(al[id], Math.max(0, r.q - used)); used += al[id]; if (q <= eps) return; const g = groups[gi[id]], v = r.v === null ? null : r.v * q / r.q; g.rows.push({ r: r, q: q, v: v }); g.v += v || 0; });
@@ -2071,24 +2079,39 @@ function custGroups(bs) {
 }
 function custBsHtml(bs) {
   const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—', G = custGroups(bs);
+  // 依保管處類型分區（銀行、券商、交易所…），區內再列各保管處；未分配、負債各自一區
+  const un = G.groups.find(g => g.c.id === '__un');
+  const secs = CUST_TYPES.map(t => { const gs = G.groups.filter(g => g.c.id !== '__un' && g.c.type === t); return { t: t, color: CUST_TYPE_COLOR[t], gs: gs, v: gs.reduce((a, g) => a + g.v, 0) }; }).filter(x => x.gs.length);
+  const valTd = v => `<td></td><td></td><td>${fusd(v)}<span class="bsm">${pctOf(v)}</span></td><td>${pctOf(v)}</td>`;
+  const itemRow = (x, deep, whole) => { const a = x.r.a, qtyH = `${fq(x.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>${x.q < x.r.q - 1e-9 && !whole ? ` <small class="muted">／${fq(x.r.q, a.name)}</small>` : ''}`, pctH = x.v === null ? '' : pctOf(x.v);
+    return `<tr class="it${deep ? ' in' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}<span class="bsm">${qtyH}</span></td><td>${qtyH}</td>
+        <td>${cashLike(x.r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td><td>${x.v === null ? '—' : fusd(x.v)}${pctH ? `<span class="bsm">${pctH}</span>` : ''}</td><td>${pctH}</td></tr>`; };
+  const gap = '<tr class="gap"><td colspan="5"></td></tr>';
   let h = '';
   if (!G.has) h += `<div class="note small" style="margin:0 0 10px">還沒有設定保管處。按「管理保管處」新增銀行、券商、交易所、錢包，再點各個資產填它放在哪裡、各多少。</div>`;
-  h += '<div class="bar2">' + G.groups.filter(g => g.v > 0).map(g => `<i style="width:${(g.v / bs.tot * 100).toFixed(2)}%;background:${g.color}" title="${esc(g.c.name)} ${pctOf(g.v)}"></i>`).join('') + '</div>';
+  h += '<div class="bar2">' + secs.filter(x => x.v > 0).map(x => `<i style="width:${(x.v / bs.tot * 100).toFixed(2)}%;background:${x.color}" title="${esc(x.t)} ${pctOf(x.v)}"></i>`).join('') + (un && un.v > 0 ? `<i style="width:${(un.v / bs.tot * 100).toFixed(2)}%;background:#c3c9d1" title="未分配 ${pctOf(un.v)}"></i>` : '') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">保管處／資產</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
-  G.groups.forEach(g => {
-    const key = 'cust:' + g.c.id, open = !closed.has(key), un = g.c.id === '__un';
-    h += `<tr class="cat" data-act="bsCat" data-cat="${esc(key)}"><td class="l"><span class="dot" style="background:${g.color}"></span>${esc(g.c.name)} <small class="muted">${g.c.type ? esc(g.c.type) + ' · ' : ''}${g.rows.length} 項 ${open ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note)}</small>` : ''}</td><td></td><td></td><td>${fusd(g.v)}<span class="bsm">${pctOf(g.v)}</span></td><td>${pctOf(g.v)}</td></tr>`;
+  let first = true;
+  secs.forEach(x => {
+    const key = 'ctype:' + x.t, open = !closed.has(key);
+    h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="${esc(key)}"><td class="l"><span class="dot" style="background:${x.color}"></span>${esc(x.t)} <small class="muted">${x.gs.length} 處 ${open ? '▾' : '▸'}</small></td>${valTd(x.v)}</tr>`;
+    first = false;
     if (!open) return;
-    g.rows.forEach(x => {
-      const a = x.r.a, qtyH = `${fq(x.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>${x.q < x.r.q - 1e-9 && !un ? ` <small class="muted">／${fq(x.r.q, a.name)}</small>` : ''}`, pctH = x.v === null ? '' : pctOf(x.v);
-      h += `<tr class="it" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}<span class="bsm">${qtyH}</span></td><td>${qtyH}</td>
-        <td>${cashLike(x.r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td><td>${x.v === null ? '—' : fusd(x.v)}${pctH ? `<span class="bsm">${pctH}</span>` : ''}</td><td>${pctH}</td></tr>`;
+    x.gs.forEach(g => {
+      const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note)}</small>` : ''}</td>${valTd(g.v)}</tr>`;
+      if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
     });
   });
+  if (un) { const open = !closed.has('cust:__un');
+    h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="cust:__un"><td class="l"><span class="dot" style="background:#c3c9d1"></span>未分配 <small class="muted">${un.rows.length} 項 ${open ? '▾' : '▸'}</small></td>${valTd(un.v)}</tr>`;
+    first = false;
+    if (open) un.rows.forEach(r => { h += itemRow(r, false, true); }); }
   const lb = bs.cats.find(c => c.cat === '負債');
   if (lb) { const open = !closed.has('負債');
-    h += `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${lb.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
+    h += (first ? '' : gap) + `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${lb.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
     if (open) lb.rows.forEach(r => { h += `<tr class="it liab" data-act="bsEdit" data-asset="${esc(r.a.name)}"><td class="l">${logo(r.a.name, 16)} ${esc(r.a.name)}${r.ra.note ? ` <small class="bsnote">${esc(r.ra.note)}</small>` : ''}</td><td>${fq(r.q, r.a.name)}</td><td></td><td>${r.v === null ? '—' : '−' + fusd(r.v)}</td><td></td></tr>`; }); }
+  h += gap;
   h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td></tr>`;
   if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td></tr>`;
   h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td></tr></tbody></table></div>`;
