@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.86';
+const APP_VER = '3.87';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -366,6 +366,7 @@ function api_load() {
   fixRealKinds_();
   try { backfillRealFromFills_(); } catch (e) { console.warn('backfill real', e); }
   try { unifyHoldings_(); } catch (e) { console.warn('unify holdings', e); }
+  try { lotToShares_(); } catch (e) { console.warn('lot to shares', e); }
   const settings = readSettings_();
   const ai = aiCfg_();
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
@@ -2419,6 +2420,83 @@ function unifyHoldings_() {
   rows.forEach(r => { if (str_(r.mode) === '真實交易') { r.qty = ''; r.time = ''; r.mode = '手動'; n++; } });
   if (n) writeT_('HOLD', rows);
   props.setProperty('HOLD_UNIFY_1', new Date().toISOString() + ' ' + n);
+}
+/**
+ * 一次性（v3.87）：台股從「張」改成以「股」計（1 張 = 1000 股）。
+ * 對象：數量單位是「張」，或代碼是 GOOGLEFINANCE("TPE:xxxx")*1000 這種乘以張數的運算式的資產。
+ * 會改：資產設定（代碼改成 TPE:xxxx、單位「股」、數量小數位 0、價格小數位 2、手動價格 ÷1000）、
+ *       持倉基準量 ×1000、真實交易與掛單成交（數量 ×1000、價格 ÷1000，金額不變）、
+ *       掛單（價格 ÷1000、數量 ×1000）、淨資產快照明細（數量 ×1000、單價 ÷1000，市值不變），並清掉這些資產的歷史價格快取。
+ * 改之前把受影響的列備份到隱藏工作表「_備份_張改股」。做過一次就不再做（指令碼屬性 LOT_TO_SHARE_1）。
+ */
+function lotToShares_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('LOT_TO_SHARE_1')) return '';
+  const lock = LockService.getDocumentLock(); lock.waitLock(30000);
+  try {
+    if (props.getProperty('LOT_TO_SHARE_1')) return '';
+    const assets = readAssetRows_();
+    const tgt = {};
+    assets.forEach(a => {
+      const m = /^GOOGLEFINANCE\("((?:TPE|TWO):[0-9A-Z]{4,6})"\)\s*\*\s*(\d+)$/i.exec(str_(a.gf).replace(/^=+/, ''));
+      if (m || a.unit === '張') tgt[a.name] = { k: m ? +m[2] : 1000, gf: m ? m[1].toUpperCase() : a.gf };
+    });
+    const names = Object.keys(tgt);
+    if (!names.length) { props.setProperty('LOT_TO_SHARE_1', new Date().toISOString() + ' 沒有以張計的資產'); return ''; }
+    const ss = ss_(), log = [];
+    const hold = readT_('HOLD'), real = readT_('REAL'), logs = readT_('LOG'), orders = readOrders_();
+    const mine = r => !!tgt[str_(r.asset)];
+    // 備份
+    const bk = ss.getSheetByName('_備份_張改股') || ss.insertSheet('_備份_張改股');
+    try { bk.hideSheet(); } catch (e) { /* 無所謂 */ }
+    const snapSh = ss.getSheetByName(SNAP_SHEET);
+    const snapVals = snapSh && snapSh.getLastRow() > 1 ? snapSh.getRange(2, 15, snapSh.getLastRow() - 1, 1).getValues() : [];
+    const dump = { at: new Date().toISOString(), assets: assets.filter(a => tgt[a.name]), hold: hold.filter(mine), real: real.filter(mine), log: logs.filter(mine), orders: orders.filter(mine), snapDetail: snapVals.map(r => r[0]) };
+    const txt = JSON.stringify(dump), parts = [];
+    for (let i = 0; i < txt.length; i += 45000) parts.push(["'" + txt.slice(i, i + 45000)]);
+    bk.getRange(bk.getLastRow() + 1, 1, parts.length, 1).setValues(parts);
+    const k = n => tgt[n].k;
+    // 資產設定
+    writeAssets_(assets.map(a => {
+      const o = Object.assign({}, a, { gfPrice: '' });
+      if (tgt[a.name]) { o.gf = tgt[a.name].gf; o.unit = '股'; o.qd = 0; o.pd = 2; if (num_(a.manual) > 0) o.manual = round_(a.manual / k(a.name), 4); log.push(a.name + '：代碼 ' + o.gf + '，以股計'); }
+      return o;
+    }));
+    // 持倉基準量
+    let n = 0;
+    hold.forEach(h => { if (mine(h) && num_(h.qty) !== null) { h.qty = round_(num_(h.qty) * k(str_(h.asset)), 4); n++; } });
+    if (n) writeT_('HOLD', hold);
+    // 真實交易、掛單成交：數量 ×k、價格 ÷k（金額不變）
+    const conv = (rows, t) => { let c = 0; rows.forEach(r => { if (!mine(r)) return; const f = k(str_(r.asset)); if (num_(r.qty) !== null) r.qty = round_(num_(r.qty) * f, 4); if (num_(r.price) !== null) r.price = round_(num_(r.price) / f, 6); c++; }); if (c) writeT_(t, rows); return c; };
+    const nr = conv(real, 'REAL'), nl = conv(logs, 'LOG');
+    // 掛單
+    let no = 0;
+    orders.forEach(o => { if (!mine(o)) return; const f = k(o.asset); o.price = round_((num_(o.price) || 0) / f, 6); o.base = round_((num_(o.base) || 0) * f, 4); o.adj = round_((num_(o.adj) || 0) * f, 4); no++; });
+    if (no) writeOrders_(orders);
+    // 淨資產快照明細 [名稱, 數量, 單價(USD)]
+    let ns = 0;
+    if (snapVals.length) {
+      const out = snapVals.map(r => {
+        let d; try { d = JSON.parse(r[0] || '[]'); } catch (e) { return [r[0]]; }
+        let ch = false;
+        (Array.isArray(d) ? d : []).forEach(x => { if (Array.isArray(x) && tgt[x[0]]) { const f = k(x[0]); x[1] = round_(x[1] * f, 4); x[2] = round_(x[2] / f, 10); ch = true; } });
+        if (ch) ns++;
+        return [ch ? JSON.stringify(d) : r[0]];
+      });
+      if (ns) snapSh.getRange(2, 15, out.length, 1).setValues(out);
+    }
+    // 歷史價格快取：這些資產重新抓（之後就是每股價格）
+    const ph = ss.getSheetByName(PH_SHEET);
+    if (ph && ph.getLastRow() > 1) {
+      const v = ph.getRange(2, 1, ph.getLastRow() - 1, 5).getValues(), keep = v.filter(r => !tgt[str_(r[0])]);
+      if (keep.length !== v.length) { ph.getRange(2, 1, v.length, 5).clearContent(); if (keep.length) ph.getRange(2, 1, keep.length, 5).setValues(keep); }
+    }
+    SpreadsheetApp.flush();
+    const msg = log.join('；') + `｜持倉 ${n}、真實交易 ${nr}、掛單成交 ${nl}、掛單 ${no}、快照 ${ns} 筆已換算`;
+    props.setProperty('LOT_TO_SHARE_1', new Date().toISOString() + ' ' + msg);
+    console.log('張改股：' + msg);
+    return msg;
+  } finally { lock.releaseLock(); }
 }
 /** 記錄快照。acct 空白＝所有帳戶。回傳記錄結果文字 */
 function snapshotAll_(src, acct) {
