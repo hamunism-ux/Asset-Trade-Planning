@@ -147,6 +147,13 @@
   .sech { font-size: 13px; font-weight: 650; color: var(--ink2); margin: 16px 2px 8px; }
   .bs .bar2 { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line2); margin: 2px 0 10px; }
   .bs .bar2 i { display: block; height: 100%; }
+  .bs h2 .seg.bsby { margin-right: 6px; }
+  .cml { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; }
+  .cmr { display: grid; grid-template-columns: minmax(0,1.3fr) 110px minmax(0,1.3fr) auto; gap: 6px; align-items: center; }
+  .cmr input, .cmr select, .alr input, .alr select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; background: #fff; min-width: 0; width: 100%; }
+  .cmr .cmb { display: inline-flex; gap: 4px; } .cmr .cmu { grid-column: 1 / -1; margin-top: -4px; }
+  .alr { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) auto auto; gap: 6px; align-items: center; margin-top: 6px; }
+  .bsq.alloc { margin-top: 10px; }
   .bs tr.cat td { background: #f3f5f8; font-weight: 650; cursor: pointer; }
   .bs tr.cat td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
   .bs tr.it { cursor: pointer; }
@@ -395,6 +402,9 @@
     /* 資產負債表：手機只留「名稱｜市值」兩欄，數量放名稱下面、占比放市值下面，不用左右滑 */
     .bs th:nth-child(2), .bs td:nth-child(2), .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(5), .bs td:nth-child(5) { display: none; }
     .bs table { min-width: 0; width: 100%; }
+    .cmr { grid-template-columns: minmax(0,1fr) 104px; } .cmr input[data-k="note"] { grid-column: 1; } .cmr .cmb { justify-self: end; }
+    .alr { grid-template-columns: minmax(0,1fr) auto auto; } .alr .alS { grid-column: 1 / -1; }
+    .bs h2 { flex-wrap: wrap; row-gap: 6px; }
     .bs td.l { white-space: normal; }
     .bs .bsm { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; margin-top: 2px; white-space: nowrap; }
     .bs tr.it td.l .bsm { margin-left: 22px; }
@@ -621,7 +631,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.88';
+const APP_UI_VER = '3.89';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -919,6 +929,11 @@ const LOCAL = {
     if (!AVA[key]) throw new Error('沒有這個頭像');
     s.settings.avatars = s.settings.avatars || {};
     s.settings.avatars[acct] = key;
+  },
+  api_saveCustody(s, acct, data) {
+    if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+    s.settings.custody = s.settings.custody || {};
+    s.settings.custody[acct] = custClean(data);
   },
   api_saveGifts(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
@@ -1273,7 +1288,7 @@ function scopeAcct(s, raw) {
   if (s.snaps) s.snaps = s.snaps.filter(mine);
   if (s.lab) s.lab = s.lab.filter(mine);
   const st = s.settings || {};
-  ['notes', 'gifts'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
+  ['notes', 'gifts', 'custody'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
   // 原幣模式的合計幣別只看這個帳戶的資產
   if (A.ccy === '原幣' || A.noFx) { const cs = [...new Set(s.assets.map(a => a.dccy))]; A.totCcy = cs.length === 1 ? cs[0] : 'USD'; }
   return s;
@@ -1967,7 +1982,9 @@ function bsToggle(cat) { const c = bsClosed(); if (c.has(cat)) c.delete(cat); el
 const shortDay = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 function bsHtml(bs) {
   const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
-  let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
+  const by = bsBy();
+  let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><span class="seg bsby"><button class="${by === 'cat' ? 'on' : ''}" data-act="bsBy" data-v="cat">依類別</button><button class="${by === 'cust' ? 'on' : ''}" data-act="bsBy" data-v="cust">依保管處</button></span><button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
+  if (bs.rows.length && by === 'cust') return h + custBsHtml(bs) + '</div>';
   if (!bs.rows.length) return h + `<div class="empty small">帳戶「${esc(A.acct)}」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。</div></div>`;
   h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
@@ -1992,6 +2009,126 @@ function bsHtml(bs) {
   if (bs.missing.length) h += `<p class="muted small" style="margin:8px 2px 0">沒有現價、未計入合計：${esc(bs.missing.map(r => r.a.name).join('、'))}</p>`;
   return h + '</div>';
 }
+// ── 保管處（銀行、券商、交易所、錢包）：每個帳戶一份清單＋各資產放在哪裡多少（分配表）。持倉總數照舊由基準與交易算 ──
+const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '實體保管', '其他'];
+const CUST_COLOR = ['#3b6fd8', '#4caf7a', '#e3a03a', '#8e6bbf', '#c0574f', '#2aa3a3', '#a1887f', '#6ea6dc', '#c9a227', '#7a8592'];
+function custClean(d) {
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', note: String(c.note || '').trim().slice(0, 120) }));
+  const ids = new Set(list.map(c => c.id)), alloc = {};
+  Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
+  return { list: list, alloc: alloc };
+}
+function custOf() { const c = ((A.s.settings || {}).custody || {})[A.acct]; return { list: (c && c.list) || [], alloc: (c && c.alloc) || {} }; }
+const custNewId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const BSBY_KEY = 'ladder.bsBy';
+function bsBy() { try { return localStorage.getItem(BSBY_KEY) === 'cust' ? 'cust' : 'cat'; } catch (e) { return 'cat'; } }
+function setBsBy(v) { try { localStorage.setItem(BSBY_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
+/** 依保管處分組：每個保管處放了哪些資產（依分配數量換算市值）；沒分配到的歸「未分配」；負債照舊另列 */
+function custGroups(bs) {
+  const cu = custOf(), eps = 1e-9, groups = cu.list.map((c, i) => ({ c: c, color: CUST_COLOR[i % CUST_COLOR.length], rows: [], v: 0 }));
+  const gi = {}; groups.forEach((g, i) => gi[g.c.id] = i);
+  const un = { c: { id: '__un', name: '未分配', type: '' }, color: '#c3c9d1', rows: [], v: 0 }, over = [];
+  bs.rows.filter(r => !r.liab).forEach(r => {
+    const al = cu.alloc[r.a.name] || {}; let used = 0;
+    Object.keys(al).forEach(id => { if (gi[id] === undefined) return; const q = Math.min(al[id], Math.max(0, r.q - used)); used += al[id]; if (q <= eps) return; const g = groups[gi[id]], v = r.v === null ? null : r.v * q / r.q; g.rows.push({ r: r, q: q, v: v }); g.v += v || 0; });
+    if (used > r.q * (1 + 1e-6) + eps) over.push({ r: r, extra: used - r.q });
+    const left = r.q - used; if (left > Math.abs(r.q) * 1e-6 + eps) { const v = r.v === null ? null : r.v * left / r.q; un.rows.push({ r: r, q: left, v: v }); un.v += v || 0; }
+  });
+  const out = groups.filter(g => g.rows.length).concat(un.rows.length ? [un] : []);
+  out.forEach(g => g.rows.sort((x, y) => (y.v || 0) - (x.v || 0)));
+  return { groups: out, empty: groups.filter(g => !g.rows.length), over: over, has: cu.list.length > 0 };
+}
+function custBsHtml(bs) {
+  const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—', G = custGroups(bs);
+  let h = '';
+  if (!G.has) h += `<div class="note small" style="margin:0 0 10px">還沒有設定保管處。按「管理保管處」新增銀行、券商、交易所、錢包，再點各個資產填它放在哪裡、各多少。</div>`;
+  h += '<div class="bar2">' + G.groups.filter(g => g.v > 0).map(g => `<i style="width:${(g.v / bs.tot * 100).toFixed(2)}%;background:${g.color}" title="${esc(g.c.name)} ${pctOf(g.v)}"></i>`).join('') + '</div>';
+  h += `<div class="tw"><table><thead><tr><th class="l">保管處／資產</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
+  G.groups.forEach(g => {
+    const key = 'cust:' + g.c.id, open = !closed.has(key), un = g.c.id === '__un';
+    h += `<tr class="cat" data-act="bsCat" data-cat="${esc(key)}"><td class="l"><span class="dot" style="background:${g.color}"></span>${esc(g.c.name)} <small class="muted">${g.c.type ? esc(g.c.type) + ' · ' : ''}${g.rows.length} 項 ${open ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note)}</small>` : ''}</td><td></td><td></td><td>${fusd(g.v)}<span class="bsm">${pctOf(g.v)}</span></td><td>${pctOf(g.v)}</td></tr>`;
+    if (!open) return;
+    g.rows.forEach(x => {
+      const a = x.r.a, qtyH = `${fq(x.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>${x.q < x.r.q - 1e-9 && !un ? ` <small class="muted">／${fq(x.r.q, a.name)}</small>` : ''}`, pctH = x.v === null ? '' : pctOf(x.v);
+      h += `<tr class="it" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}<span class="bsm">${qtyH}</span></td><td>${qtyH}</td>
+        <td>${cashLike(x.r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td><td>${x.v === null ? '—' : fusd(x.v)}${pctH ? `<span class="bsm">${pctH}</span>` : ''}</td><td>${pctH}</td></tr>`;
+    });
+  });
+  const lb = bs.cats.find(c => c.cat === '負債');
+  if (lb) { const open = !closed.has('負債');
+    h += `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${lb.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
+    if (open) lb.rows.forEach(r => { h += `<tr class="it liab" data-act="bsEdit" data-asset="${esc(r.a.name)}"><td class="l">${logo(r.a.name, 16)} ${esc(r.a.name)}${r.ra.note ? ` <small class="bsnote">${esc(r.ra.note)}</small>` : ''}</td><td>${fq(r.q, r.a.name)}</td><td></td><td>${r.v === null ? '—' : '−' + fusd(r.v)}</td><td></td></tr>`; }); }
+  h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td></tr>`;
+  if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td></tr>`;
+  h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td></tr></tbody></table></div>`;
+  const notes = [];
+  if (G.over.length) notes.push('分配的數量比持有還多（請點資產修正）：' + G.over.map(o => `${esc(o.r.a.name)} 多 ${fq(o.extra, o.r.a.name)}`).join('、'));
+  if (G.empty.length) notes.push('目前沒有放資產的保管處：' + G.empty.map(g => esc(g.c.name)).join('、'));
+  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px"><button class="btn sm" data-act="custMgr">管理保管處</button> <span class="muted small">點資產可以填它放在哪裡、各多少；持有總數照舊由基準與交易紀錄計算。</span></div>`;
+}
+/** 管理保管處：名稱、類型、備註；新增、刪除、排序 */
+function openCustMgr(after) {
+  const cu = custOf();
+  let list = cu.list.map(c => Object.assign({}, c));
+  const used = id => Object.keys(cu.alloc).filter(a => cu.alloc[a][id] > 0);
+  const draw = () => {
+    $('cmL').innerHTML = list.length ? list.map((c, i) => `<div class="cmr"><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="名稱，例如 台新銀行、Ledger">
+      <select data-i="${i}" data-k="type">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <input type="text" data-i="${i}" data-k="note" value="${esc(c.note || '')}" placeholder="備註（選填）">
+      <span class="cmb"><button class="btn sm" data-m="up:${i}" ${i ? '' : 'disabled'} title="上移">↑</button><button class="btn sm" data-m="del:${i}" title="刪除">✕</button></span>
+      ${used(c.id).length ? `<small class="muted cmu">放著：${esc(used(c.id).join('、'))}</small>` : ''}</div>`).join('') : '<p class="muted small">還沒有保管處。</p>';
+  };
+  const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
+  modal(`<h3>管理保管處</h3><p class="muted small">記錄資產放在哪裡：銀行、券商、交易所、錢包…。只記名稱與備註，<b>不要</b>填完整帳號、密碼或助記詞。</p>
+    <div id="cmL" class="cml"></div><div style="margin-top:8px"><button class="btn sm" data-m="add">＋ 新增保管處</button></div>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    sync();
+    if (act === 'add') { list.push({ id: custNewId(), name: '', type: '銀行', note: '' }); draw(); const ins = $('cmL').querySelectorAll('input[data-k="name"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (/^up:/.test(act)) { const i = +act.slice(3); if (i > 0) { const t = list[i - 1]; list[i - 1] = list[i]; list[i] = t; } return draw(); }
+    if (/^del:/.test(act)) { const i = +act.slice(4), u = used(list[i].id); if (u.length && !confirm(`「${list[i].name}」放著 ${u.join('、')}，刪除後這些會變成未分配。確定刪除？`)) return; list.splice(i, 1); return draw(); }
+    if (act !== 'ok') return;
+    list = list.filter(c => String(c.name || '').trim());
+    const names = list.map(c => c.name.trim()); if (new Set(names).size !== names.length) return toast('保管處名稱重複了', true);
+    closeModal();
+    call('api_saveCustody', [A.acct, custClean({ list: list, alloc: cu.alloc })], () => { toast('已儲存保管處'); if (after) after(); else render(); });
+  }, 'wide');
+  draw();
+}
+/** 資產編輯視窗裡的「放在哪裡」 */
+function allocHtml(name, q) {
+  const cu = custOf(), al = cu.alloc[name] || {};
+  if (!cu.list.length) return `<div class="l">放在哪裡</div><div class="muted small">還沒有設定保管處。<span class="tlink" data-m="custMgr">管理保管處…</span></div>`;
+  const rows = Object.keys(al).filter(id => cu.list.some(c => c.id === id)).map(id => [id, al[id]]);
+  return `<div class="l">放在哪裡 <small class="muted">（數量，可填「50%」）</small></div><div id="alR">${rows.map(r => allocRow(cu, r[0], r[1], name)).join('')}</div>
+    <div class="small" style="margin-top:6px"><span class="tlink" data-m="alAdd">＋ 再加一處</span>　·　<span class="tlink" data-m="custMgr">管理保管處…</span></div><div class="muted small" id="alSum" style="margin-top:4px"></div>`;
+}
+function allocRow(cu, id, qty, name) {
+  return `<div class="alr"><select class="alS">${cu.list.map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}（${esc(c.type)}）</option>`).join('')}</select>
+    <input type="text" inputmode="decimal" class="alQ" value="${qty === '' || qty === undefined ? '' : qty}" placeholder="數量或 %"><button class="btn sm alX" type="button" title="移除">✕</button><button class="btn sm alF" type="button" title="填入剩下的全部">剩下全部</button></div>`;
+}
+function allocRead(q) {
+  const out = {}; let bad = false;
+  document.querySelectorAll('#alR .alr').forEach(r => {
+    const id = r.querySelector('.alS').value, t = r.querySelector('.alQ').value.trim(); if (!t) return;
+    const m = /^([\d.,]+)\s*%$/.exec(t), v = m ? (q || 0) * num(m[1]) / 100 : num(t);
+    if (v === null || !(v >= 0)) { bad = true; return; }
+    if (v > 0) out[id] = (out[id] || 0) + v;
+  });
+  return bad ? null : out;
+}
+function allocWire(name, q) {
+  const box = $('alR'); if (!box) return;
+  const upd = () => { const o = allocRead(q), s = $('alSum'); if (!s) return; if (!o) { s.innerHTML = '<span class="dn">有數量看不懂</span>'; return; }
+    const tot = Object.values(o).reduce((a, b) => a + b, 0), left = (q || 0) - tot;
+    s.innerHTML = `已分配 ${fq(tot, name)}／持有 ${fq(q || 0, name)}` + (Math.abs(left) < 1e-9 ? ' ✓' : left > 0 ? `，未分配 ${fq(left, name)}` : `，<span class="dn">多了 ${fq(-left, name)}</span>`); };
+  box.addEventListener('input', upd); box.addEventListener('change', upd);
+  box.addEventListener('click', e => {
+    const x = e.target.closest('.alX'), f = e.target.closest('.alF');
+    if (x) { x.closest('.alr').remove(); upd(); }
+    if (f) { const row = f.closest('.alr'), inp = row.querySelector('.alQ'); inp.value = ''; const o = allocRead(q) || {}; const used = Object.values(o).reduce((a, b) => a + b, 0); inp.value = String(Math.max(0, +((q || 0) - used).toFixed(8))); upd(); }
+  });
+  upd();
+}
 /** 點一列：更新持有數量（以及手動估值） */
 function openBsEdit(name) {
   const a = A.am[name], ra = rawAsset(name); if (!a) return;
@@ -2003,12 +2140,18 @@ function openBsEdit(name) {
     <div class="fg"><label>名稱<input type="text" id="bN" value="${esc(name)}"></label><label>備註<input type="text" id="bM" value="${esc(ra.note || '')}" placeholder="例如 債權人、帳戶、用途"></label>
       ${mp ? `<label>單價／估值（${esc(ra.ccy)}）<input type="number" step="any" id="bP" value="${ra.manual > 0 ? ra.manual : ''}"></label><label>估值日期<input type="date" id="bD" value="${esc(ra.mdate || today)}"></label>` : ''}</div>
     <div class="bsq">${bsQtyHtml(name, h, q)}</div>
+    ${catOf(a) !== '負債' ? `<div class="bsq alloc">${allocHtml(name, q)}</div>` : ''}
     <div class="foot">${!manualish(ra) && ['現金', '負債'].indexOf(catOf(a)) < 0 ? '<button class="btn" data-m="go" style="margin-right:auto">資產頁 →</button>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     if (act === 'go') { closeModal(); return go('asset', { asset: name }); }
     if (act === 'toReal') { closeModal(); A.rf.asset = name; return go('real'); }
     if (act === 'rebase') { closeModal(); return openHoldEdit(name); }
     if (act === 'gain') { closeModal(); return openGain(name); }
+    if (act === 'custMgr') { closeModal(); return openCustMgr(() => { render(); openBsEdit(name); }); }
+    if (act === 'alAdd') { const cu = custOf(), used = new Set([...document.querySelectorAll('#alR .alS')].map(s => s.value)), nx = cu.list.find(c => !used.has(c.id)) || cu.list[0];
+      $('alR').insertAdjacentHTML('beforeend', allocRow(cu, nx.id, '', name)); $('alR').dispatchEvent(new Event('input')); return; }
     if (act !== 'ok') return;
+    let alNew = null;
+    if ($('alR')) { alNew = allocRead(q); if (!alNew) return toast('「放在哪裡」有數量看不懂', true); }
     const np = mp ? num($('bP').value) : null, nd = mp ? $('bD').value : '';
     if (mp && np !== null && !(np > 0)) return toast('價格要大於 0', true);
     const nn = $('bN').value.trim(), nm = $('bM').value.trim();
@@ -2016,11 +2159,14 @@ function openBsEdit(name) {
     const steps = [], cur = /^[A-Za-z0-9.\-]{1,12}$/.test(nn) ? nn.toUpperCase() : nn;
     if (cur !== name || nm !== (ra.note || '')) steps.push(['api_updateAssetInfo', [name, { name: nn, note: nm }]]);
     if (mp && (np !== (ra.manual > 0 ? ra.manual : null) || (np !== null && nd !== (ra.mdate || '')))) steps.push(['api_setManualPrice', [cur, np === null ? '' : np, nd]]);
+    if (alNew) { const cu = custOf(), old = cu.alloc[name] || {}, same = Object.keys(alNew).length === Object.keys(old).length && Object.keys(alNew).every(k => Math.abs(alNew[k] - (old[k] || 0)) < 1e-12);
+      if (!same) { const al = Object.assign({}, cu.alloc); if (Object.keys(alNew).length) al[name] = alNew; else delete al[name]; steps.unshift(['api_saveCustody', [A.acct, custClean({ list: cu.list, alloc: al })]]); } }
     closeModal();
     if (!steps.length) return;
     const run = i => i >= steps.length ? (toast('已更新'), render()) : call(steps[i][0], steps[i][1], () => run(i + 1));
     run(0);
   });
+  allocWire(name, q);
 }
 /** 資產負債表編輯視窗裡的持有數量：只呈現結果與算法，不直接改 */
 function bsQtyHtml(name, h, q) {
@@ -5479,6 +5625,8 @@ document.addEventListener('click', e => {
     });
     case 'goAsset': return go('asset', { asset: d.asset });
     case 'bsCat': return bsToggle(d.cat);
+    case 'bsBy': return setBsBy(d.v);
+    case 'custMgr': return openCustMgr();
     case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': case 'icAi': case 'icAiAuto': return icAct(act, el);
     case 'nwRange': lsSet(NW_RANGE, d.r); return render();
     case 'nwMode': lsSet(NW_MODE, d.m); return render();
