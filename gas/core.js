@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.89';
+const APP_VER = '3.90';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -831,8 +831,9 @@ function aiContext_(acct, asset) {
   L.push(`今天：${Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd')}（${tz}）`);
   L.push(`帳戶：${acct}　資產：${asset}　現價：${cur || '未知'} ${a.ccy}（來源：${a.source || '無'}）。以下所有價格與金額都以 ${a.ccy} 計價。`);
   {
-    const br = holdBreak_(acct, readT_('HOLD'), readT_('REAL'))[asset];
-    if (br) {
+    const br = holdBreak_(acct, readT_('HOLD'), readT_('REAL'))[asset], cs = custSums_(acct)[asset];
+    if (cs !== undefined) L.push(`目前持倉：${round_(cs, a.qd)} ${asset}（各保管處加總）${cur ? '，市值約 ' + Math.round(cs * cur) + ' ' + a.ccy : ''}`);
+    else if (br) {
       const est = br.base + br.buy - br.sell;
       L.push(`估計目前持倉：${round_(est, a.qd)} ${asset}（基準 ${br.base}${br.t0 ? ' @ ' + Utilities.formatDate(new Date(br.t0), tz, 'yyyy-MM-dd') : '（沒有基準時間，全部真實交易都算）'}，之後買入 ${round_(br.buy, a.qd)}、賣出 ${round_(br.sell, a.qd)}）${cur ? '，市值約 ' + Math.round(est * cur) + ' ' + a.ccy : ''}`);
     } else L.push('持倉：使用者尚未設定');
@@ -1965,7 +1966,8 @@ function api_saveLabTool(t) {
     writeLab_(list);
   });
 }
-/** 保管處：data = { list: [{ id, name, type, note }], alloc: { 資產: { 保管處id: 數量 } } }，整份取代 */
+/** 保管處：data = { list: [{ id, name, type, note }], alloc: { 資產: { 保管處id: 數量 } }, rest: { 資產: 保管處id }, sum: { 資產: true } }，整份取代。
+ *  rest：剩下的（含之後交易的增減）都算在那一處；sum：持有數量＝各處加總（不看基準與交易） */
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '實體保管', '其他'];
 function cleanCustody_(d) {
   d = d || {};
@@ -1977,7 +1979,10 @@ function cleanCustody_(d) {
     Object.keys(m).forEach(id => { const q = num_(m[id]); if (ids[id] && q !== null && q > 0) o[id] = q; });
     if (Object.keys(o).length) alloc[str_(asset)] = o;
   });
-  return { list: list, alloc: alloc };
+  const rest = {}, sum = {};
+  Object.keys(d.rest || {}).slice(0, 300).forEach(a => { if (ids[str_(d.rest[a])]) rest[str_(a)] = str_(d.rest[a]); });
+  Object.keys(d.sum || {}).slice(0, 300).forEach(a => { if (d.sum[a]) sum[str_(a)] = true; });
+  return { list: list, alloc: alloc, rest: rest, sum: sum };
 }
 function api_saveCustody(acct, data) {
   return mutate_(() => {
@@ -2466,6 +2471,13 @@ function holdBreak_(acct, hold, real) {
 function holdingsEst_(acct) {
   const br = holdBreak_(acct, readT_('HOLD'), readT_('REAL')), out = {};
   Object.keys(br).forEach(k => out[k] = br[k].base + br[k].buy - br[k].sell);
+  const cs = custSums_(acct); Object.keys(cs).forEach(k => out[k] = cs[k]);
+  return out;
+}
+/** 保管處設成「各處加總」的資產：{ 資產: 加總數量 } */
+function custSums_(acct, st) {
+  const c = ((st || readSettings_()).custody || {})[acct] || {}, ids = toSet_((c.list || []).map(x => x.id)), out = {};
+  Object.keys(c.sum || {}).forEach(a => { if (!c.sum[a]) return; const al = (c.alloc || {})[a] || {}; out[a] = Object.keys(al).reduce((t, id) => t + (ids[id] ? num_(al[id]) || 0 : 0), 0); });
   return out;
 }
 /** 一次性：舊版「跟隨真實交易」的持倉列改成「基準 0、沒有基準時間」（算法相同） */
