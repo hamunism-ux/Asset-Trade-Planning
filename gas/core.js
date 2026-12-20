@@ -1969,7 +1969,7 @@ function api_saveLabTool(t) {
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '實體保管', '其他'];
 function cleanCustody_(d) {
   d = d || {};
-  const list = (Array.isArray(d.list) ? d.list : []).slice(0, 60).map(c => ({ id: cid_(c && c.id) || 'k' + Utilities.getUuid().slice(0, 8), name: str_(c && c.name).slice(0, 40),
+  const list = (Array.isArray(d.list) ? d.list : []).slice(0, 60).map(c => ({ id: (/^[A-Za-z0-9_-]{1,40}$/.test(str_(c && c.id)) ? str_(c.id) : 'k' + Utilities.getUuid().slice(0, 8)), name: str_(c && c.name).slice(0, 40),
     type: CUST_TYPES.indexOf(str_(c && c.type)) >= 0 ? str_(c.type) : '其他', note: str_(c && c.note).slice(0, 120) })).filter(c => c.name);
   const ids = toSet_(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).slice(0, 300).forEach(asset => {
