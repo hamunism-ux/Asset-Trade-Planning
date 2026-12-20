@@ -149,7 +149,8 @@
   .bs .bar2 i { display: block; height: 100%; }
   .bs h2 .seg.bsby { margin-right: 6px; }
   .cml { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; }
-  .cmr { display: grid; grid-template-columns: minmax(0,1.3fr) 110px minmax(0,1.3fr) auto; gap: 6px; align-items: center; }
+  .cmr { display: grid; grid-template-columns: minmax(0,1.2fr) 96px 178px minmax(0,1fr) auto; gap: 6px; align-items: center; }
+  .bs .ctag { display: inline-block; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink2); background: #fff; vertical-align: 1px; margin-left: 2px; letter-spacing: .02em; }
   .cmr input, .cmr select, .alr input, .alr select { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px; background: #fff; min-width: 0; width: 100%; }
   .cmr .cmb { display: inline-flex; gap: 4px; } .cmr .cmu { grid-column: 1 / -1; margin-top: -4px; }
   .alr { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) auto auto; gap: 6px; align-items: center; margin-top: 6px; }
@@ -412,7 +413,8 @@
     /* 資產負債表：手機只留「名稱｜市值」兩欄，數量放名稱下面、占比放市值下面，不用左右滑 */
     .bs th:nth-child(2), .bs td:nth-child(2), .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(5), .bs td:nth-child(5) { display: none; }
     .bs table { min-width: 0; width: 100%; }
-    .cmr { grid-template-columns: minmax(0,1fr) 104px; } .cmr input[data-k="note"] { grid-column: 1; } .cmr .cmb { justify-self: end; }
+    .cmr { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; } .cmr input[data-k="name"] { grid-column: 1 / 3; grid-row: 1; } .cmr .cmb { grid-column: 3; grid-row: 1; justify-self: end; } .cmr select[data-k="type"] { grid-column: 1; grid-row: 2; } .cmr select[data-k="loc"] { grid-column: 2 / 4; grid-row: 2; } .cmr input[data-k="note"] { grid-column: 1 / -1; grid-row: 3; } .cmr .cmu { grid-row: 4; margin-top: -2px; }
+    .cml { gap: 12px; } .cmr { padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
     .alr { grid-template-columns: minmax(0,1fr) auto auto; } .alr .alS { grid-column: 1 / -1; }
     .bs h2 { flex-wrap: wrap; row-gap: 6px; }
     .bs td.l { white-space: normal; }
@@ -643,7 +645,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.91';
+const APP_UI_VER = '3.92';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2035,9 +2037,11 @@ function bsHtml(bs) {
 }
 // ── 保管處（銀行、券商、交易所、錢包）：每個帳戶一份清單＋各資產放在哪裡多少（分配表）。持倉總數照舊由基準與交易算 ──
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '實體保管', '其他'];
+const CUST_LOCS = [['TW', '台灣'], ['CN', '中國'], ['HK', '香港'], ['US', '美國'], ['JP', '日本'], ['SG', '新加坡'], ['CHAIN', '鏈上（去中心化）']];
+const custLocTag = c => c && c.loc ? (c.loc === 'CHAIN' ? 'On-chain' : c.loc) : '';
 const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '實體保管': '#a1887f', '其他': '#7a8592' };
 function custClean(d) {
-  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', note: String(c.note || '').trim().slice(0, 120) }));
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, 120) }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
   const rest = {}, sumM = {};
@@ -2091,7 +2095,7 @@ function custBsHtml(bs) {
     if (!open) return;
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
-      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note)}</small>` : ''}</td>${valTd(g.v)}</tr>`;
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note)}</small>` : ''}</td>${valTd(g.v)}</tr>`;
       if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
     });
   });
@@ -2121,16 +2125,17 @@ function openCustMgr(after) {
   const draw = () => {
     $('cmL').innerHTML = list.length ? list.map((c, i) => `<div class="cmr"><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="名稱，例如 台新銀行、Ledger">
       <select data-i="${i}" data-k="type">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <select data-i="${i}" data-k="loc" title="所在地"><option value="">所在地（未設定）</option>${CUST_LOCS.map(l => `<option value="${l[0]}"${l[0] === c.loc ? ' selected' : ''}>${l[0] === 'CHAIN' ? 'On-chain（去中心化）' : l[0] + ' ' + l[1]}</option>`).join('')}</select>
       <input type="text" data-i="${i}" data-k="note" value="${esc(c.note || '')}" placeholder="備註（選填）">
       <span class="cmb"><button class="btn sm" data-m="up:${i}" ${i ? '' : 'disabled'} title="上移">↑</button><button class="btn sm" data-m="del:${i}" title="刪除">✕</button></span>
       ${used(c.id).length ? `<small class="muted cmu">放著：${esc(used(c.id).join('、'))}</small>` : ''}</div>`).join('') : '<p class="muted small">還沒有保管處。</p>';
   };
   const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
-  modal(`<h3>管理保管處</h3><p class="muted small">記錄資產放在哪裡：銀行、券商、交易所、錢包…。只記名稱與備註，<b>不要</b>填完整帳號、密碼或助記詞。</p>
+  modal(`<h3>管理保管處</h3><p class="muted small">記錄資產放在哪裡：銀行、券商、交易所、錢包…，以及所在地。只記名稱與備註，<b>不要</b>填完整帳號、密碼或助記詞。</p>
     <div id="cmL" class="cml"></div><div style="margin-top:8px"><button class="btn sm" data-m="add">＋ 新增保管處</button></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     sync();
-    if (act === 'add') { list.push({ id: custNewId(), name: '', type: '銀行', note: '' }); draw(); const ins = $('cmL').querySelectorAll('input[data-k="name"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (act === 'add') { list.push({ id: custNewId(), name: '', type: '銀行', loc: '', note: '' }); draw(); const ins = $('cmL').querySelectorAll('input[data-k="name"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (/^up:/.test(act)) { const i = +act.slice(3); if (i > 0) { const t = list[i - 1]; list[i - 1] = list[i]; list[i] = t; } return draw(); }
     if (/^del:/.test(act)) { const i = +act.slice(4), u = used(list[i].id); if (u.length && !confirm(`「${list[i].name}」放著 ${u.join('、')}，刪除後這些會變成未分配。確定刪除？`)) return; list.splice(i, 1); return draw(); }
     if (act !== 'ok') return;
@@ -2140,6 +2145,8 @@ function openCustMgr(after) {
     call('api_saveCustody', [A.acct, custClean({ list: list, alloc: cu.alloc, rest: cu.rest, sum: cu.sum })], () => { toast('已儲存保管處'); if (after) after(); else render(); });
   }, 'wide');
   draw();
+  // 類型改成錢包、還沒設所在地 → 自動填 On-chain
+  $('cmL').addEventListener('change', e => { const t = e.target; if (t.dataset.k !== 'type' || !/錢包/.test(t.value)) return; const lo = $('cmL').querySelector(`select[data-k="loc"][data-i="${t.dataset.i}"]`); if (lo && !lo.value) lo.value = 'CHAIN'; });
 }
 /** 資產編輯視窗裡的「數量怎麼算」與「放在哪裡」 */
 function allocHtml(name, tq) {
@@ -2151,11 +2158,11 @@ function allocHtml(name, tq) {
     <div class="muted small" id="alTip" style="margin:4px 0 8px"></div>
     <div class="l">放在哪裡 <small class="muted" id="alHint"></small></div><div id="alR">${rows.map(r => allocRow(cu, r[0], r[1], name)).join('')}</div>
     <div class="small" style="margin-top:6px"><span class="tlink" data-m="alAdd">＋ 再加一處</span>　·　<span class="tlink" data-m="custMgr">管理保管處…</span></div>
-    <div id="alRestBox" class="alrest">剩下的都放在 <select id="alRest"><option value="">（不指定，列為未分配）</option>${cu.list.map(c => `<option value="${esc(c.id)}"${cu.rest[name] === c.id ? ' selected' : ''}>${esc(c.name)}（${esc(c.type)}）</option>`).join('')}</select></div>
+    <div id="alRestBox" class="alrest">剩下的都放在 <select id="alRest"><option value="">（不指定，列為未分配）</option>${cu.list.map(c => `<option value="${esc(c.id)}"${cu.rest[name] === c.id ? ' selected' : ''}>${esc(c.name)}（${esc(c.type)}${custLocTag(c) ? '・' + esc(custLocTag(c)) : ''}）</option>`).join('')}</select></div>
     <div class="muted small" id="alSum" style="margin-top:6px"></div>`;
 }
 function allocRow(cu, id, qty, name) {
-  return `<div class="alr"><select class="alS">${cu.list.map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}（${esc(c.type)}）</option>`).join('')}</select>
+  return `<div class="alr"><select class="alS">${cu.list.map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}（${esc(c.type)}${custLocTag(c) ? '・' + esc(custLocTag(c)) : ''}）</option>`).join('')}</select>
     <input type="text" inputmode="decimal" class="alQ" value="${qty === '' || qty === undefined ? '' : qty}" placeholder="數量或 %"><button class="btn sm alX" type="button" title="移除">✕</button><button class="btn sm alF" type="button" title="填入剩下的全部">剩下全部</button></div>`;
 }
 const allocMode = () => { const b = document.querySelector('#alMode button.on'); return b ? b.dataset.mode : 'trade'; };
