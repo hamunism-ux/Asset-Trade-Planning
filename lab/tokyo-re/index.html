@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>東京房地產研究</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* 研究室工具：配合「資產紀錄與交易規劃」的配色與元件 */
+:root { --plane:#edf0f3; --card:#fff; --sunk:#f4f6f8; --ink:#17212b; --ink2:#4b5866; --muted:#7a8592; --line:#dce1e7; --line2:#ebeef2;
+  --accent:#2f6aa3; --accent-wash:#e8eff7; --rent:#0b7a45; --ref:#6a4c9c; --amber:#b26b00; --good:#0b7a45; --bad:#b3261e; --warn:#9a5b00;
+  --font:"IBM Plex Sans","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme: light }
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--plane); color: var(--ink); font: 13.5px/1.6 var(--font); -webkit-text-size-adjust: 100%; font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased }
+body { padding: 0 0 40px }
+.wrap { display: grid; gap: 12px } .wrap > * { min-width: 0 }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(23,33,43,.035); min-width: 0 }
+h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px }
+h3 { font-size: 13.5px; font-weight: 600; margin: 14px 0 6px }
+.lead { color: var(--ink2); margin: 0 0 12px; font-size: 13px }
+.muted { color: var(--muted) } .small { font-size: 12.5px }
+.up { color: var(--good) } .dn { color: var(--bad) }
+.note { font-size: 12.5px; color: var(--ink2); background: var(--sunk); border-radius: 8px; padding: 8px 12px; margin-top: 10px; line-height: 1.65 }
+.warnb { font-size: 13px; color: #6b4300; background: #fdf3e1; border: 1px solid #f1d9a6; border-radius: 10px; padding: 9px 13px }
+.head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline }
+.head .nm { font-size: 17px; font-weight: 600 }
+.head .dt { margin-left: auto; font-size: 12.5px; color: var(--muted) }
+.kpi { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin: 12px 0 0 }
+.kpi div { background: var(--sunk); border-radius: 10px; padding: 9px 12px; min-width: 0 }
+.kpi .k { font-size: 12px; color: var(--muted) } .kpi .v { font-size: 18px; font-weight: 600; white-space: nowrap } .kpi .s { font-size: 12px; color: var(--ink2) }
+ul.ins { margin: 10px 0 0; padding-left: 20px; line-height: 1.75 } ul.ins li { margin: 3px 0 }
+.tw { overflow-x: auto; -webkit-overflow-scrolling: touch }
+table { border-collapse: collapse; font-size: 12.5px }
+.rt { width: 100% } .rt th, .rt td { padding: 6px 8px; border-bottom: 1px solid var(--line2); text-align: right; white-space: nowrap }
+.rt th { font-weight: 500; color: var(--ink2); font-size: 12px } .rt th:first-child, .rt td:first-child { text-align: left }
+.rt tfoot td { font-weight: 600; border-bottom: 0 }
+.sens td { text-align: center; padding: 6px 4px; min-width: 52px; border: 1px solid #fff; font-weight: 500 }
+.sens th { padding: 4px 6px; font-weight: 500; color: var(--ink2); font-size: 12px; white-space: nowrap }
+.sens td.cur { outline: 2px solid var(--ink); outline-offset: -2px }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff }
+.seg button { font: inherit; font-size: 12.5px; border: 0; background: transparent; padding: 4px 11px; cursor: pointer; color: var(--ink) }
+.seg button + button { border-left: 1px solid var(--line) } .seg button.on { background: var(--ink); color: #fff }
+.btn { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); padding: 5px 12px; cursor: pointer }
+.btn.pri { background: var(--ink); color: #fff; border-color: var(--ink) }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 10px; font-size: 12.5px; color: var(--ink2) }
+.vb { display: grid; gap: 8px; margin-top: 6px }
+.vr { display: grid; grid-template-columns: 150px 1fr 120px; gap: 10px; align-items: center; font-size: 12.5px }
+.vr .tr { position: relative; height: 18px; background: var(--sunk); border-radius: 9px }
+.vr .tr i { position: absolute; top: 4px; height: 10px; border-radius: 5px; background: rgba(47,106,163,.35) }
+.vr .tr b { position: absolute; top: 1px; width: 4px; height: 16px; border-radius: 2px; background: var(--accent); margin-left: -2px }
+.vr .tr s { position: absolute; top: -2px; width: 0; height: 22px; border-left: 2px dashed var(--ink2); margin-left: -1px }
+.vr .v { text-align: right; font-weight: 600; white-space: nowrap }
+.lgd { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink2); margin: 4px 0 0 }
+.lgd span { display: inline-flex; align-items: center; gap: 6px } .lgd i { width: 14px; height: 3px; border-radius: 2px; display: inline-block }
+.lgd i.ar { height: 10px; border-radius: 2px; opacity: .55 }
+svg { display: block; width: 100%; height: auto } svg text { font-family: var(--font) }
+details { margin-top: 2px } summary { cursor: pointer; color: var(--ink2); font-size: 13px }
+.fg { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px 14px; margin-top: 10px }
+.fg label { display: grid; gap: 3px; font-size: 12px; color: var(--ink2); min-width: 0 }
+.fg input, textarea { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; color: var(--ink); width: 100%; min-width: 0 }
+.fg .w2 { grid-column: span 2 } .fg .w3 { grid-column: 1 / -1 }
+textarea { min-height: 70px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px }
+.src { font-size: 12px; color: var(--ink2); line-height: 1.7; margin: 6px 0 0; padding-left: 18px } .src a { color: var(--accent) }
+.err { color: var(--bad) }
+@media (max-width: 640px) {
+  .card { padding: 13px } .kpi { grid-template-columns: 1fr 1fr } .kpi .v { font-size: 16px }
+  .vr { grid-template-columns: 1fr 96px; } .vr .tr { grid-column: 1 / -1; grid-row: 2 }
+  .fg { grid-template-columns: 1fr 1fr } .fg .w2 { grid-column: 1 / -1 }
+  .head .dt { margin-left: 0 }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card"><h2>東京房地產研究</h2><p class="lead">讀取中…</p></div></div>
+<script>
+'use strict';
+/* ═════════ 公開的市場資料（區域層級；整理日期見 MKT.asof）。物件本身的資料不放在這裡，存在你的試算表。 ═════════ */
+const MKT = {
+  asof: '2026-12-20',
+  // 千代田區中古マンション（國交省成約資料，tochidai 整理）：年、㎡ 單價（萬円）、1K 平均成交價（萬円）。2026 為 1–11 月
+  ward: [[2013, 81.78, 1708], [2014, 97.96, 1970], [2015, 103.06, 2046], [2016, 109.03, 2132], [2017, 116.70, 2174], [2018, 120.52, 2463],
+    [2019, 124.48, 2549], [2020, 132.84, 2754], [2021, 143.15, 2657], [2022, 144.19, 2588], [2023, 148.96, 2912], [2024, 165.68, 2933],
+    [2025, 199.67, 3121], [2026, 211.51, 3534]],
+  // 千代田區 每季 ㎡ 單價中位數（萬円）與成交件數（國交省成約資料，mansion-market 整理）
+  wardQ: [['2024Q1', 146.1, 62], ['2024Q2', 138.2, 68], ['2024Q3', 140.8, 62], ['2024Q4', 140.0, 79], ['2025Q1', 160.0, 89], ['2025Q2', 177.8, 100],
+    ['2025Q3', 162.9, 90], ['2025Q4', 183.3, 78], ['2026Q1', 197.1, 79], ['2026Q2', 160.0, 95]],
+  // 2026 Q2 千代田區：依面積（〜50㎡ 是小坪數投資套房的區間）
+  wardQ2size: [['〜50㎡', 130.0, '−0.8%', 48], ['50〜70㎡', 229.1, '+20.6%', 24], ['70〜90㎡', 214.3, '−25.0%', 16]],
+  // 東京カンテイ 70㎡ 換算 中古マンション 掛牌價（萬円）
+  kantei: [['2025-11', '都心 6 區', 17898], ['2025-12', '都心 6 區', 18586], ['2026-08', '都心 6 區', 18068], ['2026-09', '都心 6 區', 17786],
+    ['2026-07', '東京 23 區', 12724], ['2026-08', '東京 23 區', 12677], ['2026-09', '東京 23 區', 12629], ['2026-10', '東京 23 區', 12421]],
+  rent: { single23: [['2025-07', 103265], ['2026-08', 114300]], yoyJan: 11.1, yoySep: 9.7 },
+  mlitTokyoCondo: { m: '2026-08', v: 248.0, natl: 232.2 },
+  tax: { short: 30.63, long: 15.315, withhold: 10.21, rentWithhold: 20.42 },
+  sources: [
+    ['國土交通省 成約價格資料（千代田區 年度 ㎡ 單價、1K 平均）— tochidai.info', 'https://tochidai.info/mansion/tokyo/chiyoda/'],
+    ['千代田區 每季 ㎡ 單價中位數、面積別、鄰區比較 — マンションマーケット', 'https://mansion-market.com/guide/?p=1177'],
+    ['東京カンテイ 70㎡ 換算價格（2026 年 9、10 月）— 共同通信、三菱地所ハウスネット', 'https://www.mec-h.com/news/67'],
+    ['アットホーム 2026 年住宅市場 3 大トピックス（23 區單身家賃）', 'https://www.athome.co.jp/corporate/news/data/questionnaire/sandai-topics-202612/'],
+    ['國土交通省 不動產價格指數（住宅）2026 年 8 月', 'https://www.mlit.go.jp/report/press/content/002049828.pdf'],
+    ['國稅廳 非居住者出售日本不動產（10.21% 預扣、需申報）', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1932.htm'],
+    ['國稅廳 非居住者租金預扣 20.42%', 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/gensen/2880.htm'],
+    ['匯率：App 伺服器每週 JPY/TWD（Yahoo → 台灣銀行牌告）', '']
+  ]
+};
+const TOOL = 'tokyo-re';
+const DEF = { name: '', addr: '', room: '', area: 25, handover: '', price: null, priceEst: false, costPct: 7, twdPaid: null,
+  yLo: 2.2, yHi: 2.5, rents: [], bldg: [], bldgRange: null, town: null, mktRent: null, mktYield: 3.4, sellPct: 3.3, sellFixed: 6.6, appAsset: '' };
+const S = { acct: null, data: null, cfg: null, fx: null, usd: null, ref: {}, loaded: false, err: '', val: 'mid', custom: null, editing: false };
+
+/* ═════════ 和外層 App 溝通 ═════════ */
+const WAIT = {};
+function rpc(fn, args) {
+  return new Promise((res, rej) => {
+    if (window.parent === window) return rej(new Error('請從 App 的研究室打開'));
+    const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const t = setTimeout(() => { delete WAIT[id]; rej(new Error('逾時')); }, 150000);
+    WAIT[id] = { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } };
+    window.parent.postMessage({ type: 'alp:rpc', id, fn, args }, '*');
+  });
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!d || e.source !== window.parent) return;
+  if (d.type === 'alp:rpc:res' && WAIT[d.id]) { const w = WAIT[d.id]; delete WAIT[d.id]; d.ok ? w.res(d.result) : w.rej(new Error(d.error || '失敗')); return; }
+  if (d.type === 'alp:data' && Array.isArray(d.assets)) {
+    const first = !S.data || S.acct !== d.acct; S.data = d;
+    if (first) { S.acct = d.acct; boot(); } else if (S.cfg) render();
+  }
+});
+try { window.parent !== window && window.parent.postMessage({ type: 'alp:get' }, '*'); } catch (_) {}
+if (window.parent === window) setTimeout(() => { if (!S.data) document.getElementById('app').innerHTML = '<div class="card"><h2>東京房地產研究</h2><p class="lead">請從 App 的「研究室」打開這個工具（物件資料存在你的試算表裡）。</p></div>'; }, 800);
+
+async function boot() {
+  S.cfg = null; S.err = ''; render();
+  try { const c = await rpc('api_labGet', [S.acct, TOOL]); S.cfg = c ? Object.assign({}, DEF, c) : null; S.editing = !c; }
+  catch (e) { S.err = '讀不到物件設定：' + e.message; }
+  S.loaded = true; render();
+  loadSeries();
+}
+async function loadSeries() {
+  try { const r = await rpc('api_fxHistory', ['JPY']); S.fx = ser(r); } catch (e) { S.fx = { pts: [], err: e.message }; }
+  render();
+  try { const r = await rpc('api_fxHistory', ['USD']); S.usd = ser(r); } catch (e) { S.usd = { pts: [], err: e.message }; }
+  for (const k of ['0050', 'SPY']) { try { S.ref[k] = ser(await rpc('api_refHistory', [k])); } catch (e) { S.ref[k] = { pts: [], err: e.message }; } }
+  render();
+}
+const ser = r => ({ pts: ((r && r.points) || []).filter(p => p[1] > 0).map(p => [Date.parse(p[0]), +p[1], p[0]]), src: r && r.source, note: r && r.note });
+
+/* ═════════ 小工具 ═════════ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const DAY = 864e5, YR = 365.25 * DAY;
+const nf = (v, d = 0) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const man = v => v == null || !isFinite(v) ? '—' : (Math.abs(v) >= 10000 ? nf(v / 10000, 2) + ' 億' : nf(v, 0) + ' 萬') ;   // 輸入單位：萬円
+const jpy = v => v == null || !isFinite(v) ? '—' : (v < 0 ? '−¥' : '¥') + man(Math.abs(v));
+const twd = v => v == null || !isFinite(v) ? '—' : (v < 0 ? '−' : '') + 'NT$' + (Math.abs(v) >= 1e8 ? nf(Math.abs(v) / 1e8, 2) + ' 億' : Math.abs(v) >= 1e4 ? nf(Math.abs(v) / 1e4, Math.abs(v) >= 1e6 ? 0 : 1) + ' 萬' : nf(Math.abs(v), 0));
+const pct = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v * 100), d) + '%';
+const pcls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const dstr = t => new Date(t).toISOString().slice(0, 10);
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function at(series, t) {   // 每週序列在 t 的值（線性內插；超出範圍用端點）
+  const p = series && series.pts; if (!p || !p.length) return null;
+  if (t <= p[0][0]) return p[0][1]; if (t >= p[p.length - 1][0]) return p[p.length - 1][1];
+  let lo = 0, hi = p.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m][0] <= t) lo = m; else hi = m; }
+  const a = p[lo], b = p[hi]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+}
+const ymT = s => { const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 15) : NaN; };
+function bAt(cfg, t) {   // 同棟 ㎡ 行情在 t 的值
+  const p = (cfg.bldg || []).map(x => [ymT(x[0]), +x[1]]).filter(x => isFinite(x[0]) && x[1] > 0).sort((a, b) => a[0] - b[0]);
+  return p.length ? at({ pts: p }, t) : null;
+}
+function xirr(cfs) {
+  if (cfs.length < 2) return null;
+  const t0 = cfs[0][0], f = r => cfs.reduce((s, c) => s + c[1] / Math.pow(1 + r, (c[0] - t0) / YR), 0);
+  let lo = -0.95, hi = 2; if (f(lo) * f(hi) > 0) return null;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+const addM = (t, m) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + m, d.getUTCDate()); };
+
+/* ═════════ 計算 ═════════ */
+function compute() {
+  const c = S.cfg, P = +c.price, t0 = ymT(c.handover), now = today();
+  if (!(P > 0) || !isFinite(t0)) return null;
+  const A = +c.area || 0;
+  const fxNowApp = S.data && S.data.fx && S.data.fx.JPY > 0 && S.data.fx.TWD > 0 ? S.data.fx.TWD / S.data.fx.JPY : null;
+  const F = t => at(S.fx, t) || (t >= now - 30 * DAY ? fxNowApp : null);
+  const F0 = c.fxBuy > 0 ? +c.fxBuy : F(t0), Fn = fxNowApp || F(now);
+  // 估值三法（萬円）
+  const bNow = bAt(c, now), b0 = bAt(c, t0);
+  const vB = bNow && A ? bNow * A : null;
+  let vBr = null; if (c.bldgRange && c.bldgRange.length >= 2 && A) { const ra = +c.bldgRange[2] || A; vBr = [c.bldgRange[0] * A / ra, c.bldgRange[1] * A / ra]; }
+  const yr0 = new Date(t0).getUTCFullYear(), W = Object.fromEntries(MKT.ward.map(r => [r[0], r]));
+  const wLast = MKT.ward[MKT.ward.length - 1], w0 = W[yr0] || MKT.ward[0];
+  const vK = P * wLast[2] / w0[2], vW = P * wLast[1] / w0[1];   // 1K 平均法、區 ㎡ 單價法
+  const vI = c.mktRent > 0 && c.mktYield > 0 ? c.mktRent * 12 / (c.mktYield / 100) : null;
+  const ests = [['同棟行情 × 面積', vB, vBr], ['區域小套房（1K 平均）漲幅', vK, null], ['收益還原（市場租金 ÷ 市場毛利率）', vI, null]].filter(x => x[1] > 0);
+  const mids = ests.map(x => x[1]).sort((a, b) => a - b);
+  const mid = mids.length ? (mids.length % 2 ? mids[(mids.length - 1) / 2] : (mids[mids.length / 2 - 1] + mids[mids.length / 2]) / 2) : P;
+  const all = ests.flatMap(x => [x[1]].concat(x[2] || []));
+  const lo = all.length ? Math.min(...all) : P, hi = all.length ? Math.max(...all) : P;
+  const pick = { mid, bldg: vB, ward: vK, inc: vI, custom: S.custom > 0 ? S.custom : null, app: appVal() };
+  const V = pick[S.val] > 0 ? pick[S.val] : mid;
+  // 租金（淨額，已扣稅與各項費用）：有實際紀錄就用，沒有就用租售比估
+  const y = ((+c.yLo || 0) + (+c.yHi || 0)) / 2 / 100;
+  let rents = (c.rents || []).map(r => ({ t: ymT(r[0]), j: +r[1] })).filter(r => isFinite(r.t) && r.j > 0 && r.t <= now);
+  const est = !rents.length;
+  if (est) { for (let k = 3; addM(t0, k) <= now; k += 3) rents.push({ t: addM(t0, k), j: P * y / 4 }); }
+  rents.forEach(r => r.f = F(r.t) || F0);
+  const rentJ = rents.reduce((s, r) => s + r.j, 0), rentT = rents.reduce((s, r) => s + r.j * 1e4 * r.f, 0);
+  const costJ = P * (1 + (+c.costPct || 0) / 100);
+  const C0 = c.twdPaid > 0 ? +c.twdPaid : (F0 ? costJ * 1e4 * F0 : null);
+  const sellJ = V * (+c.sellPct || 0) / 100 + (+c.sellFixed || 0);
+  const yrs = (now - t0) / YR;
+  // 日圓報酬
+  const gainJ = V - sellJ - costJ + rentJ;
+  const irrJ = xirr([[t0, -costJ]].concat(rents.map(r => [r.t, r.j]), [[now, V - sellJ]]));
+  // 台幣報酬（稅前）
+  const valT = Fn ? (V - sellJ) * 1e4 * Fn : null;
+  const gainT = C0 && valT != null ? valT + rentT - C0 : null;
+  const irrT = C0 && valT != null ? xirr([[t0, -C0]].concat(rents.map(r => [r.t, r.j * 1e4 * r.f]), [[now, valT]])) : null;
+  // 出售稅（非居住者沒有住民稅）：短期 30.63%、長期 15.315%。取得費未扣建物折舊，實際應稅利得會更高
+  const capGain = Math.max(0, V - sellJ - costJ);
+  const longFrom = Date.UTC(new Date(t0).getUTCFullYear() + 6, 0, 1);
+  const taxS = capGain * MKT.tax.short / 100, taxL = capGain * MKT.tax.long / 100;
+  // 拆解（台幣）
+  const dec = F0 && Fn && C0 ? [['房價變動（以買進匯率計）', (V - P) * 1e4 * F0], ['日圓匯率變動', V * 1e4 * (Fn - F0)], ['累計淨租金', rentT],
+    ['買進成本與手續費', -(C0 - P * 1e4 * F0)], ['預估賣出成本', -sellJ * 1e4 * Fn]] : null;
+  // 對照：同一筆台幣當時改買 0050／SPY（只算價格，不含配息）、台幣定存 1.6%
+  const alt = {};
+  if (C0) {
+    const r50 = S.ref['0050'], rs = S.ref.SPY;
+    if (r50 && r50.pts.length) { const a = at(r50, t0), b = at(r50, now); if (a && b) alt['0050'] = C0 * b / a; }
+    if (rs && rs.pts.length && S.usd && S.usd.pts.length) { const a = at(rs, t0) * at(S.usd, t0), b = at(rs, now) * at(S.usd, now); if (a && b) alt.SPY = C0 * b / a; }
+    alt.dep = C0 * Math.pow(1.016, yrs);
+  }
+  return { c, P, A, t0, now, F, F0, Fn, ests, mid, lo, hi, V, pick, bNow, b0, vW, y, rents, est, rentJ, rentT, costJ, C0, sellJ, yrs, gainJ, irrJ, valT, gainT, irrT,
+    capGain, longFrom, taxS, taxL, dec, alt };
+}
+function appVal() {
+  const c = S.cfg, as = (S.data && S.data.assets) || [];
+  const a = as.find(x => x.name === c.appAsset) || as.find(x => x.cat === '不動產' && x.ccy === 'JPY');
+  return a && a.price > 0 ? a.price / 1e4 : null;
+}
+
+/* ═════════ 圖表（簡單 SVG；寬度跟著畫面，手機上字不會縮到看不見） ═════════ */
+const CW = () => Math.max(300, Math.min(760, (document.documentElement.clientWidth || 760) - 34));
+let rzT = 0; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (S.cfg && !S.editing) render(); }, 200); });
+function lineChart(o) {
+  const W = o.w || CW(), H = o.h || 240, L = o.l || 50, R = o.r || 14, T = 12, B = 26;
+  const xs = [], ys = [];
+  o.series.forEach(s => s.pts.forEach(p => { xs.push(p[0]); ys.push(p[1]); if (s.base) ys.push(s.base(p[0])); }));
+  (o.hl || []).forEach(h => ys.push(h.y));
+  if (!xs.length) return '<p class="muted small">沒有資料</p>';
+  let x0 = o.x0 != null ? o.x0 : Math.min(...xs), x1 = o.x1 != null ? o.x1 : Math.max(...xs);
+  let y0 = o.y0 != null ? o.y0 : Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.08 || 1; if (o.y0 == null) y0 -= pad; y1 += pad;
+  const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = y => T + (1 - (y - y0) / (y1 - y0 || 1)) * (H - T - B);
+  let g = '';
+  const nt = 4; for (let i = 0; i <= nt; i++) { const v = y0 + (y1 - y0) * i / nt, yy = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#ebeef2"/><text x="${L - 6}" y="${yy + 4}" font-size="11" fill="#7a8592" text-anchor="end">${o.yf ? o.yf(v) : nf(v)}</text>`; }
+  (o.xt || []).forEach(t => { const xx = X(t[0]); if (xx < L - 1 || xx > W - R + 1) return; g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H - B}" stroke="#f1f3f6"/><text x="${xx}" y="${H - 8}" font-size="11" fill="#7a8592" text-anchor="middle">${t[1]}</text>`; });
+  o.series.forEach(s => {
+    if (!s.pts.length) return;
+    const d = s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+    if (s.area) { const bd = s.pts.slice().reverse().map(p => 'L' + X(p[0]).toFixed(1) + ' ' + Y(s.base ? s.base(p[0]) : y0).toFixed(1)).join(''); g += `<path d="${d}${bd}Z" fill="${s.color}" opacity="${s.op || .18}"/>`; }
+    if (!s.noLine) g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.wd || 2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round"/>`;
+    if (s.dots) s.pts.forEach(p => { g += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="#fff" stroke="${s.color}" stroke-width="2"><title>${esc(s.name)}：${o.yf ? o.yf(p[1]) : nf(p[1], 1)}</title></circle>`; });
+  });
+  (o.hl || []).forEach(h => { const yy = Y(h.y); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${h.c || '#4b5866'}" stroke-dasharray="4 3"/><text x="${W - R - 2}" y="${yy - 4}" font-size="11" fill="${h.c || '#4b5866'}" text-anchor="end">${esc(h.label)}</text>`; });
+  (o.vl || []).forEach(v => { const xx = X(v.x); if (xx < L || xx > W - R) return; g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H - B}" stroke="${v.c || '#17212b'}" stroke-dasharray="3 3"/><text x="${xx + (v.right ? -4 : 4)}" y="${T + 11}" font-size="11" fill="${v.c || '#17212b'}" text-anchor="${v.right ? 'end' : 'start'}">${esc(v.label)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || '圖表')}">${g}</svg>`;
+}
+const yearTicks = (a, b, step = 1) => { const o = []; for (let y = a; y <= b; y += step) o.push([Date.UTC(y, 0, 1), String(y)]); return o; };
+function barChart(rows, o) {   // rows: [label, value, sub]
+  const W = CW(), H = o.h || 200, L = 40, R = 10, T = 14, B = 34, n = rows.length, bw = (W - L - R) / n, nar = bw < 52;
+  const vs = rows.map(r => r[1]), y0 = o.y0 || 0, y1 = Math.max(...vs) * 1.12;
+  const Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = y0 + (y1 - y0) * i / 4; g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ebeef2"/><text x="${L - 6}" y="${Y(v) + 4}" font-size="11" fill="#7a8592" text-anchor="end">${nf(v)}</text>`; }
+  rows.forEach((r, i) => { const x = L + i * bw + bw * .18, w = bw * .64; g += `<rect x="${x}" y="${Y(r[1])}" width="${w}" height="${Y(y0) - Y(r[1])}" rx="3" fill="${r[3] || '#2f6aa3'}" opacity=".85"><title>${esc(r[0])}：${nf(r[1], 1)}</title></rect>
+    <text x="${x + w / 2}" y="${Y(r[1]) - 4}" font-size="${nar ? 10 : 11}" fill="#17212b" text-anchor="middle">${nf(r[1], 0)}</text>
+    <text x="${x + w / 2}" y="${H - 18}" font-size="${nar ? 10 : 11}" fill="#4b5866" text-anchor="middle">${esc(nar ? r[0].replace(/^20/, '').replace(' ', '') : r[0])}</text>${r[2] ? `<text x="${x + w / 2}" y="${H - 5}" font-size="${nar ? 9 : 10}" fill="#7a8592" text-anchor="middle">${esc(nar ? r[2].replace(' 件', '') : r[2])}</text>` : ''}`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || '長條圖')}">${g}</svg>`;
+}
+function waterfall(items, total) {
+  const W = CW(), H = 250, L = 76, R = 8, T = 16, B = 56, n = items.length + 1, bw = (W - L - R) / n, fs = bw < 70 ? 10 : 11, per = Math.max(3, Math.floor(bw / (fs + 0.5)));
+  let run = 0; const segs = items.map(it => { const a = run; run += it[1]; return [it[0], a, run, it[1]]; });
+  const vals = segs.flatMap(s => [s[1], s[2]]).concat([0, total]); const y0 = Math.min(0, Math.min(...vals) * 1.1), y1 = Math.max(...vals) * 1.12 || 1;
+  const Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let g = `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#4b5866"/>`;
+  for (let i = 0; i <= 4; i++) { const v = y0 + (y1 - y0) * i / 4; g += `<text x="${L - 6}" y="${Y(v) + 4}" font-size="11" fill="#7a8592" text-anchor="end">${twd(v)}</text>`; }
+  const lab = (s, x, w) => { const ch = [...s], ln = []; for (let i = 0; i < ch.length && ln.length < 3; i += per) ln.push(ch.slice(i, i + per).join('')); return ln.map((t, i) => `<text x="${x + w / 2}" y="${H - 40 + i * (fs + 3)}" font-size="${fs}" fill="#4b5866" text-anchor="middle">${esc(t)}</text>`).join(''); };
+  segs.forEach((s, i) => { const x = L + i * bw + bw * .14, w = bw * .72, top = Y(Math.max(s[1], s[2])), h = Math.abs(Y(s[1]) - Y(s[2])) || 1;
+    g += `<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="2" fill="${s[3] >= 0 ? '#0b7a45' : '#b3261e'}" opacity=".8"/><text x="${x + w / 2}" y="${top - 4}" font-size="${fs}" fill="#17212b" text-anchor="middle">${twd(s[3])}</text>` + lab(s[0], x, w); });
+  const x = L + items.length * bw + bw * .14, w = bw * .72;
+  g += `<rect x="${x}" y="${Y(Math.max(0, total))}" width="${w}" height="${Math.abs(Y(0) - Y(total)) || 1}" rx="2" fill="#17212b"/><text x="${x + w / 2}" y="${Y(Math.max(0, total)) - 4}" font-size="11" font-weight="600" fill="#17212b" text-anchor="middle">${twd(total)}</text>` + lab('合計（稅前）', x, w);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="台幣報酬拆解">${g}</svg>`;
+}
+
+/* ═════════ 畫面 ═════════ */
+function render() {
+  const app = $('app'); if (!app) return;
+  if (!S.loaded) { app.innerHTML = '<div class="card"><h2>東京房地產研究</h2><p class="lead">讀取物件設定…</p></div>'; return; }
+  if (S.err) { app.innerHTML = `<div class="card"><h2>東京房地產研究</h2><p class="err">${esc(S.err)}</p></div>`; return; }
+  if (!S.cfg || S.editing) { app.innerHTML = cfgCard(); wireCfg(); return; }
+  const R = compute();
+  if (!R) { S.editing = true; render(); return; }
+  app.innerHTML = [headCard(R), valCard(R), marketCard(R), fxCard(R), pathCard(R), decCard(R), sellCard(R), sensCard(R), riskCard(R), methCard(R)].join('');
+  wireMain();
+}
+function headCard(R) {
+  const c = R.c, d = new Date();
+  const warn = [];
+  if (c.priceEst) warn.push(`購入價是估計值（${jpy(R.P)}），請按「物件設定」改成實際成交價`);
+  if (!(c.twdPaid > 0)) warn.push('沒有填當時實際付出的台幣，先用「購入價 ×（1＋諸費用）× 交屋日匯率」估算');
+  if (R.est) warn.push(`租金沒有逐筆紀錄，用淨租售比 ${nf(c.yLo, 1)}–${nf(c.yHi, 1)}%（取中間 ${nf(R.y * 100, 2)}%）每季估算`);
+  if (!R.F0) warn.push('匯率還在讀取…');
+  return `<div class="card"><div class="head"><span class="nm">${esc(c.name || '東京物件')}${c.room ? ' ' + esc(c.room) : ''}</span>
+    <span class="muted">${esc(c.addr || '')}${R.A ? ` · ${nf(R.A, 2)}㎡` : ''} · 交屋 ${esc(c.handover)}（持有 ${nf(R.yrs, 1)} 年）</span>
+    <span class="dt">分析日期 ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}｜市場資料整理至 ${MKT.asof}${S.fx && S.fx.pts.length ? `｜匯率至 ${esc(S.fx.pts[S.fx.pts.length - 1][2])}` : ''}</span></div>
+    ${warn.length ? `<div class="warnb" style="margin-top:10px">${warn.map(esc).join('<br>')}</div>` : ''}
+    <div class="kpi">
+      <div><span class="k">目前估值（日圓）</span><div class="v">${jpy(R.V)}</div><span class="s">區間 ${man(R.lo)}–${man(R.hi)}｜買進 ${man(R.P)}（${pct(R.V / R.P - 1)}）</span></div>
+      <div><span class="k">台幣總報酬（稅前）</span><div class="v ${pcls(R.gainT)}">${R.gainT == null ? '—' : twd(R.gainT)}</div><span class="s">${R.C0 ? `投入 ${twd(R.C0)}，${pct(R.gainT / R.C0)}` : ''}</span></div>
+      <div><span class="k">台幣年化報酬（IRR）</span><div class="v ${pcls(R.irrT)}">${pct(R.irrT)}</div><span class="s">日圓計 ${pct(R.irrJ)}／年</span></div>
+      <div><span class="k">日圓匯率</span><div class="v">${R.Fn ? nf(R.Fn, 4) : '—'}</div><span class="s">買進時 ${R.F0 ? nf(R.F0, 4) : '—'}（日圓 ${R.F0 && R.Fn ? pct(R.Fn / R.F0 - 1) : '—'}）</span></div>
+    </div>
+    <ul class="ins">${insights(R).map(x => `<li>${x}</li>`).join('')}</ul>
+    <div class="row"><button class="btn" id="bCfg">物件設定</button><span class="muted small">設定存在你的試算表（只有這個帳戶看得到，不放在網站上）。</span></div></div>`;
+}
+function insights(R) {
+  const o = [];
+  const pj = R.V / R.P - 1, fx = R.F0 && R.Fn ? R.Fn / R.F0 - 1 : null;
+  o.push(`以日圓計，房價估計 ${pct(pj)}，加上累計淨租金 ${jpy(R.rentJ)}，扣掉買賣成本後，日圓年化約 <b>${pct(R.irrJ)}</b>。`);
+  if (fx != null) o.push(`日圓對台幣${fx < 0 ? '貶' : '升'}了 ${pct(Math.abs(fx)).replace('+', '')}，${fx < 0 ? '吃掉一部分房價漲幅' : '額外加分'}；換成台幣後年化約 <b>${pct(R.irrT)}</b>。`);
+  if (R.dec) { const big = R.dec.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]; o.push(`影響最大的是「${big[0]}」（${twd(big[1])}）。`); }
+  const alts = []; if (R.alt['0050']) alts.push(`0050 約 ${twd(R.alt['0050'])}`); if (R.alt.SPY) alts.push(`SPY 約 ${twd(R.alt.SPY)}`);
+  if (alts.length && R.valT != null) o.push(`同一筆台幣當時若買${alts.join('、')}（只算價格、不含配息）；這個物件現在約值 ${twd(R.valT + R.rentT)}（含已收租金、扣賣出成本）。`);
+  if (R.now < R.longFrom) o.push(`現在賣適用短期稅率（${MKT.tax.short}%）；<b>${dstr(R.longFrom)} 起</b>賣才是長期（${MKT.tax.long}%），以目前估計的利得計，稅差約 ${jpy(R.taxS - R.taxL)}。`);
+  return o;
+}
+function valCard(R) {
+  const span = Math.max(R.hi * 1.06, R.P * 1.1) - Math.min(R.lo, R.P) * 0.94, base = Math.min(R.lo, R.P) * 0.94, X = v => ((v - base) / span * 100).toFixed(1);
+  const row = (name, v, rg) => `<div class="vr"><span>${esc(name)}</span><span class="tr">${rg ? `<i style="left:${X(rg[0])}%;width:${(X(rg[1]) - X(rg[0])).toFixed(1)}%"></i>` : ''}<s style="left:${X(R.P)}%" title="買進價"></s><b style="left:${X(v)}%"></b></span><span class="v">${jpy(v)}</span></div>`;
+  const opts = [['mid', '三法中間值'], ['bldg', '同棟行情'], ['ward', '區域小套房'], ['inc', '收益還原'], ['app', 'App 估值'], ['custom', '自訂']].filter(x => x[0] === 'custom' || R.pick[x[0]] > 0);
+  const c = R.c;
+  return `<div class="card"><h2>現在值多少</h2><p class="lead">用三種方法各估一次，取中間值當「目前估值」；虛線是你的買進價。上方可以改用其中一種，或自訂。</p>
+    <div class="ctl"><span>目前估值用：</span><span class="seg" id="valSeg">${opts.map(x => `<button data-v="${x[0]}" class="${S.val === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</span>
+      ${S.val === 'custom' ? `<label>自訂（萬円）<input id="cusV" type="number" step="10" value="${S.custom || Math.round(R.mid)}" style="width:110px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 6px"></label>` : ''}</div>
+    <div class="vb">${R.ests.map(e => row(e[0], e[1], e[2])).join('')}${R.pick.app ? row('App 資產負債表的估值', R.pick.app) : ''}</div>
+    <div class="tw" style="margin-top:12px"><table class="rt"><thead><tr><th>方法</th><th>怎麼算</th><th>結果</th></tr></thead><tbody>
+      ${R.pick.bldg ? `<tr><td>同棟行情</td><td>${nf(R.bNow, 1)} 萬円／㎡ × ${nf(R.A, 2)}㎡${c.bldgRange ? `（網站同棟類似戶估價 ${man(c.bldgRange[0])}–${man(c.bldgRange[1])}，${nf(c.bldgRange[2] || R.A, 2)}㎡）` : ''}</td><td>${jpy(R.pick.bldg)}</td></tr>` : ''}
+      <tr><td>區域小套房</td><td>買進價 × 千代田區 1K 平均成交價漲幅（${new Date(R.t0).getUTCFullYear()} → 2026：${pct(R.pick.ward / R.P - 1)}）</td><td>${jpy(R.pick.ward)}</td></tr>
+      ${R.pick.inc ? `<tr><td>收益還原</td><td>市場月租 ${nf(c.mktRent, 1)} 萬 × 12 ÷ 市場毛利率 ${nf(c.mktYield, 2)}%</td><td>${jpy(R.pick.inc)}</td></tr>` : ''}
+      <tr><td class="muted">參考：全區 ㎡ 單價漲幅</td><td class="muted">買進價 × 千代田區整體 ㎡ 單價漲幅（${pct(R.vW / R.P - 1)}；大坪數、新案拉高，小套房通常漲得較少）</td><td class="muted">${jpy(R.vW)}</td></tr>
+    </tbody></table></div></div>`;
+}
+function marketCard(R) {
+  const c = R.c, y0 = new Date(R.t0).getUTCFullYear(), w0 = MKT.ward.find(r => r[0] === y0) || MKT.ward[0];
+  const pts1 = MKT.ward.map(r => [Date.UTC(r[0], 6, 1), r[1] / w0[1] * 100]), pts2 = MKT.ward.map(r => [Date.UTC(r[0], 6, 1), r[2] / w0[2] * 100]);
+  const b0 = R.b0; const pb = b0 ? (c.bldg || []).map(x => [ymT(x[0]), x[1] / b0 * 100]).filter(p => isFinite(p[0])).sort((a, b) => a[0] - b[0]) : [];
+  const ch = lineChart({ label: '千代田區房價指數', series: [{ name: '千代田區 ㎡ 單價', pts: pts1, color: '#2f6aa3' }, { name: '千代田區 1K 平均', pts: pts2, color: '#0b7a45' }].concat(pb.length ? [{ name: '同棟 ㎡ 行情', pts: pb, color: '#b26b00', dots: true, wd: 2.5 }] : []),
+    xt: yearTicks(2013, 2026, 2), x0: Date.UTC(2013, 0, 1), x1: Date.UTC(2026, 11, 31), yf: v => nf(v), hl: [{ y: 100, label: `${y0} = 100`, c: '#7a8592' }], vl: [{ x: R.t0, label: '交屋' }] });
+  const q = barChart(MKT.wardQ.map(r => [r[0].replace('Q', ' Q'), r[1], r[2] + ' 件']), { label: '千代田區 每季 ㎡ 單價中位數', h: 210, y0: 100 });
+  const t = c.town;
+  return `<div class="card"><h2>地段行情走勢</h2><p class="lead">以交屋那年 = 100 比較：千代田區整體 ㎡ 單價、區內 1K 小套房平均成交價${pb.length ? '、這棟大樓的 ㎡ 行情' : ''}。2026 年是 1–11 月。</p>
+    ${ch}<div class="lgd"><span><i style="background:#2f6aa3"></i>千代田區 ㎡ 單價</span><span><i style="background:#0b7a45"></i>千代田區 1K 平均成交價</span>${pb.length ? '<span><i style="background:#b26b00"></i>同棟 ㎡ 行情</span>' : ''}</div>
+    <h3>千代田區 每季成交 ㎡ 單價中位數（萬円）</h3>${q}
+    <div class="tw"><table class="rt" style="margin-top:6px"><thead><tr><th>2026 Q2 依面積</th><th>㎡ 單價中位數</th><th>年增</th><th>件數</th></tr></thead><tbody>
+      ${MKT.wardQ2size.map(r => `<tr><td>${r[0]}</td><td>${nf(r[1], 1)} 萬</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>
+    ${t ? `<div class="note">${esc(t.label || '同町')}：${esc(t.period || '')} 成交 ${t.n || '—'} 件，㎡ 單價中位數 ${nf(t.median, 1)} 萬，一半落在 ${nf(t.iqr[0], 1)}–${nf(t.iqr[1], 1)} 萬之間${R.bNow ? `；這棟目前約 ${nf(R.bNow, 1)} 萬／㎡，比町內中位數高 ${pct(R.bNow / t.median - 1)}（2019 年築、較新）` : ''}。</div>` : ''}
+    <div class="note">每季中位數會受到當季成交的物件組成影響（新舊、大小），單季的漲跌不要過度解讀；看趨勢與年度數字比較可靠。</div></div>`;
+}
+function fxCard(R) {
+  if (!S.fx) return '<div class="card"><h2>日圓匯率</h2><p class="lead">讀取中…</p></div>';
+  if (!S.fx.pts.length) return `<div class="card"><h2>日圓匯率</h2><p class="err">讀不到匯率：${esc(S.fx.err || S.fx.note || '')}</p></div>`;
+  const from = Date.UTC(2019, 0, 1), pts = S.fx.pts.filter(p => p[0] >= from).map(p => [p[0], p[1]]);
+  const ch = lineChart({ label: '日圓兌台幣', series: [{ name: 'JPY/TWD', pts, color: '#6a4c9c' }], xt: yearTicks(2019, new Date().getFullYear()), yf: v => nf(v, 3),
+    hl: R.F0 ? [{ y: R.F0, label: `交屋 ${nf(R.F0, 4)}`, c: '#17212b' }] : [], vl: [{ x: R.t0, label: '交屋' }] });
+  const mx = Math.max(...pts.map(p => p[1])), mn = Math.min(...pts.map(p => p[1]));
+  const be = R.C0 && R.V ? (R.C0 - R.rentT) / ((R.V - R.sellJ) * 1e4) : null;
+  return `<div class="card"><h2>日圓匯率（1 日圓 = ? 台幣）</h2><p class="lead">你是用台幣買的，日圓的升貶直接影響換回台幣的價值。</p>${ch}
+    <div class="note">2019 年以來最高 ${nf(mx, 4)}、最低 ${nf(mn, 4)}；目前 ${nf(R.Fn, 4)}，比交屋時 ${pct(R.Fn / R.F0 - 1)}。${be ? `以目前估值與已收租金計，日圓要跌到 <b>${nf(be, 4)}</b> 以下，換回台幣才會虧本（不含出售稅）。` : ''}
+    <br><span class="muted">來源：${esc(S.fx.src || '')}</span></div></div>`;
+}
+function pathCard(R) {
+  if (!R.F0 || !R.C0) return '';
+  const pts = [], rentPts = [], c = R.c, bNow = R.bNow, b0 = R.b0;
+  const k = bNow && b0 && Math.abs(bNow / b0 - 1) > 0.01 ? (R.V / R.P - 1) / (bNow / b0 - 1) : null;
+  const Vt = t => k != null ? R.P * (1 + (bAt(c, t) / b0 - 1) * k) : R.P + (R.V - R.P) * (t - R.t0) / (R.now - R.t0);
+  let cum = 0, ri = 0; const rs = R.rents.slice().sort((a, b) => a.t - b.t);
+  for (let t = R.t0; t <= R.now + 1; t += 14 * DAY) {
+    while (ri < rs.length && rs[ri].t <= t) { cum += rs[ri].j * 1e4 * rs[ri].f; ri++; }
+    const f = R.F(t) || R.F0; pts.push([t, Vt(t) * 1e4 * f + cum]); rentPts.push([t, cum]);
+  }
+  pts.push([R.now, R.V * 1e4 * R.Fn + R.rentT]); rentPts.push([R.now, R.rentT]);
+  const series = [{ name: '房產（台幣市值）＋已收租金', pts, color: '#2f6aa3', area: true, base: t => at({ pts: rentPts }, t), op: .16 }, { name: '已收租金', pts: rentPts, color: '#0b7a45', area: true, op: .25, wd: 1.5 }];
+  const alt = (key, color, name) => { const r = S.ref[key]; if (!r || !r.pts.length) return; const a0 = key === 'SPY' ? at(r, R.t0) * at(S.usd, R.t0) : at(r, R.t0); if (!a0) return;
+    const p = r.pts.filter(x => x[0] >= R.t0).map(x => [x[0], R.C0 * (key === 'SPY' ? x[1] * at(S.usd, x[0]) : x[1]) / a0]); series.push({ name, pts: p, color, wd: 1.5, dash: '5 3' }); };
+  alt('0050', '#6a4c9c', '同金額買 0050'); if (S.usd && S.usd.pts.length) alt('SPY', '#b26b00', '同金額買 SPY');
+  const y0 = new Date(R.t0).getUTCFullYear();
+  const ch = lineChart({ label: '投資價值走勢（台幣）', series, xt: yearTicks(y0 + 1, new Date().getFullYear()).concat([[R.t0, dstr(R.t0).slice(0, 7)]]), yf: v => twd(v), l: 84, y0: 0, hl: [{ y: R.C0, label: `投入 ${twd(R.C0)}`, c: '#17212b' }] });
+  return `<div class="card"><h2>投資價值走勢（台幣）</h2><p class="lead">藍色＝房產換成台幣的估計市值加上已收淨租金；綠色是其中的租金部分。房價的路徑依${k != null ? '同棟行情的走勢' : '時間'}內插到目前估值，匯率用每週實際匯率。虛線是同一筆台幣當時改買 0050／SPY（只算價格，不含配息）。</p>
+    ${ch}<div class="lgd"><span><i class="ar" style="background:#2f6aa3"></i>房產市值＋租金</span><span><i class="ar" style="background:#0b7a45"></i>已收租金</span><span><i style="background:#17212b"></i>投入台幣</span>${S.ref['0050'] && S.ref['0050'].pts.length ? '<span><i style="background:#6a4c9c"></i>0050</span>' : ''}${S.ref.SPY && S.ref.SPY.pts.length ? '<span><i style="background:#b26b00"></i>SPY</span>' : ''}</div></div>`;
+}
+function decCard(R) {
+  if (!R.dec) return '';
+  const tot = R.dec.reduce((s, d) => s + d[1], 0);
+  const rows = [['投入台幣', R.C0], ['房產現值（台幣，扣賣出成本）', R.valT], ['累計淨租金（台幣）', R.rentT], ['稅前損益', R.gainT], ['若現在賣：預估出售稅（短期）', -R.taxS * 1e4 * R.Fn], ['稅後損益', R.gainT - R.taxS * 1e4 * R.Fn]];
+  return `<div class="card"><h2>報酬拆解（台幣）</h2><p class="lead">把台幣損益拆成：房價本身、日圓匯率、租金、買賣成本。</p>${waterfall(R.dec, tot)}
+    <div class="tw"><table class="rt" style="margin-top:8px"><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td class="${/損益/.test(r[0]) ? pcls(r[1]) : ''}">${twd(r[1])}</td></tr>`).join('')}</tbody></table></div>
+    <div class="note">${R.est ? `租金是用淨租售比估的：每季約 ${jpy(R.P * R.y / 4)}（已扣稅與管理費等），共 ${R.rents.length} 季。範圍 ${nf(R.c.yLo, 1)}–${nf(R.c.yHi, 1)}% 對應累計 ${jpy(R.P * R.c.yLo / 400 * R.rents.length)}–${jpy(R.P * R.c.yHi / 400 * R.rents.length)}。` : `租金用你填的 ${R.rents.length} 筆實際紀錄。`}每筆租金用收到那週的匯率換成台幣。</div></div>`;
+}
+function sellCard(R) {
+  const sc = (V, t, rate, extraQ) => { const rentJ = R.rentJ + extraQ * R.P * R.y / 4, sell = V * R.c.sellPct / 100 + (+R.c.sellFixed || 0), g = Math.max(0, V - sell - R.costJ), tax = g * rate / 100;
+    const net = V - sell - tax; return { sell, tax, net, tot: net + rentJ - R.costJ, totT: R.C0 ? (net * 1e4 * R.Fn + R.rentT + extraQ * R.P * R.y / 4 * 1e4 * R.Fn - R.C0) : null }; };
+  const q = Math.max(0, Math.round((R.longFrom - R.now) / (YR / 4)));
+  const a = sc(R.V, R.now, MKT.tax.short, 0), b = sc(R.V, R.longFrom, MKT.tax.long, q);
+  const row = (k, x, y, f) => `<tr><td>${k}</td><td>${f(x)}</td><td>${f(y)}</td></tr>`;
+  return `<div class="card"><h2>什麼時候賣比較划算（稅）</h2><p class="lead">日本對非居住者出售不動產課所得稅：交屋後到出售那年 1 月 1 日<b>超過 5 年</b>才是長期稅率。你的物件 <b>${dstr(R.longFrom)}</b> 起出售適用長期。下表假設房價、匯率都不變，只比較稅與多收的租金。</p>
+    <div class="tw"><table class="rt"><thead><tr><th></th><th>現在賣（短期 ${MKT.tax.short}%）</th><th>${dstr(R.longFrom).slice(0, 7)} 賣（長期 ${MKT.tax.long}%）</th></tr></thead><tbody>
+      ${row('售價（估）', R.V, R.V, jpy)}${row('賣出成本（仲介等）', -a.sell, -b.sell, v => jpy(v))}${row('預估出售稅', -a.tax, -b.tax, v => jpy(v))}
+      ${row('多收的淨租金', 0, q * R.P * R.y / 4, jpy)}${row('日圓總損益（含租金）', a.tot, b.tot, v => `<span class="${pcls(v)}">${jpy(v)}</span>`)}${R.C0 ? row('台幣總損益（目前匯率）', a.totT, b.totT, v => `<span class="${pcls(v)}">${twd(v)}</span>`) : ''}
+    </tbody></table></div>
+    <div class="note">出售時買方須先預扣售價的 ${MKT.tax.withhold}%，之後在日本申報多退少補；房租也有 ${MKT.tax.rentWithhold}% 預扣（你說的淨租售比已扣）。應稅利得的取得費要扣掉建物折舊，實際利得與稅額會比這裡高一些。台灣端：海外所得可能要計入個人基本稅額。實際以日本稅理士與會計師計算為準。</div></div>`;
+}
+function sensCard(R) {
+  if (!R.C0) return '';
+  const dps = [-0.2, -0.1, 0, 0.1, 0.2], fxs = []; const base = Math.round(R.Fn * 100) / 100;
+  for (let f = base - 0.03; f <= base + 0.031; f += 0.01) fxs.push(Math.round(f * 1000) / 1000);
+  const val = (dp, f) => { const V = R.V * (1 + dp), sell = V * R.c.sellPct / 100 + (+R.c.sellFixed || 0); return ((V - sell) * 1e4 * f + R.rentT - R.C0) / R.C0; };
+  const col = v => { const a = Math.min(1, Math.abs(v) / 0.4); return v >= 0 ? `rgba(11,122,69,${0.1 + a * 0.55})` : `rgba(179,38,30,${0.1 + a * 0.55})`; };
+  const near = Math.abs(fxs.reduce((b, f) => Math.abs(f - R.Fn) < Math.abs(b - R.Fn) ? f : b, fxs[0]));
+  return `<div class="card"><h2>敏感度：房價 × 匯率</h2><p class="lead">如果房價和日圓匯率各自變動，現在賣（稅前、含已收租金）的台幣總報酬會是多少。框起來的是目前。</p>
+    <div class="tw"><table class="sens"><thead><tr><th>房價 ＼ 日圓匯率</th>${fxs.map(f => `<th>${nf(f, 2)}</th>`).join('')}</tr></thead><tbody>
+    ${dps.map(dp => `<tr><th>${dp ? pct(dp, 0) : '目前估值'}</th>${fxs.map(f => { const v = val(dp, f); return `<td class="${!dp && f === near ? 'cur' : ''}" style="background:${col(v)}">${pct(v, 0)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+function riskCard(R) {
+  const k = MKT.kantei, r = MKT.rent;
+  return `<div class="card"><h2>市況觀察（截至 ${MKT.asof}）</h2>
+    <ul class="ins">
+      <li><b>都心中古價格轉弱</b>：東京カンテイ 70㎡ 換算，都心 6 區 2025 年 12 月 ${man(k[1][2])}，到 2026 年 9 月 ${man(k[3][2])}；東京 23 區 2026 年 10 月 ${man(k[7][2])}，連續 5 個月下跌（5 月以前曾連續 25 個月創新高）。</li>
+      <li><b>小套房漲得比大坪數少</b>：千代田區 2026 Q2 成交中，50㎡ 以下 ㎡ 單價中位數 ${nf(MKT.wardQ2size[0][1], 0)} 萬、年增 ${MKT.wardQ2size[0][2]}；50–70㎡ 則 ${MKT.wardQ2size[1][2]}。全區 ㎡ 單價的大漲主要來自大坪數與新案。</li>
+      <li><b>租金仍在漲、但漲速放緩</b>：23 區單身向（30㎡ 以下）平均租金 2025 年 7 月約 ${nf(r.single23[0][1] / 1e4, 1)} 萬 → 2026 年 8 月約 ${nf(r.single23[1][1] / 1e4, 1)} 萬；年增率從 1 月 ${r.yoyJan}% 降到 9 月 ${r.yoySep}%。租金上漲支撐收益還原的估值。</li>
+      <li><b>全國指數仍在高檔</b>：國交省不動產價格指數（區分所有マンション，2010 = 100）東京都 ${MKT.mlitTokyoCondo.m} 為 ${MKT.mlitTokyoCondo.v}。</li>
+      <li><b>日圓是你最大的變數</b>：房價漲幅有一部分被日圓貶值抵銷；看「敏感度」表，匯率每變動 0.01，台幣報酬大約變動 ${R.C0 ? pct((R.V - R.sellJ) * 1e4 * 0.01 / R.C0, 0) : '—'}。</li>
+    </ul></div>`;
+}
+function methCard(R) {
+  return `<div class="card"><details><summary>方法、假設與資料來源</summary>
+    <ul class="src" style="list-style:disc">
+      <li>報酬：買進時付出台幣（沒填就用購入價 ×（1＋諸費用 ${nf(R.c.costPct, 1)}%）× 交屋日匯率），每季淨租金依當時匯率換成台幣，最後以「目前估值 − 賣出成本（${nf(R.c.sellPct, 1)}% ＋ ${nf(R.c.sellFixed, 1)} 萬）」換成台幣。年化報酬是內部報酬率（IRR）。</li>
+      <li>估值：同棟 ㎡ 行情 × 面積、千代田區 1K 平均成交價的漲幅、收益還原（市場月租 × 12 ÷ 市場毛利率），三者取中間值。都是估計，實際成交價會因樓層、方位、屋況、租約而不同。</li>
+      <li>出售稅：非居住者短期 ${MKT.tax.short}%、長期 ${MKT.tax.long}%（沒有住民稅），利得未扣建物折舊。</li>
+      <li>對照組：0050、SPY 只算價格漲跌（不含配息），台幣定存以年 1.6% 估。</li>
+    </ul>
+    <ul class="src">${MKT.sources.map(s => `<li>${s[1] ? `<a href="${esc(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>` : esc(s[0])}</li>`).join('')}</ul>
+    <p class="muted small" style="margin:8px 0 0">區域資料整理於 ${MKT.asof}。同棟行情、同町成交等物件資料存在你的設定裡，可隨時在「物件設定」更新。</p></details></div>`;
+}
+
+/* ═════════ 物件設定 ═════════ */
+const FIELDS = [['name', '物件名稱', 'text'], ['room', '房號', 'text'], ['area', '專有面積（㎡）', 'number'], ['addr', '地址', 'text', 'w2'], ['handover', '交屋日', 'date'],
+  ['price', '購入價（萬円）', 'number'], ['costPct', '買進諸費用（%）', 'number'], ['twdPaid', '當時實際付出台幣（元，選填）', 'number'],
+  ['yLo', '淨租售比 下限（%）', 'number'], ['yHi', '淨租售比 上限（%）', 'number'], ['appAsset', 'App 裡的資產名稱', 'text'],
+  ['mktRent', '市場月租（萬円，收益還原用）', 'number'], ['mktYield', '市場毛利率（%）', 'number'], ['sellPct', '賣出成本（%）', 'number']];
+function cfgCard() {
+  const c = Object.assign({}, DEF, S.cfg || {});
+  return `<div class="card"><h2>東京房地產研究：物件設定</h2>
+    <p class="lead">填一次就好，存在你的試算表（這個帳戶專用，不會放到網站上）。也可以把 Claude 給你的「設定碼」整段貼到最下面。</p>
+    <div class="fg">${FIELDS.map(f => `<label class="${f[3] || ''}">${f[1]}<input id="f_${f[0]}" type="${f[2]}" step="any" value="${c[f[0]] == null ? '' : esc(c[f[0]])}"></label>`).join('')}
+      <label class="w3">同棟 ㎡ 行情（每行「年-月 萬円／㎡」，例如 2026-11 171.1）<textarea id="f_bldg">${esc((c.bldg || []).map(x => x[0] + ' ' + x[1]).join('\n'))}</textarea></label>
+      <label class="w3">實際收到的淨租金（選填；每行「年-月-日 萬円」，有填就不用租售比估）<textarea id="f_rents">${esc((c.rents || []).map(x => x[0] + ' ' + x[1]).join('\n'))}</textarea></label>
+      <label class="w3"><span><input type="checkbox" id="f_priceEst" ${c.priceEst ? 'checked' : ''}> 購入價是估計值（畫面上會提醒）</span></label>
+      <label class="w3">設定碼（貼上後按「套用設定碼」）<textarea id="f_code" placeholder='{"name":"…"}'></textarea></label></div>
+    <div class="row"><button class="btn pri" id="bSave">儲存</button><button class="btn" id="bCode">套用設定碼</button>${S.cfg ? '<button class="btn" id="bCancel">取消</button>' : ''}<span id="cfgMsg" class="small muted"></span></div></div>`;
+}
+const lines = s => String(s || '').split('\n').map(l => l.trim().split(/[\s,，]+/)).filter(p => p.length >= 2 && p[0] && isFinite(+p[1])).map(p => [p[0], +p[1]]);
+function readForm() {
+  const c = Object.assign({}, DEF, S.cfg || {});
+  FIELDS.forEach(f => { const v = $('f_' + f[0]).value.trim(); c[f[0]] = f[2] === 'number' ? (v === '' ? null : +v) : v; });
+  c.bldg = lines($('f_bldg').value); c.rents = lines($('f_rents').value); c.priceEst = $('f_priceEst').checked;
+  return c;
+}
+async function saveCfg(c) {
+  const msg = $('cfgMsg'); if (msg) msg.textContent = '儲存中…';
+  if (!(c.price > 0) || !ymT(c.handover)) { if (msg) msg.textContent = '至少要填購入價與交屋日'; return; }
+  try { await rpc('api_labSet', [S.acct, TOOL, c]); S.cfg = c; S.editing = false; render(); }
+  catch (e) { if (msg) msg.textContent = '儲存失敗：' + e.message; }
+}
+function wireCfg() {
+  $('bSave').onclick = () => saveCfg(readForm());
+  $('bCode').onclick = () => { let o; try { o = JSON.parse($('f_code').value); } catch (e) { $('cfgMsg').textContent = '設定碼格式不對'; return; } saveCfg(Object.assign({}, DEF, S.cfg || {}, o)); };
+  if ($('bCancel')) $('bCancel').onclick = () => { S.editing = false; render(); };
+}
+function wireMain() {
+  $('bCfg').onclick = () => { S.editing = true; render(); window.scrollTo(0, 0); };
+  const seg = $('valSeg'); if (seg) seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.val = b.dataset.v; render(); };
+  const cu = $('cusV'); if (cu) cu.onchange = () => { S.custom = +cu.value || null; render(); };
+}
+if (window.__treTest) window.__treTest({ S, MKT, compute, xirr, at, bAt, render });
+</script>
+</body>
+</html>
