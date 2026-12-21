@@ -670,7 +670,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.104';
+const APP_UI_VER = '3.105';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2049,7 +2049,7 @@ function bsHtml(bs) {
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   bs.cats.forEach(c => {
     const open = !closed.has(c.cat), liab = c.cat === '負債';
-    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${c.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}${liab ? '' : `<span class="bsm">${pctOf(c.v)}</span>`}</td><td>${liab ? '' : pctOf(c.v)}</td></tr>`;
+    h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}${liab ? '' : `<span class="bsm">${pctOf(c.v)}</span>`}</td><td>${liab ? '' : pctOf(c.v)}</td></tr>`;
     if (!open) return;
     c.rows.forEach(r => {
       const a = r.a, md = manualish(r.ra) && r.ra.mdate;
