@@ -678,7 +678,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.100';
+const APP_UI_VER = '3.101';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2208,22 +2208,22 @@ function custBsHtml(bs) {
   let first = true;
   secs.forEach(x => {
     const key = 'ctype:' + x.t, open = !closed.has(key);
-    h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="${esc(key)}"><td class="l"><span class="dot" style="background:${x.color}"></span>${esc(x.t)} <small class="muted">${x.gs.length} 處 ${open ? '▾' : '▸'}</small></td>${valTd(x.v)}</tr>`;
+    h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="${esc(key)}"><td class="l"><span class="dot" style="background:${x.color}"></span>${esc(x.t)} <small class="muted">${open ? '▾' : '▸'}</small></td>${valTd(x.v)}</tr>`;
     first = false;
     if (!open) return;
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
-      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
       if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
     });
   });
   if (un) { const open = !closed.has('cust:__un');
-    h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="cust:__un"><td class="l"><span class="dot" style="background:#c3c9d1"></span>未分配 <small class="muted">${un.rows.length} 項 ${open ? '▾' : '▸'}</small></td>${valTd(un.v)}</tr>`;
+    h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="cust:__un"><td class="l"><span class="dot" style="background:#c3c9d1"></span>未分配 <small class="muted">${open ? '▾' : '▸'}</small></td>${valTd(un.v)}</tr>`;
     first = false;
     if (open) un.rows.forEach(r => { h += itemRow(r, false, true); }); }
   const lb = bs.cats.find(c => c.cat === '負債');
   if (lb) { const open = !closed.has('負債');
-    h += (first ? '' : gap) + `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${lb.rows.length} 項 ${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
+    h += (first ? '' : gap) + `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
     if (open) lb.rows.forEach(r => { h += `<tr class="it liab" data-act="bsEdit" data-asset="${esc(r.a.name)}"><td class="l">${logo(r.a.name, 16)} ${esc(r.a.name)}${r.ra.note ? ` <small class="bsnote">${esc(r.ra.note)}</small>` : ''}</td><td>${fq(r.q, r.a.name)}</td><td></td><td>${r.v === null ? '—' : '−' + fusd(r.v)}</td><td></td></tr>`; }); }
   h += gap;
   h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td></tr>`;
