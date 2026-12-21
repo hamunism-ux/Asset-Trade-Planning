@@ -670,7 +670,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.105';
+const APP_UI_VER = '3.106';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -751,7 +751,7 @@ const fusd = (v, a) => { if (v === null || v === undefined || !isFinite(v)) retu
 const ccyName = c => ({ USD: '美元', CNY: '人民幣', TWD: '台幣', HKD: '港幣' })[c] || c;
 // 數量單位：資產有設定（例如 張、股）就用它，否則用資產名稱
 // 數量單位：資產有設就用設定的；沒設時股票、ETF 用「股」，其他（加密貨幣、黃金…）用資產名稱
-const unitOf = n => { const a = A.am[n]; if (a && a.unit) return a.unit; const c = a ? catOf(a) : ''; return c === '股票' || c === 'ETF' ? '股' : n; };
+const unitOf = n => { const a = A.am[n]; if (a && a.unit) return a.unit; const c = a ? catOf(a) : ''; return c === '股票' ? '股' : n; };
 const fpct = (v, plus) => (v === null || v === undefined || !isFinite(v)) ? '—' : ((v > 0 && plus !== false) ? '+' : '') + (v * 100).toFixed(1) + '%';
 const compact = v => {
   const a = Math.abs(v);
@@ -1918,7 +1918,7 @@ function nwPts() {
   const c = A.totCcy, k = x => c === 'USD' ? 1 : (x.fx && x.fx[c]) || null;
   return (A.raw.snaps || []).filter(x => x.acct === A.acct && k(x)).map(x => {
     const f = k(x), cats = {};
-    Object.keys(x.cats || {}).forEach(cn => cats[cn] = x.cats[cn] * f);
+    Object.keys(x.cats || {}).forEach(cn => { const k2 = cn === 'ETF' ? '股票' : cn; cats[k2] = (cats[k2] || 0) + x.cats[cn] * f; });
     return { d: x.d, t: Date.parse(x.d + 'T12:00:00'), net: x.net * f, tot: x.tot * f, liab: x.liab * f, cats: cats, src: x.src,
       pe: x.pe ? (x.pe[c] !== undefined ? x.pe[c] : (x.pe.USD || 0) * f) : null };
   }).sort((a, b) => a.t - b.t);
@@ -2005,9 +2005,9 @@ function nwWire() {
 }
 
 // ═════════════ 資產負債表 ═════════════
-const CATS = ['現金', '股票', 'ETF', '加密貨幣', '基金', '貴金屬', '不動產', '負債'];   // 資產負債表、走勢圖、匯出都照這個順序
-const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', 'ETF': '#6ea6dc', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#9aa3b2' };
-const catOf = a => (a && CATS.indexOf(a.cat) >= 0) ? a.cat : (a && a.cg ? '加密貨幣' : '股票');
+const CATS = ['現金', '股票', '加密貨幣', '基金', '貴金屬', '不動產', '負債'];   // ETF 併進股票（v3.106）   // 資產負債表、走勢圖、匯出都照這個順序
+const CAT_COLOR = { '加密貨幣': '#e3a03a', '股票': '#3b6fd8', '基金': '#8e6bbf', '貴金屬': '#c9a227', '現金': '#4caf7a', '不動產': '#a1887f', '負債': '#9aa3b2' };
+const catOf = a => (a && String(a.cat || '').toUpperCase() === 'ETF') ? '股票' : (a && CATS.indexOf(a.cat) >= 0) ? a.cat : (a && a.cg ? '加密貨幣' : '股票');
 const manualish = a => ['基金', '不動產'].indexOf(catOf(a)) >= 0 || (a.manual > 0 && ['現金', '負債'].indexOf(catOf(a)) < 0);
 const fmtC = (v, c, dp) => (v === null || v === undefined || !isFinite(v)) ? '—' : (v < 0 ? '−' : '') + (SYM[c] || c + ' ') + nf(Math.abs(v), dp !== undefined ? dp : (Math.abs(v) >= 100 ? 0 : 2));
 const cashLike = c => c === '現金' || c === '負債';

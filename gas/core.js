@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.105';
+const APP_VER = '3.106';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -367,6 +367,7 @@ function api_load() {
   try { backfillRealFromFills_(); } catch (e) { console.warn('backfill real', e); }
   try { unifyHoldings_(); } catch (e) { console.warn('unify holdings', e); }
   try { lotToShares_(); } catch (e) { console.warn('lot to shares', e); }
+  try { etfToStock_(); } catch (e) { console.warn('etf to stock', e); }
   const settings = readSettings_();
   const ai = aiCfg_();
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
@@ -1516,8 +1517,8 @@ function readAssetRows_() {
   })).filter(a => a.name);
 }
 // 資產類別：資產總覽的「資產負債表」依此分組；負債會從總資產扣掉
-const CATS = ['加密貨幣', '股票', 'ETF', '基金', '貴金屬', '現金', '不動產', '負債'];
-function normCat_(c, cg) { c = str_(c); return CATS.indexOf(c) >= 0 ? c : (str_(cg) ? '加密貨幣' : '股票'); }
+const CATS = ['加密貨幣', '股票', '基金', '貴金屬', '現金', '不動產', '負債'];   // ETF 併進股票（v3.106）
+function normCat_(c, cg) { c = str_(c); if (c.toUpperCase() === 'ETF') return '股票'; return CATS.indexOf(c) >= 0 ? c : (str_(cg) ? '加密貨幣' : '股票'); }
 function dateStr_(v) {
   if (v instanceof Date) return Utilities.formatDate(v, ss_().getSpreadsheetTimeZone() || 'Asia/Taipei', 'yyyy-MM-dd');
   const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(str_(v));
@@ -2495,7 +2496,7 @@ function snapRows_() {
     const j = v => { try { return JSON.parse(v || 'null'); } catch (e) { return null; } };
     return { d: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : str_(r[0]), acct: str_(r[1]),
       net: num_(r[5]), tot: num_(r[6]), liab: num_(r[7]), fx: { USD: 1, TWD: num_(r[8]), CNY: num_(r[9]), HKD: num_(r[10]), JPY: num_(r[11]) },
-      pe: j(r[12]), cats: j(r[13]) || {}, det: j(r[14]) || [], at: ms_(r[15]), src: str_(r[16]) };
+      pe: j(r[12]), cats: mergeEtfCat_(j(r[13]) || {}), det: j(r[14]) || [], at: ms_(r[15]), src: str_(r[16]) };
   }).filter(x => x.d && x.acct && x.net !== null);
 }
 /** 給網頁的走勢資料（不含明細，避免太大） */
@@ -2551,6 +2552,27 @@ function unifyHoldings_() {
  *       掛單（價格 ÷1000、數量 ×1000）、淨資產快照明細（數量 ×1000、單價 ÷1000，市值不變），並清掉這些資產的歷史價格快取。
  * 改之前把受影響的列備份到隱藏工作表「_備份_張改股」。做過一次就不再做（指令碼屬性 LOT_TO_SHARE_1）。
  */
+/** 舊快照的類別明細裡有 ETF：併進股票（v3.106 起 ETF 不再是獨立類別） */
+function mergeEtfCat_(c) {
+  if (!c || c.ETF === undefined) return c;
+  const o = Object.assign({}, c); o['股票'] = (Number(o['股票']) || 0) + (Number(o.ETF) || 0); delete o.ETF; return o;
+}
+/** 一次性：資產工作表裡類別寫成 ETF 的改成「股票」（讀取時本來就會當股票，這裡只是讓工作表本身一致） */
+function etfToStock_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ETF_TO_STOCK_1')) return 0;
+  const sh = ss_().getSheetByName(SH.ASSET);
+  let n = 0;
+  const col = KEYS.ASSET.indexOf('cat') + 1;
+  if (col < 1) return 0;
+  if (sh && sh.getLastRow() > 1) {
+    const rg = sh.getRange(2, col, sh.getLastRow() - 1, 1), v = rg.getValues();
+    v.forEach(r => { if (String(r[0]).trim().toUpperCase() === 'ETF') { r[0] = '股票'; n++; } });
+    if (n) rg.setValues(v);
+  }
+  props.setProperty('ETF_TO_STOCK_1', String(Date.now()));
+  return n;
+}
 function lotToShares_() {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('LOT_TO_SHARE_1')) return '';
