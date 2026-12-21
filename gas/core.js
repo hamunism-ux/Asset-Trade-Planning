@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.98';
+const APP_VER = '3.99';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1546,7 +1546,11 @@ function readAssets_() {
   const isMetal = a => !!metalCode_(a);
   const cg = cgPrices_(rows.filter(a => !isMetal(a)).map(a => a.cg).filter(Boolean));
   const stale = !!(cg.__meta && cg.__meta.stale);
-  const alt = stale ? altPrices_(rows.filter(a => a.cg && !isMetal(a) && !(a.manual > 0)).map(a => a.name)) : {};
+  // CoinGecko 沒給到價格的加密貨幣（整批限流，或這個 ID 沒資料）→ Kraken／Coinbase → 小幣備援
+  const cgMiss = a => !isMetal(a) && !(a.manual > 0) && (a.cg || (a.cat === '加密貨幣' && !a.gf)) && (stale || !(a.cg && cg[a.cg] && cg[a.cg][a.ccy.toLowerCase()] > 0));
+  const alt = rows.some(cgMiss) ? altPrices_(rows.filter(cgMiss).map(a => a.name)) : {};
+  const scList = rows.filter(a => cgMiss(a) && !(alt[a.name] > 0));
+  const sc = scList.length ? smallCoinPrices_(scList.map(a => ({ name: a.name, cg: a.cg }))) : {};
   const metals = metalPrices_(rows.filter(a => !(a.manual > 0)).map(metalCode_).filter(Boolean));
   let fx = null;
   const toCcy = (usd, ccy) => { if (ccy === 'USD') return usd; if (fx === null) fx = fxLatest_() || {}; return fx[ccy] > 0 ? usd * fx[ccy] : null; };
@@ -1558,9 +1562,11 @@ function readAssets_() {
     if (a.manual > 0) { price = a.manual; source = '手動'; }
     else if (mp && !mp.stale && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src; at = mp.at || now; }
     else if (c && !stale) { price = c; source = 'CoinGecko'; at = (cg.__meta && cg.__meta.at) || now; }
-    else if (a.cg && alt[a.name] > 0 && toCcy(alt[a.name], a.ccy) > 0) { price = toCcy(alt[a.name], a.ccy); source = (alt.__src && alt.__src[a.name]) || 'Kraken'; at = alt.__at || now; }
+    else if (cgMiss(a) && alt[a.name] > 0 && toCcy(alt[a.name], a.ccy) > 0) { price = toCcy(alt[a.name], a.ccy); source = (alt.__src && alt.__src[a.name]) || 'Kraken'; at = alt.__at || now; }
+    else if (cgMiss(a) && sc[a.name] > 0 && !(sc.__old && sc.__old[a.name]) && toCcy(sc[a.name], a.ccy) > 0) { price = toCcy(sc[a.name], a.ccy); source = sc.__src[a.name]; at = sc.__at || now; }
     else if (a.gfPrice > 0) { price = a.gfPrice; source = 'GOOGLEFINANCE'; at = now; }
     else if (c) { price = c; source = 'CoinGecko（舊資料）'; asOf = cg.__meta.at ? new Date(cg.__meta.at).toISOString() : ''; }
+    else if (cgMiss(a) && sc[a.name] > 0 && toCcy(sc[a.name], a.ccy) > 0) { price = toCcy(sc[a.name], a.ccy); source = sc.__src[a.name]; asOf = sc.__old && sc.__old[a.name] ? new Date(sc.__old[a.name]).toISOString() : ''; }
     else if (mp && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src + '（舊資料）'; asOf = mp.at ? new Date(mp.at).toISOString() : ''; }
     const o = { name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit, cat: a.cat, mdate: a.mdate, price: price, source: source };
     if (asOf) { o.stale = asOf; at = new Date(asOf).getTime() || null; }
@@ -1679,6 +1685,49 @@ function altPrices_(names) {
   }
   out.__at = Date.now();
   try { cache.put(key, JSON.stringify(out), 120); } catch (e) { /* 無所謂 */ }
+  return out;
+}
+
+/** 小幣備援（Kraken／Coinbase 沒上架的，例如 HNS）：CoinPaprika（代號-CoinGecko ID）→ MEXC → CoinEx（USDT 報價當美元）。
+ *  回 { 名稱: 美元價, __src: {名稱: 來源}, __at }；都抓不到時用上次成功的價格並標 __old */
+function smallCoinPrices_(items) {
+  items = items.filter(x => /^[A-Za-z0-9]{2,10}$/.test(String(x.name || '')));
+  if (!items.length) return {};
+  const cache = CacheService.getScriptCache();
+  const key = 'sc:' + items.map(x => x.name + '=' + (x.cg || '')).sort().join(',');
+  const hit = cache.get(key);
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* 重抓 */ } }
+  const out = { __src: {}, __old: {} };
+  const set = (n, p, src) => { if (p > 0 && !(out[n] > 0)) { out[n] = p; out.__src[n] = src; } };
+  const fetchAll = reqs => { try { return UrlFetchApp.fetchAll(reqs); } catch (e) { return reqs.map(() => null); } };
+  const json = r => { try { return r && r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null; } catch (e) { return null; } };
+  const left = () => items.filter(x => !(out[x.name] > 0));
+  // CoinPaprika：代碼多半是「代號-名稱」，名稱和 CoinGecko ID 常常一樣（hns-handshake）；回來的代號要對得上才採用
+  const pp = items.filter(x => /^[a-z0-9-]+$/.test(x.cg || ''));
+  if (pp.length) {
+    const rs = fetchAll(pp.map(x => ({ url: 'https://api.coinpaprika.com/v1/tickers/' + encodeURIComponent(x.name.toLowerCase() + '-' + x.cg) + '?quotes=USD', muteHttpExceptions: true })));
+    pp.forEach((x, i) => { const j = json(rs[i]); if (j && String(j.symbol || '').toUpperCase() === x.name.toUpperCase() && j.quotes && j.quotes.USD) set(x.name, +j.quotes.USD.price, 'CoinPaprika'); });
+  }
+  let l = left();
+  if (l.length) {
+    const rs = fetchAll(l.map(x => ({ url: 'https://api.mexc.com/api/v3/ticker/price?symbol=' + x.name.toUpperCase() + 'USDT', muteHttpExceptions: true })));
+    l.forEach((x, i) => { const j = json(rs[i]); if (j && j.price) set(x.name, +j.price, 'MEXC（USDT）'); });
+  }
+  l = left();
+  if (l.length) {
+    const rs = fetchAll(l.map(x => ({ url: 'https://api.coinex.com/v2/spot/ticker?market=' + x.name.toUpperCase() + 'USDT', muteHttpExceptions: true })));
+    l.forEach((x, i) => { const j = json(rs[i]), d = j && j.code === 0 && j.data && j.data[0]; if (d && d.last) set(x.name, +d.last, 'CoinEx（USDT）'); });
+  }
+  out.__at = Date.now();
+  const props = PropertiesService.getScriptProperties();
+  let last = {}; try { last = JSON.parse(props.getProperty('scLast') || '{}'); } catch (e) { last = {}; }
+  let changed = false;
+  items.forEach(x => {
+    if (out[x.name] > 0) { last[x.name] = { usd: out[x.name], src: out.__src[x.name], at: out.__at }; changed = true; }
+    else if (last[x.name] && last[x.name].usd > 0) { out[x.name] = last[x.name].usd; out.__src[x.name] = last[x.name].src + '（舊資料）'; out.__old[x.name] = last[x.name].at; }
+  });
+  if (changed) { try { props.setProperty('scLast', JSON.stringify(last)); } catch (e) { /* 無所謂 */ } }
+  try { cache.put(key, JSON.stringify(out), 180); } catch (e) { /* 無所謂 */ }
   return out;
 }
 
@@ -2938,6 +2987,8 @@ function phGet_(a, asset, force, custom) {
   tryP('yahoo', () => phYahoo_(a));
   if (thin() && crypto) tryP('kraken', () => phKraken_(a));
   if (thin() && crypto && a.cg) tryP('cg', () => phCoinGecko_(a));
+  if (thin() && crypto && a.cg) tryP('paprika', () => phPaprika_(a));
+  if (thin() && crypto) tryP('mexc', () => phMexc_(a));
   if (thin() && metal === 'XAU') tryP('paxg', () => phKraken_(a, 'PAXG'));
   if (thin() && !crypto) { const tc = phTencentCode_(a); if (tc) tryP('tencent', () => phTencent_(a, tc)); }
   if (thin() && !crypto) { const tw = phTwCode_(a); if (tw) tryP('finmind', () => phFinMind_(a, tw)); }
@@ -3087,6 +3138,33 @@ function phCoinGecko_(a) {
   if (!j || !j.prices) throw new Error('無資料');
   const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
   return { source: 'CoinGecko（最近一年，每週）', points: phWeekly_(j.prices.map(p => [Utilities.formatDate(new Date(p[0]), tz, 'yyyy-MM-dd'), p[1]])) };
+}
+/** CoinPaprika 歷史（免金鑰：最近一年、每日）；代碼用「代號-CoinGecko ID」 */
+function phPaprika_(a) {
+  if (!/^[A-Za-z0-9]{2,10}$/.test(a.name) || !/^[a-z0-9-]+$/.test(a.cg || '')) return null;
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const start = Utilities.formatDate(new Date(Date.now() - 360 * 864e5), 'UTC', 'yyyy-MM-dd');
+  const url = 'https://api.coinpaprika.com/v1/tickers/' + encodeURIComponent(a.name.toLowerCase() + '-' + a.cg) + '/historical?start=' + start + '&interval=1d&quote=usd';
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+  const j = JSON.parse(res.getContentText());
+  if (!Array.isArray(j) || !j.length) throw new Error('無資料');
+  const pairs = j.map(r => [Utilities.formatDate(new Date(r.timestamp), tz, 'yyyy-MM-dd'), +r.price]);
+  if (a.ccy !== 'USD') { const fx = fxLatest_(); if (fx && fx[a.ccy]) pairs.forEach(p => { p[1] = p[1] * fx[a.ccy]; }); }
+  return { source: 'CoinPaprika（最近一年，每週）', points: phWeekly_(pairs) };
+}
+/** MEXC 週 K（對 USDT，當美元），給 Kraken／CoinGecko 沒有的小幣 */
+function phMexc_(a) {
+  const base = String(a.name || '').toUpperCase();
+  if (!/^[A-Z0-9]{2,10}$/.test(base)) return null;
+  const res = UrlFetchApp.fetch('https://api.mexc.com/api/v3/klines?symbol=' + base + 'USDT&interval=1W&limit=1000', { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
+  const j = JSON.parse(res.getContentText());
+  if (!Array.isArray(j) || !j.length) throw new Error('無資料');
+  const tz = ss_().getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const pairs = j.map(r => [Utilities.formatDate(new Date(+r[0]), tz, 'yyyy-MM-dd'), +r[4]]);
+  if (a.ccy !== 'USD') { const fx = fxLatest_(); if (fx && fx[a.ccy]) pairs.forEach(p => { p[1] = p[1] * fx[a.ccy]; }); }
+  return { source: 'MEXC（' + base + '/USDT，每週）', points: phWeekly_(pairs) };
 }
 /** 取出代碼：GOOGLEFINANCE("X") 運算式取第一個 X，否則就是代碼欄本身 */
 function phTicker_(a) {

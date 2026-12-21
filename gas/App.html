@@ -671,7 +671,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.98';
+const APP_UI_VER = '3.99';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2505,7 +2505,7 @@ function openBsAdd() {
     if (!name || q === null) return toast('請填名稱與數量', true);
     const cash = cat === '現金' || cat === '負債';
     const cfg = { ccy: ccy, unit: $('nU').value.trim() || (cash ? ccy : ''), qd: cash ? 0 : 4, pd: cash ? 0 : 2, manual: cash ? 1 : (p > 0 ? p : '') };
-    if (!cash && g) { if (/^[a-z0-9-]+$/.test(g)) cfg.cg = g; else cfg.gf = g; }
+    if (!cash && g) { if (/^[a-z0-9-]+$/.test(g) || (cat === '加密貨幣' && /^[A-Za-z0-9-]+$/.test(g))) cfg.cg = g.toLowerCase(); else cfg.gf = g; }
     if (!cash && !g && !(p > 0) && !A.am[name] && !A.am[name.toUpperCase()]) return toast('請填單價，或填 GOOGLEFINANCE 代碼／CoinGecko ID', true);
     closeModal();
     const note = $('nM').value.trim();
