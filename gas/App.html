@@ -671,7 +671,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.97';
+const APP_UI_VER = '3.98';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -739,7 +739,9 @@ const nf = (v, d) => (v === null || v === undefined || !isFinite(v)) ? '—' : N
 const qdOf = a => (A.am[a] ? A.am[a].qd : 4);
 const pdOf = a => (A.am[a] ? A.am[a].pd : 2);
 const fq = (v, a) => nf(v, qdOf(a));
-const fp = (v, a) => nf(v, pdOf(a));
+// 價格：照資產設定的小數位；低於 0.1 的（像 HNS 約 0.0016）自動多給幾位，至少看得到 3 位有效數字
+const pxDec = (v, d) => { const x = Math.abs(v); return x > 0 && x < 0.1 ? Math.max(d, Math.min(8, Math.ceil(-Math.log10(x)) + 2)) : d; };
+const fp = (v, a) => nf(v, pxDec(v, pdOf(a)));
 // 價格帶幣別符號；以「張」等非一般單位計價的資產，在現價後面標上 /張
 const fpx = (v, a) => { if (v === null || v === undefined || !isFinite(v)) return '—'; const c = ccyFor(a); return (SYM[c] || c + ' ') + fp(v, a); };
 const perUnit = n => { const u = A.am[n] && A.am[n].unit; return u && u !== n && u !== '股' && !/^[A-Z]{2,6}$/.test(u) ? `<small class="pu">/${esc(u)}</small>` : ''; };

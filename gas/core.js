@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.97';
+const APP_VER = '3.98';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -849,7 +849,7 @@ function aiContext_(acct, asset) {
     os.slice(0, 150).forEach(o => L.push(`${o.price} | ${o.qty} | ${o.status} | ${cur ? ((o.price / cur - 1) * 100).toFixed(1) + '%' : ''}`));
     if (os.length > 150) L.push(`…（其餘 ${os.length - 150} 張省略）`);
   });
-  const sum2 = side => { const l = logs.filter(x => str_(x.side) === side); const q = l.reduce((x, t) => x + (num_(t.qty) || 0), 0), v = l.reduce((x, t) => x + (num_(t.qty) || 0) * (num_(t.price) || 0), 0); return `${l.length} 筆，數量 ${round_(q, a.qd)}，金額 ${Math.round(v)} ${a.ccy}${q ? '，均價 ' + round_(v / q, a.pd) : ''}`; };
+  const sum2 = side => { const l = logs.filter(x => str_(x.side) === side); const q = l.reduce((x, t) => x + (num_(t.qty) || 0), 0), v = l.reduce((x, t) => x + (num_(t.qty) || 0) * (num_(t.price) || 0), 0); return `${l.length} 筆，數量 ${round_(q, a.qd)}，金額 ${Math.round(v)} ${a.ccy}${q ? '，均價 ' + pxRound_(v / q, a.pd) : ''}`; };
   L.push(`\n成交紀錄：賣出 ${sum2('賣')}；買入 ${sum2('買')}。（沒有日期的是 2026 年以前從原表匯入的）`);
   const recent = logs.filter(l => l.time instanceof Date).sort((x, y) => y.time - x.time).slice(0, 10);
   if (recent.length) { L.push('最近成交：'); recent.forEach(l => L.push(`${fmtD(l.time)} ${str_(l.side)} ${num_(l.qty)} @ ${num_(l.price)}`)); }
@@ -866,9 +866,9 @@ function aiContext_(acct, asset) {
     const fiat = reals.filter(r => realKind_(r.kind, r.note) === '法幣');
     const net = v(fiat.filter(r => str_(r.side) === '買')) - v(fiat.filter(r => str_(r.side) === '賣'));
     const gain = q(reals.filter(r => realKind_(r.kind, r.note) === '收益' && str_(r.side) === '買'));
-    L.push(`\n真實交易紀錄（使用者實際成交的買賣，含掛單以外的交易）：買入 ${rb.length} 筆 ${round_(q(rb), a.qd)}（均價 ${q(rb) ? round_(v(rb) / q(rb), a.pd) : '-'}）；賣出 ${rs.length} 筆 ${round_(q(rs), a.qd)}（均價 ${q(rs) ? round_(v(rs) / q(rs), a.pd) : '-'}）；淨部位 ${round_(q(rb) - q(rs), a.qd)} ${asset}；法幣淨投入（只算用錢買賣，不含幣幣交換與轉帳）${net > 0 ? round_(net, 0) + ' ' + a.ccy : '已全部回本（多收回 ' + round_(-net, 0) + ' ' + a.ccy + '）'}${gain ? '；其中額外取得（質押收益、空投、贈與，零成本）' + round_(gain, a.qd) + ' ' + asset : ''}`);
+    L.push(`\n真實交易紀錄（使用者實際成交的買賣，含掛單以外的交易）：買入 ${rb.length} 筆 ${round_(q(rb), a.qd)}（均價 ${q(rb) ? pxRound_(v(rb) / q(rb), a.pd) : '-'}）；賣出 ${rs.length} 筆 ${round_(q(rs), a.qd)}（均價 ${q(rs) ? pxRound_(v(rs) / q(rs), a.pd) : '-'}）；淨部位 ${round_(q(rb) - q(rs), a.qd)} ${asset}；法幣淨投入（只算用錢買賣，不含幣幣交換與轉帳）${net > 0 ? round_(net, 0) + ' ' + a.ccy : '已全部回本（多收回 ' + round_(-net, 0) + ' ' + a.ccy + '）'}${gain ? '；其中額外取得（質押收益、空投、贈與，零成本）' + round_(gain, a.qd) + ' ' + asset : ''}`);
     const rr = reals.filter(r => r.time instanceof Date).sort((x, y) => y.time - x.time).slice(0, 8);
-    if (rr.length) { L.push('最近真實交易：'); rr.forEach(r => L.push(`${fmtD(r.time)} ${str_(r.side)} ${num_(r.qty)} @ ${round_(px(r), a.pd)}${str_(r.note) ? '（' + str_(r.note).slice(0, 30) + '）' : ''}`)); }
+    if (rr.length) { L.push('最近真實交易：'); rr.forEach(r => L.push(`${fmtD(r.time)} ${str_(r.side)} ${num_(r.qty)} @ ${pxRound_(px(r), a.pd)}${str_(r.note) ? '（' + str_(r.note).slice(0, 30) + '）' : ''}`)); }
   }
   const note = (st.notes[acct] || '').trim();
   L.push(`\n使用者的策略筆記：${note ? '\n' + note.slice(0, 2000) : '（無）'}`);
@@ -1316,6 +1316,9 @@ function api_updateAssetInfo(name, info) {
 }
 
 /** 資產總覽「＋ 新增」：新增一個項目（或設定既有資產）並設定這個帳戶的持有數量 */
+/** 價格四捨五入：低於 0.1 的自動多留幾位（至少 3 位有效數字），小幣才不會變成 0 */
+function pxRound_(v, pd) { const x = Math.abs(Number(v) || 0); return round_(v, x > 0 && x < 0.1 ? Math.max(pd, Math.min(8, Math.ceil(-Math.log10(x)) + 2)) : pd); }
+
 function api_addPortfolioItem(acct, item) {
   if (!item || !str_(item.name)) throw new Error('請填名稱');
   if (num_(item.qty) === null) throw new Error('請填數量');
