@@ -678,7 +678,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.103';
+const APP_UI_VER = '3.104';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2051,7 +2051,7 @@ function bsHtml(bs) {
     if (by !== 'cust') return h + '</div>';
     // 沒有持倉也能先建立保管處
     const cl = custOf().list, cnt = CUST_TYPES.map(t => [t, cl.filter(c => c.type === t).length]).filter(x => x[1]);
-    return h + `<div class="custEmpty"><button class="btn sm" data-act="custMgr">管理保管處</button><span class="muted small">${cl.length ? `已設定 ${cl.length} 處保管處（${cnt.map(x => `${x[0]} ${x[1]}`).join('、')}）。新增資產後，點資產就能填它放在哪裡。` : '可以先建立這個帳戶的銀行、券商、交易所、錢包，之後新增資產時再填放在哪裡。'}</span></div></div>`;
+    return h + `<div class="custEmpty"><button class="btn sm primary" data-act="custMgr">管理保管處</button><span class="muted small">${cl.length ? `已設定 ${cl.length} 處保管處（${cnt.map(x => `${x[0]} ${x[1]}`).join('、')}）。新增資產後，點資產就能填它放在哪裡。` : '可以先建立這個帳戶的銀行、券商、交易所、錢包，之後新增資產時再填放在哪裡。'}</span></div></div>`;
   }
   h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
@@ -2233,7 +2233,7 @@ function custBsHtml(bs) {
   if (G.over.length) notes.push('分配的數量比持有還多（請點資產修正）：' + G.over.map(o => `${esc(o.r.a.name)} 多 ${fq(o.extra, o.r.a.name)}`).join('、'));
   if (G.empty.length) notes.push('目前沒有放資產的保管處：' + G.empty.map(g => esc(g.c.name)).join('、'));
   const sug = G.has ? custSuggest(bs).length : 0;
-  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><button class="btn sm" data-act="custMgr">管理保管處</button>${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}</div>`;
+  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><button class="btn sm primary" data-act="custMgr">管理保管處</button>${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}</div>`;
 }
 /** 管理保管處：名稱、類型、備註；新增、刪除、排序 */
 function openCustMgr(after) {
@@ -2274,7 +2274,7 @@ function openCustMgr(after) {
       <select data-i="${i}" data-k="loc" title="所在地">${locOpts(c)}</select>
       <select data-i="${i}" data-k="type" title="類別（改了會移到那一區）">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <span class="cmb"><button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button><button class="btn sm danger" data-m="del:${i}">刪除</button></span>
-      ${c.hideNote ? `<div class="cmnh">備註已隱藏${String(c.note || '').trim() ? `（${String(c.note).trim().length} 字）` : ''}，資產負債表上也不顯示</div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
+      ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${addrHtml(i)}
       ${u.length ? `<small class="muted cmu">放著：${esc(u.join('、'))}</small>` : ''}</div>`;
   };
