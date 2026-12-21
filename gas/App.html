@@ -155,6 +155,8 @@
   .cmr { display: grid; grid-template-columns: minmax(0,1fr) 200px 104px auto; gap: 6px; align-items: center; padding: 2px 0 8px; border-bottom: 1px solid var(--line2); }
   .cmr textarea { grid-column: 1 / 4; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; resize: vertical; min-height: 32px; line-height: 1.45; width: 100%; box-sizing: border-box; overflow-y: auto; }
   .cmr.ask .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .bs .eyeb { display: inline-flex; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; color: var(--ink2); }
+  .bs .eyeb.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
   .cmtop { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; } .cmtop h3 { margin: 0 auto 0 0; } .cmtop > .muted { font-size: 12px; margin-left: auto; }
   .cmr .cmnt { white-space: nowrap; align-self: start; } .cmr .cmnh { grid-column: 1 / 4; font-size: 12.5px; color: var(--muted); padding: 6px 2px; }
@@ -670,7 +672,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.107';
+const APP_UI_VER = '3.108';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2036,7 +2038,7 @@ const shortDay = t => { if (!t) return ''; const d = new Date(t); return d.getFu
 function bsHtml(bs) {
   const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
   const by = bsBy();
-  let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><span class="seg bsby"><button class="${by === 'cat' ? 'on' : ''}" data-act="bsBy" data-v="cat">依類別</button><button class="${by === 'cust' ? 'on' : ''}" data-act="bsBy" data-v="cust">依保管處</button></span><button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
+  let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><span class="seg bsby"><button class="${by === 'cat' ? 'on' : ''}" data-act="bsBy" data-v="cat">依類別</button><button class="${by === 'cust' ? 'on' : ''}" data-act="bsBy" data-v="cust">依保管處</button></span>${(() => { const on = bsHideOn(); return `<button class="btn sm eyeb${on ? ' on' : ''}" data-act="bsHide" aria-pressed="${on}" title="${on ? '已隱藏沒有價格或市值小於總資產 0.1% 的項目，點一下全部顯示' : '隱藏沒有價格或市值小於總資產 0.1% 的項目'}">${on ? EYE_OFF_SVG : EYE_SVG}</button>`; })()}<button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
   if (bs.rows.length && by === 'cust') return h + custBsHtml(bs) + '</div>';
   if (!bs.rows.length) {
     h += `<div class="empty small">帳戶「${esc(A.acct)}」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。</div>`;
@@ -2047,11 +2049,14 @@ function bsHtml(bs) {
   }
   h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
+  const hideSm = bsHideOn();
   bs.cats.forEach(c => {
     const open = !closed.has(c.cat), liab = c.cat === '負債';
+    const vis = hideSm && !liab ? c.rows.filter(r => !bsTiny(r.v, bs.tot)) : c.rows;
+    if (!vis.length) return;
     h += `<tr class="cat${liab ? ' liab' : ''}" data-act="bsCat" data-cat="${esc(c.cat)}"><td class="l"><span class="dot" style="background:${CAT_COLOR[c.cat]}"></span>${esc(c.cat)} <small class="muted">${open ? '▾' : '▸'}</small></td><td></td><td></td><td>${liab ? '−' : ''}${fusd(c.v)}${liab ? '' : `<span class="bsm">${pctOf(c.v)}</span>`}</td><td>${liab ? '' : pctOf(c.v)}</td></tr>`;
     if (!open) return;
-    c.rows.forEach(r => {
+    vis.forEach(r => {
       const a = r.a, md = manualish(r.ra) && r.ra.mdate;
       const qtyH = `${fq(r.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>`, pctH = liab || r.v === null ? '' : pctOf(r.v);
       h += `<tr class="it${liab ? ' liab' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}${r.ra.note ? ` <small class="bsnote" title="${esc(r.ra.note)}">${esc(r.ra.note)}</small>` : ''}<span class="bsm">${qtyH}</span></td>
@@ -2164,6 +2169,13 @@ function custOf() { const c = ((A.s.settings || {}).custody || {})[A.acct]; retu
 const custNewId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const BSBY_KEY = 'ladder.bsBy';
 function bsBy() { try { return localStorage.getItem(BSBY_KEY) === 'cust' ? 'cust' : 'cat'; } catch (e) { return 'cat'; } }
+/** 資產負債表的小眼睛：隱藏沒有價格、或市值不到總資產 0.1% 的項目（負債不隱藏）；記在這台瀏覽器 */
+const BSHIDE_KEY = 'ladder.bsHideSmall', BS_SMALL = 0.001;
+function bsHideOn() { try { return localStorage.getItem(BSHIDE_KEY) === '1'; } catch (e) { return false; } }
+function setBsHide(on) { try { localStorage.setItem(BSHIDE_KEY, on ? '1' : '0'); } catch (e) { /* 記不住也沒關係 */ } render(); }
+const bsTiny = (v, tot) => v === null || v === undefined || !(v > 0) || (tot > 0 && v / tot < BS_SMALL);
+const EYE_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M2 2l20 20"/></svg>';
 function setBsBy(v) { try { localStorage.setItem(BSBY_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
 /** 依保管處分組：每個保管處放了哪些資產（依分配數量換算市值）；沒分配到的歸「未分配」；負債照舊另列 */
 function custGroups(bs) {
@@ -2184,6 +2196,7 @@ function custGroups(bs) {
   return { groups: out, empty: groups.filter(g => !g.rows.length), over: over, has: cu.list.length > 0 };
 }
 function custBsHtml(bs) {
+  const hideSm = bsHideOn();
   const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—', G = custGroups(bs);
   // 依保管處類型分區（銀行、券商、交易所…），區內再列各保管處；未分配、負債各自一區
   const un = G.groups.find(g => g.c.id === '__un');
@@ -2206,13 +2219,13 @@ function custBsHtml(bs) {
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
       h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
-      if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
+      if (o2) g.rows.forEach(r => { if (!(hideSm && bsTiny(r.v, bs.tot))) h += itemRow(r, true, false); });
     });
   });
   if (un) { const open = !closed.has('cust:__un');
     h += (first ? '' : gap) + `<tr class="cat sec" data-act="bsCat" data-cat="cust:__un"><td class="l"><span class="dot" style="background:#c3c9d1"></span>未分配 <small class="muted">${open ? '▾' : '▸'}</small></td>${valTd(un.v)}</tr>`;
     first = false;
-    if (open) un.rows.forEach(r => { h += itemRow(r, false, true); }); }
+    if (open) un.rows.forEach(r => { if (!(hideSm && bsTiny(r.v, bs.tot))) h += itemRow(r, false, true); }); }
   const lb = bs.cats.find(c => c.cat === '負債');
   if (lb) { const open = !closed.has('負債');
     h += (first ? '' : gap) + `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
@@ -5922,6 +5935,7 @@ document.addEventListener('click', e => {
     case 'goAsset': return go('asset', { asset: d.asset });
     case 'bsCat': return bsToggle(d.cat);
     case 'bsBy': return setBsBy(d.v);
+    case 'bsHide': return setBsHide(!bsHideOn());
     case 'custMgr': return openCustMgr();
     case 'cpAddr': return copyText(d.v, '已複製地址');
     case 'custSimplify': return openCustSimplify();
