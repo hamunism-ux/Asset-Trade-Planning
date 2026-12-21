@@ -164,9 +164,8 @@
   .cmr textarea { grid-column: 1 / 4; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; resize: vertical; min-height: 32px; line-height: 1.45; width: 100%; box-sizing: border-box; overflow-y: auto; }
   .cmr.ask .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
-  .cmtop { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .cmtop h3 { margin: 0; } .cmtop .cntog { margin-left: auto; }
-  .cntog .cnoff, body.cnoteoff .cntog .cnon { display: none; } body.cnoteoff .cntog .cnoff { display: inline; }
-  body.cnoteoff .cmr textarea[data-k="note"], body.cnoteoff .bs .cnote { display: none; }
+  .cmtop { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; } .cmtop h3 { margin: 0 auto 0 0; } .cmtop > .muted { font-size: 12px; margin-left: auto; }
+  .cmr .cmnt { white-space: nowrap; align-self: start; } .cmr .cmnh { grid-column: 1 / 4; font-size: 12.5px; color: var(--muted); padding: 6px 2px; }
   .cwa { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; }
   .cwa .cwl { font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
   .cwa code.addr, .cwc code, .bs .cwx code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; letter-spacing: .01em; }
@@ -447,7 +446,7 @@
     /* 資產負債表：手機只留「名稱｜市值」兩欄，數量放名稱下面、占比放市值下面，不用左右滑 */
     .bs th:nth-child(2), .bs td:nth-child(2), .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(5), .bs td:nth-child(5) { display: none; }
     .bs table { min-width: 0; width: 100%; }
-    .cmr { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; } .cmr input[data-k="name"] { grid-column: 1 / 3; grid-row: 1; } .cmr .cmb { grid-column: 3; grid-row: 1; } .cmr select[data-k="loc"] { grid-column: 1 / 3; grid-row: 2; } .cmr select[data-k="type"] { grid-column: 3; grid-row: 2; width: 92px; } .cmr textarea { grid-column: 1 / -1; grid-row: 3; } .cmr .cmu { grid-row: 4; }
+    .cmr { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; } .cmr input[data-k="name"] { grid-column: 1 / 3; grid-row: 1; } .cmr .cmb { grid-column: 3; grid-row: 1; } .cmr select[data-k="loc"] { grid-column: 1 / 3; grid-row: 2; } .cmr select[data-k="type"] { grid-column: 3; grid-row: 2; width: 92px; } .cmr textarea, .cmr .cmnh { grid-column: 1 / 3; grid-row: 3; } .cmr .cmnt { grid-column: 3; grid-row: 3; } .cmr .cmu { grid-row: 4; }
     .cmr.gone .cmb, .cmr.ask .cmb { grid-column: 2; grid-row: 1; } .cmr.ask .cmb { grid-column: 1 / -1; grid-row: 2; } .cmh .btn { padding-left: 8px; padding-right: 8px; }
     .alr { grid-template-columns: minmax(0,1fr) auto auto; } .alr .alS { grid-column: 1 / -1; }
     .bs h2 { flex-wrap: wrap; row-gap: 6px; }
@@ -679,7 +678,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.99';
+const APP_UI_VER = '3.100';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2160,7 +2159,7 @@ function copyText(txt, msg) {
 }
 const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '實體保管': '#a1887f', '其他': '#7a8592' };
 function custClean(d) {
-  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '' }));
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '', hideNote: !!c.hideNote }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
   const rest = {}, sumM = {};
@@ -2174,13 +2173,6 @@ const custNewId = () => 'k' + Date.now().toString(36) + Math.random().toString(3
 const BSBY_KEY = 'ladder.bsBy';
 function bsBy() { try { return localStorage.getItem(BSBY_KEY) === 'cust' ? 'cust' : 'cat'; } catch (e) { return 'cat'; } }
 function setBsBy(v) { try { localStorage.setItem(BSBY_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
-/** 保管處備註顯示／隱藏：記在這台瀏覽器；用 body 的 class 控制，管理視窗與資產負債表同步 */
-const CUSTNOTE_KEY = 'ladder.custNote';
-function custNoteOn() { try { return localStorage.getItem(CUSTNOTE_KEY) !== 'off'; } catch (e) { return true; } }
-function applyCustNote() { if (document.body) document.body.classList.toggle('cnoteoff', !custNoteOn()); }
-function toggleCustNote() { const on = !custNoteOn(); try { localStorage.setItem(CUSTNOTE_KEY, on ? 'on' : 'off'); } catch (e) { /* 記不住也沒關係 */ } applyCustNote(); }
-const custNoteBtn = (attr, n) => `<button class="btn sm cntog" ${attr}><span class="cnon">隱藏備註</span><span class="cnoff">顯示備註${n ? `（${n}）` : ''}</span></button>`;
-applyCustNote();
 /** 依保管處分組：每個保管處放了哪些資產（依分配數量換算市值）；沒分配到的歸「未分配」；負債照舊另列 */
 function custGroups(bs) {
   const cu = custOf(), eps = 1e-9, groups = cu.list.map(c => ({ c: c, rows: [], v: 0 }));
@@ -2200,7 +2192,6 @@ function custGroups(bs) {
   return { groups: out, empty: groups.filter(g => !g.rows.length), over: over, has: cu.list.length > 0 };
 }
 function custBsHtml(bs) {
-  applyCustNote(); const nNote = custOf().list.filter(c => c.note).length;
   const closed = bsClosed(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—', G = custGroups(bs);
   // 依保管處類型分區（銀行、券商、交易所…），區內再列各保管處；未分配、負債各自一區
   const un = G.groups.find(g => g.c.id === '__un');
@@ -2222,7 +2213,7 @@ function custBsHtml(bs) {
     if (!open) return;
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
-      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
       if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
     });
   });
@@ -2242,7 +2233,7 @@ function custBsHtml(bs) {
   if (G.over.length) notes.push('分配的數量比持有還多（請點資產修正）：' + G.over.map(o => `${esc(o.r.a.name)} 多 ${fq(o.extra, o.r.a.name)}`).join('、'));
   if (G.empty.length) notes.push('目前沒有放資產的保管處：' + G.empty.map(g => esc(g.c.name)).join('、'));
   const sug = G.has ? custSuggest(bs).length : 0;
-  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><button class="btn sm" data-act="custMgr">管理保管處</button>${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}${nNote ? custNoteBtn('data-act="custNote"', nNote) : ''}<span class="muted small">點資產可以設定數量怎麼算、放在哪裡。</span></div>`;
+  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><button class="btn sm" data-act="custMgr">管理保管處</button>${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}<span class="muted small">點資產可以設定數量怎麼算、放在哪裡。</span></div>`;
 }
 /** 管理保管處：名稱、類型、備註；新增、刪除、排序 */
 function openCustMgr(after) {
@@ -2283,7 +2274,7 @@ function openCustMgr(after) {
       <select data-i="${i}" data-k="loc" title="所在地">${locOpts(c)}</select>
       <select data-i="${i}" data-k="type" title="類別（改了會移到那一區）">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <span class="cmb"><button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button><button class="btn sm danger" data-m="del:${i}">刪除</button></span>
-      <textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea>
+      ${c.hideNote ? `<div class="cmnh">備註已隱藏${String(c.note || '').trim() ? `（${String(c.note).trim().length} 字）` : ''}，資產負債表上也不顯示</div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${addrHtml(i)}
       ${u.length ? `<small class="muted cmu">放著：${esc(u.join('、'))}</small>` : ''}</div>`;
   };
@@ -2296,8 +2287,7 @@ function openCustMgr(after) {
   };
   const fit = el => { el.style.height = 'auto'; el.style.height = Math.min(160, el.scrollHeight + 2) + 'px'; };
   const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
-  applyCustNote();
-  modal(`<div class="cmtop"><h3>管理保管處</h3>${custNoteBtn('data-m="noteTog"', cu.list.filter(c => c.note).length)}</div><p class="muted small">依類別管理銀行、券商、交易所、錢包…，記錄所在地與備註。<b>不要</b>填完整帳號、密碼或助記詞。</p>
+  modal(`<div class="cmtop"><h3>管理保管處</h3><span class="muted">備註</span><button class="btn sm" data-m="nAll:0">全部顯示</button><button class="btn sm" data-m="nAll:1">全部隱藏</button></div><p class="muted small">依類別管理銀行、券商、交易所、錢包…，記錄所在地與備註。<b>不要</b>填完整帳號、密碼或助記詞。</p>
     <div id="cmL" class="cml"></div><div id="cmC"></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     sync();
@@ -2314,6 +2304,8 @@ function openCustMgr(after) {
     if (/^ano:/.test(act)) { addrAsk.delete(kk); return draw(); }
     if (/^ayes:/.test(act)) { addrAsk.delete(kk); unlocked.add(kk); c[ck] = savedW[kk]; draw(); const el = $('cmL').querySelector(`input[data-ch="${ch}"][data-i="${i}"]`); if (el) el.focus(); return; }
     if (/^acancel:/.test(act)) { unlocked.delete(kk); c[ck] = savedW[kk]; $('cmC').innerHTML = ''; return draw(); }
+    if (/^nh:/.test(act)) { c.hideNote = !c.hideNote; return draw(); }
+    if (/^nAll:/.test(act)) { const hd = act.slice(5) === '1'; list.forEach(x => { x.hideNote = hd; }); return draw(); }
     if (act === 'aback') { $('cmC').innerHTML = ''; return; }
     if (act !== 'ok' && act !== 'ok2') return;
     if (asking.size) return toast('還有保管處在確認刪除，請先選「刪除」或「不要刪」', true);
@@ -5940,7 +5932,6 @@ document.addEventListener('click', e => {
     case 'bsBy': return setBsBy(d.v);
     case 'custMgr': return openCustMgr();
     case 'cpAddr': return copyText(d.v, '已複製地址');
-    case 'custNote': return toggleCustNote();
     case 'custSimplify': return openCustSimplify();
     case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': case 'icAi': case 'icAiAuto': return icAct(act, el);
     case 'nwRange': lsSet(NW_RANGE, d.r); return render();
