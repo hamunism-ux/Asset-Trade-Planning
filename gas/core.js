@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.106';
+const APP_VER = '3.107';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2557,20 +2557,33 @@ function mergeEtfCat_(c) {
   if (!c || c.ETF === undefined) return c;
   const o = Object.assign({}, c); o['股票'] = (Number(o['股票']) || 0) + (Number(o.ETF) || 0); delete o.ETF; return o;
 }
-/** 一次性：資產工作表裡類別寫成 ETF 的改成「股票」（讀取時本來就會當股票，這裡只是讓工作表本身一致） */
+/** 追蹤金、銀、鉑、鈀現貨的 ETF（GLD、IAU、SLV、00635U、2840、518880…）：歸「貴金屬」而不是股票 */
+const METAL_ETF = ['GLD', 'IAU', 'IAUM', 'GLDM', 'SGOL', 'AAAU', 'BAR', 'OUNZ', 'PHYS', 'SLV', 'SIVR', 'PSLV', 'PPLT', 'PALL', 'GLTR', '00635U', '2840', '518880', '159934'];
+function isMetalEtf_(name, gf) {
+  const t = String(gf || '').replace(/^.*GOOGLEFINANCE\("([^"]+)"\).*$/i, '$1').split(':').pop().toUpperCase().replace(/\.(HK|TW|SS|SZ)$/, '');
+  const n = String(name || '').toUpperCase().replace(/\.(HK|TW|SS|SZ)$/, '');
+  return METAL_ETF.indexOf(n) >= 0 || METAL_ETF.indexOf(t) >= 0 || /黃金|黄金|白銀|白银/.test(String(name || '')) && /ETF|基金/i.test(String(name || ''));
+}
+/** 一次性：資產工作表裡類別寫成 ETF 的改成「股票」，其中追蹤貴金屬的（GLD 等）改成「貴金屬」；
+ *  第一版（ETF_TO_STOCK_1）已經把 GLD 等改成股票的，也一併改回貴金屬 */
 function etfToStock_() {
   const props = PropertiesService.getScriptProperties();
-  if (props.getProperty('ETF_TO_STOCK_1')) return 0;
+  if (props.getProperty('ETF_TO_STOCK_2')) return 0;
   const sh = ss_().getSheetByName(SH.ASSET);
-  let n = 0;
-  const col = KEYS.ASSET.indexOf('cat') + 1;
+  const col = KEYS.ASSET.indexOf('cat') + 1, cName = KEYS.ASSET.indexOf('name'), cGf = KEYS.ASSET.indexOf('gf');
   if (col < 1) return 0;
+  let n = 0;
   if (sh && sh.getLastRow() > 1) {
-    const rg = sh.getRange(2, col, sh.getLastRow() - 1, 1), v = rg.getValues();
-    v.forEach(r => { if (String(r[0]).trim().toUpperCase() === 'ETF') { r[0] = '股票'; n++; } });
+    const all = sh.getRange(2, 1, sh.getLastRow() - 1, KEYS.ASSET.length).getValues();
+    const rg = sh.getRange(2, col, all.length, 1), v = rg.getValues();
+    v.forEach((r, i) => {
+      const c = String(r[0]).trim(), metal = isMetalEtf_(all[i][cName], all[i][cGf]);
+      if (c.toUpperCase() === 'ETF') { r[0] = metal ? '貴金屬' : '股票'; n++; }
+      else if (c === '股票' && metal) { r[0] = '貴金屬'; n++; }
+    });
     if (n) rg.setValues(v);
   }
-  props.setProperty('ETF_TO_STOCK_1', String(Date.now()));
+  props.setProperty('ETF_TO_STOCK_2', String(Date.now()));
   return n;
 }
 function lotToShares_() {
