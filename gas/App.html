@@ -151,10 +151,25 @@
   .cml { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; }
   .cml { gap: 14px; }
   .cms { display: grid; gap: 8px; } .cmh { display: flex; align-items: center; gap: 6px; padding: 0 0 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
-  .cmh .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; } .cms.empty .cmh { border-bottom-style: dashed; color: var(--ink2); }
+  .cmh .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; } .cms.cmsE .cmh { border-bottom-style: dashed; color: var(--ink2); }
   .cmr { display: grid; grid-template-columns: minmax(0,1fr) 200px 104px auto; gap: 6px; align-items: center; padding: 2px 0 8px; border-bottom: 1px solid var(--line2); }
   .cmr textarea { grid-column: 1 / 4; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; resize: vertical; min-height: 32px; line-height: 1.45; width: 100%; box-sizing: border-box; overflow-y: auto; }
   .cmr.ask .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .cwa { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; }
+  .cwa .cwl { font-size: 12px; font-weight: 600; color: var(--ink2); white-space: nowrap; }
+  .cwa code.addr, .cwc code, .bs .cwx code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; letter-spacing: .01em; }
+  .cwa code.addr { word-break: break-all; flex: 1 1 300px; min-width: 0; }
+  .cwa .cwb { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; } .cwa a.btn { text-decoration: none; }
+  .cwa.edit input.addr { flex: 1 1 320px; min-width: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+  .cwa .cwv { flex-basis: 100%; font-size: 12px; } .cwa .cwv:empty { display: none; }
+  .cwok { color: var(--good); } .cwwarn { color: var(--warn); } .cwbad { color: var(--bad); }
+  .cwa.ask { background: var(--bad-bg); border-color: #f0c6c2; } .cwa.ask .cmb { margin-left: auto; } .cwa.ask .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .cwc { margin-top: 12px; padding: 12px; border: 1px solid #f0c6c2; background: var(--warn-bg); border-radius: 10px; display: grid; gap: 8px; font-size: 13px; }
+  .cwc .cwd { display: grid; gap: 3px; padding-top: 8px; border-top: 1px solid var(--line2); } .cwc .cwn { font-weight: 600; }
+  .cwc .cwd .muted { display: inline-block; width: 3em; } .cwc code { word-break: break-all; } .cwc mark { background: #ffd54f; color: var(--ink); padding: 0; border-radius: 1px; }
+  .cwc .cmb { display: flex; gap: 6px; justify-content: flex-end; }
+  .bs .cwx { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 3px; font-weight: 400; font-size: 12px; }
+  .bs .cwx code { color: var(--ink2); font-size: 12px; } .bs .lnk { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; } .bs .lnk:hover { text-decoration: underline; }
   .cmr.gone, .cmr.ask { grid-template-columns: minmax(0,1fr) auto; }
   .cmr.gone .cmn { color: var(--ink2); font-size: 13px; } .cmr.ask { background: var(--bad-bg); border: 1px solid #f0c6c2; border-radius: 10px; padding: 10px; } .cmr .cmw { font-size: 13px; line-height: 1.55; color: var(--bad); }
   .bs .ctag { display: inline-block; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink2); background: #fff; vertical-align: 1px; margin-left: 2px; letter-spacing: .02em; }
@@ -652,7 +667,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.93';
+const APP_UI_VER = '3.94';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2047,9 +2062,52 @@ const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '
 const CUST_LOCS = [['TW', 'TW 台灣'], ['CN', 'CN 中國'], ['HK', 'HK 香港'], ['US', 'US 美國'], ['JP', 'JP 日本'], ['SG', 'SG 新加坡'], ['CHAIN', 'On-chain（去中心化）'], ['ONLINE', 'Online（中心化網路服務）']];
 const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || c.loc) : '';
 const CUST_NOTE_MAX = 500;
+/** keccak-256（以太坊用的版本），輸入 ASCII 字串、輸出 hex；只用來做 EIP-55 地址大小寫校驗 */
+function keccak256Hex(str) {
+  const M = (1n << 64n) - 1n, rot = (x, n) => n ? ((x << BigInt(n)) | (x >> BigInt(64 - n))) & M : x;
+  const RC = ['1', '8082', '800000000000808a', '8000000080008000', '808b', '80000001', '8000000080008081', '8000000000008009', '8a', '88', '80008009', '8000000a', '8000808b', '800000000000008b', '8000000000008089', '8000000000008003', '8000000000008002', '8000000000000080', '800a', '800000008000000a', '8000000080008081', '8000000000008080', '80000001', '8000000080008008'].map(h => BigInt('0x' + h));
+  const R = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14];
+  const b = Array.from(str, c => c.charCodeAt(0) & 255), rate = 136;
+  b.push(1); while (b.length % rate) b.push(0); b[b.length - 1] |= 0x80;
+  const A = new Array(25).fill(0n);
+  for (let off = 0; off < b.length; off += rate) {
+    for (let i = 0; i < rate / 8; i++) { let v = 0n; for (let j = 7; j >= 0; j--) v = (v << 8n) | BigInt(b[off + i * 8 + j]); A[i] ^= v; }
+    for (let r = 0; r < 24; r++) {
+      const C = [0, 1, 2, 3, 4].map(x => A[x] ^ A[x + 5] ^ A[x + 10] ^ A[x + 15] ^ A[x + 20]);
+      for (let x = 0; x < 5; x++) { const D = C[(x + 4) % 5] ^ rot(C[(x + 1) % 5], 1); for (let y = 0; y < 25; y += 5) A[x + y] ^= D; }
+      const B = new Array(25);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) B[y + 5 * ((2 * x + 3 * y) % 5)] = rot(A[x + 5 * y], R[x + 5 * y]);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 25; y += 5) A[x + y] = B[x + y] ^ (~B[(x + 1) % 5 + y] & M & B[(x + 2) % 5 + y]);
+      A[0] ^= RC[r];
+    }
+  }
+  let out = ''; for (let i = 0; i < 4; i++) { let v = A[i]; for (let j = 0; j < 8; j++) { out += Number(v & 255n).toString(16).padStart(2, '0'); v >>= 8n; } }
+  return out;
+}
+/** 以太坊地址：回傳 { ok, addr（EIP-55 大小寫）, err, warn } */
+function ethAddrCheck(s) {
+  s = String(s || '').trim();
+  if (!s) return { ok: true, addr: '' };
+  if (/^(0x)?[0-9a-fA-F]{64}$/.test(s)) return { ok: false, err: '這看起來像私鑰或交易編號，不是地址。私鑰千萬不要存在這裡' };
+  if (s.split(/\s+/).length >= 12) return { ok: false, err: '這看起來像助記詞，不是地址。助記詞千萬不要存在這裡' };
+  if (!/^0x[0-9a-fA-F]{40}$/.test(s)) return { ok: false, err: '格式不對：要「0x」開頭，後面 40 個 0–9、a–f 字元' + (/^0x/i.test(s) ? `（現在 ${s.length - 2} 個）` : '') };
+  const lo = s.slice(2).toLowerCase(), h = keccak256Hex(lo);
+  const cs = '0x' + Array.from(lo, (c, i) => /[a-f]/.test(c) && parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c).join('');
+  const body = s.slice(2);
+  if (body === body.toLowerCase() || body === body.toUpperCase()) return { ok: true, addr: cs, warn: '這個地址沒有大小寫校驗，請再對一次每個字' };
+  if (cs !== s) return { ok: false, err: '大小寫校驗不符：地址很可能打錯或少貼了一個字' };
+  return { ok: true, addr: cs };
+}
+const ETH_LINKS = [['DeBank', a => 'https://debank.com/profile/' + a], ['Etherscan', a => 'https://etherscan.io/address/' + a], ['MetaSleuth', a => 'https://metasleuth.io/result/eth/' + a]];
+const ethLinksHtml = (a, cls) => ETH_LINKS.map(l => `<a class="${cls}" href="${esc(l[1](a.toLowerCase()))}" target="_blank" rel="noopener noreferrer" data-act="ext" title="在 ${l[0]} 開啟這個地址">${l[0]}</a>`).join('');
+const ethShort = a => a.slice(0, 6) + '…' + a.slice(-4);
+function copyText(txt, msg) {
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove(); toast(ok ? (msg || '已複製') : '瀏覽器不允許複製，請手動選取文字', !ok); };
+  try { navigator.clipboard.writeText(txt).then(() => toast(msg || '已複製'), fb); } catch (e) { fb(); }
+}
 const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '實體保管': '#a1887f', '其他': '#7a8592' };
 function custClean(d) {
-  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX) }));
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '' }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
   const rest = {}, sumM = {};
@@ -2103,7 +2161,7 @@ function custBsHtml(bs) {
     if (!open) return;
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
-      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}</td>${valTd(g.v)}</tr>`;
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${g.c.type === '冷錢包' && g.c.addr ? `<span class="cwx"><code title="${esc(g.c.addr)}">${ethShort(g.c.addr)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(g.c.addr)}">複製</button>${ethLinksHtml(g.c.addr, 'lnk')}</span>` : ''}</td>${valTd(g.v)}</tr>`;
       if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
     });
   });
@@ -2130,6 +2188,24 @@ function openCustMgr(after) {
   const cu = custOf(), saved = new Set(cu.list.map(c => c.id));
   let list = cu.list.map(c => Object.assign({}, c));
   const gone = new Set(), asking = new Set(); // gone：標記刪除（按儲存才真的刪）；asking：正在確認刪除
+  // 冷錢包 ETH 地址：存過的先鎖住；要改得先確認（addrAsk），解鎖後（unlocked）才能編輯，儲存前再核對新舊地址
+  const savedAddr = {}; cu.list.forEach(c => { if (c.addr) savedAddr[c.id] = c.addr; });
+  const unlocked = new Set(), addrAsk = new Set();
+  const addrMsg = (raw, id) => {
+    if (!String(raw || '').trim()) return '';
+    const v = ethAddrCheck(raw); if (!v.ok) return `<span class="cwbad">${esc(v.err)}</span>`;
+    const dup = list.find(x => x.id !== id && !gone.has(x.id) && x.addr && x.addr.toLowerCase() === v.addr.toLowerCase());
+    if (dup) return `<span class="cwbad">這個地址已經用在「${esc(dup.name || '未命名')}」</span>`;
+    return v.warn ? `<span class="cwwarn">✓ 格式正確。${esc(v.warn)}</span>` : '<span class="cwok">✓ 格式與大小寫校驗都正確</span>';
+  };
+  const addrHtml = i => {
+    const c = list[i], sa = savedAddr[c.id];
+    if (c.type !== '冷錢包') return '';
+    if (addrAsk.has(c.id)) return `<div class="cwa ask"><div class="cmw">這個 ETH 地址已經存好了。改錯的話，連結會指到別人的錢包，而且不容易發現。確定要修改嗎？儲存前還會請你核對新舊地址。</div><span class="cmb"><button class="btn sm" data-m="ano:${i}">不要改</button><button class="btn sm danger" data-m="ayes:${i}">我要修改</button></span></div>`;
+    if (sa && !unlocked.has(c.id)) return `<div class="cwa"><span class="cwl">ETH 地址 🔒</span><code class="addr">${esc(sa)}</code><span class="cwb"><button class="btn sm" data-m="cp:${i}">複製</button>${ethLinksHtml(sa, 'btn sm')}<button class="btn sm" data-m="aed:${i}">修改</button></span></div>`;
+    return `<div class="cwa edit"><span class="cwl">ETH 地址</span><input type="text" class="addr" data-i="${i}" data-k="addr" value="${esc(c.addr || '')}" placeholder="0x…（選填；只記公開地址，不要填私鑰或助記詞）" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="300">${sa ? `<span class="cwb"><button class="btn sm" data-m="acancel:${i}">取消修改</button></span>` : ''}<small class="cwv" id="cwv${i}">${addrMsg(c.addr, c.id)}</small></div>`;
+  };
+  const diffMark = (a, b) => a.length !== b.length ? esc(b) : Array.from(b, (ch, j) => ch.toLowerCase() !== a[j].toLowerCase() ? `<mark>${esc(ch)}</mark>` : esc(ch)).join('');
   const usedBy = id => { const a = Object.keys(cu.alloc).filter(x => (cu.alloc[x] || {})[id] > 0); Object.keys(cu.rest).forEach(x => { if (cu.rest[x] === id && a.indexOf(x) < 0) a.push(x); }); return a; };
   const impact = id => { const u = usedBy(id); if (!u.length) return '目前沒有放資產。';
     const sumA = u.filter(x => cu.sum[x] && (cu.alloc[x] || {})[id] > 0);
@@ -2145,19 +2221,20 @@ function openCustMgr(after) {
       <select data-i="${i}" data-k="type" title="類別（改了會移到那一區）">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <span class="cmb"><button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button><button class="btn sm danger" data-m="del:${i}">刪除</button></span>
       <textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea>
+      ${addrHtml(i)}
       ${u.length ? `<small class="muted cmu">放著：${esc(u.join('、'))}</small>` : ''}</div>`;
   };
   const draw = () => {
     $('cmL').innerHTML = CUST_TYPES.map(t => {
       const idx = list.map((c, i) => i).filter(i => list[i].type === t), live = idx.filter(i => !gone.has(list[i].id)).length;
-      return `<section class="cms${idx.length ? '' : ' empty'}"><div class="cmh"><span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span><b>${t}</b> <small class="muted">${live ? live + ' 處' : '還沒有'}</small><span class="sp"></span><button class="btn sm" data-m="add:${t}">＋ 新增${t}</button></div>${idx.map((i, k) => rowHtml(i, k)).join('')}</section>`;
+      return `<section class="cms${idx.length ? '' : ' cmsE'}"><div class="cmh"><span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span><b>${t}</b> <small class="muted">${live ? live + ' 處' : '還沒有'}</small><span class="sp"></span><button class="btn sm" data-m="add:${t}">＋ 新增${t}</button></div>${idx.map((i, k) => rowHtml(i, k)).join('')}</section>`;
     }).join('');
     $('cmL').querySelectorAll('textarea').forEach(fit);
   };
   const fit = el => { el.style.height = 'auto'; el.style.height = Math.min(160, el.scrollHeight + 2) + 'px'; };
   const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
   modal(`<h3>管理保管處</h3><p class="muted small">依類別管理銀行、券商、交易所、錢包…，記錄所在地與備註。<b>不要</b>填完整帳號、密碼或助記詞。</p>
-    <div id="cmL" class="cml"></div>
+    <div id="cmL" class="cml"></div><div id="cmC"></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     sync();
     const i = +String(act).split(':')[1], c = list[i];
@@ -2167,16 +2244,30 @@ function openCustMgr(after) {
     if (/^no:/.test(act)) { asking.delete(c.id); return draw(); }
     if (/^yes:/.test(act)) { asking.delete(c.id); gone.add(c.id); return draw(); }
     if (/^undo:/.test(act)) { gone.delete(c.id); return draw(); }
-    if (act !== 'ok') return;
+    if (/^cp:/.test(act)) return copyText(savedAddr[c.id], '已複製地址');
+    if (/^aed:/.test(act)) { addrAsk.add(c.id); return draw(); }
+    if (/^ano:/.test(act)) { addrAsk.delete(c.id); return draw(); }
+    if (/^ayes:/.test(act)) { addrAsk.delete(c.id); unlocked.add(c.id); c.addr = savedAddr[c.id]; draw(); const el = $('cmL').querySelector(`input[data-k="addr"][data-i="${i}"]`); if (el) el.focus(); return; }
+    if (/^acancel:/.test(act)) { unlocked.delete(c.id); c.addr = savedAddr[c.id]; $('cmC').innerHTML = ''; return draw(); }
+    if (act === 'aback') { $('cmC').innerHTML = ''; return; }
+    if (act !== 'ok' && act !== 'ok2') return;
     if (asking.size) return toast('還有保管處在確認刪除，請先選「刪除」或「不要刪」', true);
+    if (addrAsk.size) return toast('還有地址在確認要不要修改，請先選「我要修改」或「不要改」', true);
     const keep = list.filter(x => !gone.has(x.id) && String(x.name || '').trim());
     const names = keep.map(x => x.name.trim()); if (new Set(names).size !== names.length) return toast('保管處名稱重複了', true);
+    for (const x of keep) { const v = ethAddrCheck(x.addr); if (!v.ok) return toast(`「${x.name}」的 ETH 地址：${v.err}`, true); x.addr = v.addr; }
+    const ads = keep.filter(x => x.addr).map(x => x.addr.toLowerCase()); if (new Set(ads).size !== ads.length) return toast('有兩個保管處用了同一個 ETH 地址', true);
+    const ch = keep.filter(x => savedAddr[x.id] && (x.addr || '') !== savedAddr[x.id]);
+    if (ch.length && act !== 'ok2') {
+      $('cmC').innerHTML = `<div class="cwc"><div><b>請核對修改的 ETH 地址</b> <span class="muted">不同的字元已標色</span></div>${ch.map(x => `<div class="cwd"><div class="cwn">${esc(x.name)}</div><div><span class="muted">原本</span><code>${esc(savedAddr[x.id])}</code></div><div><span class="muted">改成</span>${x.addr ? `<code>${diffMark(savedAddr[x.id], x.addr)}</code>` : '<b class="cwbad">（清空，不再記錄地址）</b>'}</div></div>`).join('')}<div class="cmb"><button class="btn sm" data-m="aback">返回修改</button><button class="btn sm primary" data-m="ok2">核對過了，儲存</button></div></div>`;
+      $('cmC').scrollIntoView({ block: 'nearest' }); return;
+    }
     closeModal();
-    const n = gone.size;
-    call('api_saveCustody', [A.acct, custClean({ list: keep, alloc: cu.alloc, rest: cu.rest, sum: cu.sum })], () => { toast(n ? `已儲存保管處（刪除 ${n} 處）` : '已儲存保管處'); if (after) after(); else render(); });
+    const n = gone.size, na = ch.length;
+    call('api_saveCustody', [A.acct, custClean({ list: keep, alloc: cu.alloc, rest: cu.rest, sum: cu.sum })], () => { toast('已儲存保管處' + (n || na ? `（${[n ? `刪除 ${n} 處` : '', na ? `修改 ${na} 個地址` : ''].filter(Boolean).join('、')}）` : '')); if (after) after(); else render(); });
   }, 'wide');
   draw();
-  $('cmL').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') fit(e.target); });
+  $('cmL').addEventListener('input', e => { const t = e.target; if (t.tagName === 'TEXTAREA') fit(t); if (t.dataset.k === 'addr') { const i = +t.dataset.i; list[i].addr = t.value; const m = $('cwv' + i); if (m) m.innerHTML = addrMsg(t.value, list[i].id); $('cmC').innerHTML = ''; } });
   // 改類別：移到那一區；改成錢包、還沒設所在地 → 自動填 On-chain
   $('cmL').addEventListener('change', e => { const t = e.target; if (t.dataset.k !== 'type') return; sync(); const c = list[+t.dataset.i]; if (/錢包/.test(c.type) && !c.loc) c.loc = 'CHAIN'; draw(); });
 }
@@ -5783,6 +5874,7 @@ document.addEventListener('click', e => {
     case 'bsCat': return bsToggle(d.cat);
     case 'bsBy': return setBsBy(d.v);
     case 'custMgr': return openCustMgr();
+    case 'cpAddr': return copyText(d.v, '已複製地址');
     case 'custSimplify': return openCustSimplify();
     case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': case 'icAi': case 'icAiAuto': return icAct(act, el);
     case 'nwRange': lsSet(NW_RANGE, d.r); return render();

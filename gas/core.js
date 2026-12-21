@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.93';
+const APP_VER = '3.94';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1973,7 +1973,7 @@ const CUST_LOCS = ['TW', 'CN', 'HK', 'US', 'JP', 'SG', 'CHAIN', 'ONLINE'];
 function cleanCustody_(d) {
   d = d || {};
   const list = (Array.isArray(d.list) ? d.list : []).slice(0, 60).map(c => ({ id: (/^[A-Za-z0-9_-]{1,40}$/.test(str_(c && c.id)) ? str_(c.id) : 'k' + Utilities.getUuid().slice(0, 8)), name: str_(c && c.name).slice(0, 40),
-    type: CUST_TYPES.indexOf(str_(c && c.type)) >= 0 ? str_(c.type) : '其他', loc: CUST_LOCS.indexOf(str_(c && c.loc)) >= 0 ? str_(c.loc) : '', note: String(c && c.note != null ? c.note : '').trim().slice(0, 500) })).filter(c => c.name);
+    type: CUST_TYPES.indexOf(str_(c && c.type)) >= 0 ? str_(c.type) : '其他', loc: CUST_LOCS.indexOf(str_(c && c.loc)) >= 0 ? str_(c.loc) : '', note: String(c && c.note != null ? c.note : '').trim().slice(0, 500), addr: /^0x[0-9a-fA-F]{40}$/.test(str_(c && c.addr)) ? str_(c.addr) : '' })).filter(c => c.name);
   const ids = toSet_(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).slice(0, 300).forEach(asset => {
     const m = d.alloc[asset] || {}, o = {};
