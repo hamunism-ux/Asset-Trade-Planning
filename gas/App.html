@@ -172,7 +172,7 @@
   .cwc .cwd .muted { display: inline-block; width: 3em; } .cwc code { word-break: break-all; } .cwc mark { background: #ffd54f; color: var(--ink); padding: 0; border-radius: 1px; }
   .cwc .cmb { display: flex; gap: 6px; justify-content: flex-end; }
   .bs .cwx { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 3px; font-weight: 400; font-size: 12px; }
-  .bs .cwx code { color: var(--ink2); font-size: 12px; } .bs .lnk { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; } .bs .lnk:hover { text-decoration: underline; }
+  .bs .cwx code { color: var(--ink2); font-size: 12px; } .bs .cwx .cwt { font-size: 10.5px; font-weight: 600; color: var(--muted); letter-spacing: .03em; margin-right: -4px; } .bs .lnk { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; } .bs .lnk:hover { text-decoration: underline; }
   .cmr.gone, .cmr.ask { grid-template-columns: minmax(0,1fr) auto; }
   .cmr.gone .cmn { color: var(--ink2); font-size: 13px; } .cmr.ask { background: var(--bad-bg); border: 1px solid #f0c6c2; border-radius: 10px; padding: 10px; } .cmr .cmw { font-size: 13px; line-height: 1.55; color: var(--bad); }
   .bs .ctag { display: inline-block; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink2); background: #fff; vertical-align: 1px; margin-left: 2px; letter-spacing: .02em; }
@@ -670,7 +670,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.95';
+const APP_UI_VER = '3.96';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2093,6 +2093,7 @@ function ethAddrCheck(s) {
   if (!s) return { ok: true, addr: '' };
   if (/^(0x)?[0-9a-fA-F]{64}$/.test(s)) return { ok: false, err: '這看起來像私鑰或交易編號，不是地址。私鑰千萬不要存在這裡' };
   if (s.split(/\s+/).length >= 12) return { ok: false, err: '這看起來像助記詞，不是地址。助記詞千萬不要存在這裡' };
+  if (/^hs1/i.test(s)) return { ok: false, err: '這看起來是 HNS 地址，不是 ETH 地址' };
   if (!/^0x[0-9a-fA-F]{40}$/.test(s)) return { ok: false, err: '格式不對：要「0x」開頭，後面 40 個 0–9、a–f 字元' + (/^0x/i.test(s) ? `（現在 ${s.length - 2} 個）` : '') };
   const lo = s.slice(2).toLowerCase(), h = keccak256Hex(lo);
   const cs = '0x' + Array.from(lo, (c, i) => /[a-f]/.test(c) && parseInt(h[i], 16) >= 8 ? c.toUpperCase() : c).join('');
@@ -2102,15 +2103,47 @@ function ethAddrCheck(s) {
   return { ok: true, addr: cs };
 }
 const ETH_LINKS = [['DeBank', a => 'https://debank.com/profile/' + a], ['Etherscan', a => 'https://etherscan.io/address/' + a], ['MetaSleuth', a => 'https://metasleuth.io/result/eth/' + a]];
-const ethLinksHtml = (a, cls) => ETH_LINKS.map(l => `<a class="${cls}" href="${esc(l[1](a.toLowerCase()))}" target="_blank" rel="noopener noreferrer" data-act="ext" title="在 ${l[0]} 開啟這個地址">${l[0]}</a>`).join('');
 const ethShort = a => a.slice(0, 6) + '…' + a.slice(-4);
+/** bech32（Handshake 地址用）：校驗通過回傳 { hrp, data }（5-bit，不含校驗碼），否則 null */
+function bech32Decode(s) {
+  const CS = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+  if (s !== s.toLowerCase() && s !== s.toUpperCase()) return null;
+  s = s.toLowerCase(); const p = s.lastIndexOf('1'); if (p < 1 || p + 7 > s.length || s.length > 90) return null;
+  const hrp = s.slice(0, p), d = [];
+  for (const c of s.slice(p + 1)) { const v = CS.indexOf(c); if (v < 0) return null; d.push(v); }
+  const G = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+  let chk = 1; const step = v => { const b = chk >>> 25; chk = ((chk & 0x1ffffff) << 5) ^ v; for (let i = 0; i < 5; i++) if ((b >>> i) & 1) chk ^= G[i]; };
+  for (const c of hrp) step(c.charCodeAt(0) >>> 5); step(0); for (const c of hrp) step(c.charCodeAt(0) & 31); d.forEach(step);
+  return chk === 1 ? { hrp: hrp, data: d.slice(0, -6) } : null;
+}
+/** Handshake（HNS）地址：回傳 { ok, addr（小寫）, err } */
+function hnsAddrCheck(s) {
+  s = String(s || '').trim();
+  if (!s) return { ok: true, addr: '' };
+  if (s.split(/\s+/).length >= 12) return { ok: false, err: '這看起來像助記詞，不是地址。助記詞千萬不要存在這裡' };
+  if (/^0x[0-9a-fA-F]{40}$/.test(s)) return { ok: false, err: '這是 ETH 地址，請填到上面的 ETH 地址欄' };
+  if (!/^hs1/i.test(s)) return { ok: false, err: '格式不對：HNS 地址是「hs1」開頭' };
+  const r = bech32Decode(s);
+  if (!r || r.hrp !== 'hs') return { ok: false, err: '校驗不符：地址很可能打錯或少貼了一個字' };
+  const ver = r.data[0], bytes = Math.floor((r.data.length - 1) * 5 / 8);
+  if (ver !== 0 || (bytes !== 20 && bytes !== 32)) return { ok: false, err: '這不是一般的 HNS 收款地址（長度或版本不對）' };
+  return { ok: true, addr: s.toLowerCase() };
+}
+const HNS_LINKS = [['HNS Explorer', a => 'https://shakeshift.com/address/' + a]];
+/** 錢包地址：每種鏈的欄位、檢查與連結；哪一類保管處要記哪些鏈 */
+const WCHAINS = {
+  eth: { k: 'addr', tag: 'ETH', label: 'ETH 地址', ph: '0x…（選填；只記公開地址，不要填私鑰或助記詞）', check: ethAddrCheck, links: ETH_LINKS, okMsg: '格式與大小寫校驗都正確' },
+  hns: { k: 'hns', tag: 'HNS', label: 'HNS 地址', ph: 'hs1…（選填；只記公開地址，不要填私鑰或助記詞）', check: hnsAddrCheck, links: HNS_LINKS, okMsg: '格式與校驗碼都正確' }
+};
+const WALLET_CHAINS = { '冷錢包': ['eth'], '熱錢包': ['eth', 'hns'] };
+const chainLinksHtml = (ch, a, cls) => WCHAINS[ch].links.map(l => `<a class="${cls}" href="${esc(l[1](a.toLowerCase()))}" target="_blank" rel="noopener noreferrer" data-act="ext" title="在 ${l[0]} 開啟這個地址">${l[0]}</a>`).join('');
 function copyText(txt, msg) {
   const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove(); toast(ok ? (msg || '已複製') : '瀏覽器不允許複製，請手動選取文字', !ok); };
   try { navigator.clipboard.writeText(txt).then(() => toast(msg || '已複製'), fb); } catch (e) { fb(); }
 }
 const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '實體保管': '#a1887f', '其他': '#7a8592' };
 function custClean(d) {
-  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '' }));
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '' }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
   const rest = {}, sumM = {};
@@ -2172,7 +2205,7 @@ function custBsHtml(bs) {
     if (!open) return;
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
-      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${g.c.type === '冷錢包' && g.c.addr ? `<span class="cwx"><code title="${esc(g.c.addr)}">${ethShort(g.c.addr)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(g.c.addr)}">複製</button>${ethLinksHtml(g.c.addr, 'lnk')}</span>` : ''}</td>${valTd(g.v)}</tr>`;
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${g.rows.length} 項 ${o2 ? '▾' : '▸'}</small>${g.c.note ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
       if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
     });
   });
@@ -2199,22 +2232,24 @@ function openCustMgr(after) {
   const cu = custOf(), saved = new Set(cu.list.map(c => c.id));
   let list = cu.list.map(c => Object.assign({}, c));
   const gone = new Set(), asking = new Set(); // gone：標記刪除（按儲存才真的刪）；asking：正在確認刪除
-  // 冷錢包 ETH 地址：存過的先鎖住；要改得先確認（addrAsk），解鎖後（unlocked）才能編輯，儲存前再核對新舊地址
-  const savedAddr = {}; cu.list.forEach(c => { if (c.addr) savedAddr[c.id] = c.addr; });
+  // 錢包地址（冷錢包 ETH；熱錢包 ETH、HNS）：存過的先鎖住；要改得先確認（addrAsk），解鎖後（unlocked）才能編輯，儲存前再核對新舊地址。鍵為「保管處 id|鏈」
+  const savedW = {}; cu.list.forEach(c => Object.keys(WCHAINS).forEach(ch => { const v = c[WCHAINS[ch].k]; if (v) savedW[c.id + '|' + ch] = v; }));
   const unlocked = new Set(), addrAsk = new Set();
-  const addrMsg = (raw, id) => {
+  const addrMsg = (ch, raw, id) => {
     if (!String(raw || '').trim()) return '';
-    const v = ethAddrCheck(raw); if (!v.ok) return `<span class="cwbad">${esc(v.err)}</span>`;
-    const dup = list.find(x => x.id !== id && !gone.has(x.id) && x.addr && x.addr.toLowerCase() === v.addr.toLowerCase());
+    const C = WCHAINS[ch], v = C.check(raw); if (!v.ok) return `<span class="cwbad">${esc(v.err)}</span>`;
+    const dup = list.find(x => x.id !== id && !gone.has(x.id) && x[C.k] && x[C.k].toLowerCase() === v.addr.toLowerCase());
     if (dup) return `<span class="cwbad">這個地址已經用在「${esc(dup.name || '未命名')}」</span>`;
-    return v.warn ? `<span class="cwwarn">✓ 格式正確。${esc(v.warn)}</span>` : '<span class="cwok">✓ 格式與大小寫校驗都正確</span>';
+    return v.warn ? `<span class="cwwarn">✓ 格式正確。${esc(v.warn)}</span>` : `<span class="cwok">✓ ${C.okMsg}</span>`;
   };
   const addrHtml = i => {
-    const c = list[i], sa = savedAddr[c.id];
-    if (c.type !== '冷錢包') return '';
-    if (addrAsk.has(c.id)) return `<div class="cwa ask"><div class="cmw">這個 ETH 地址已經存好了。改錯的話，連結會指到別人的錢包，而且不容易發現。確定要修改嗎？儲存前還會請你核對新舊地址。</div><span class="cmb"><button class="btn sm" data-m="ano:${i}">不要改</button><button class="btn sm danger" data-m="ayes:${i}">我要修改</button></span></div>`;
-    if (sa && !unlocked.has(c.id)) return `<div class="cwa"><span class="cwl">ETH 地址 🔒</span><code class="addr">${esc(sa)}</code><span class="cwb"><button class="btn sm" data-m="cp:${i}">複製</button>${ethLinksHtml(sa, 'btn sm')}<button class="btn sm" data-m="aed:${i}">修改</button></span></div>`;
-    return `<div class="cwa edit"><span class="cwl">ETH 地址</span><input type="text" class="addr" data-i="${i}" data-k="addr" value="${esc(c.addr || '')}" placeholder="0x…（選填；只記公開地址，不要填私鑰或助記詞）" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="300">${sa ? `<span class="cwb"><button class="btn sm" data-m="acancel:${i}">取消修改</button></span>` : ''}<small class="cwv" id="cwv${i}">${addrMsg(c.addr, c.id)}</small></div>`;
+    const c = list[i];
+    return (WALLET_CHAINS[c.type] || []).map(ch => {
+      const C = WCHAINS[ch], kk = c.id + '|' + ch, sa = savedW[kk], a = `${i}:${ch}`;
+      if (addrAsk.has(kk)) return `<div class="cwa ask"><div class="cmw">這個 ${C.tag} 地址已經存好了。改錯的話，連結會指到別人的錢包，而且不容易發現。確定要修改嗎？儲存前還會請你核對新舊地址。</div><span class="cmb"><button class="btn sm" data-m="ano:${a}">不要改</button><button class="btn sm danger" data-m="ayes:${a}">我要修改</button></span></div>`;
+      if (sa && !unlocked.has(kk)) return `<div class="cwa"><span class="cwl">${C.label} 🔒</span><code class="addr">${esc(sa)}</code><span class="cwb"><button class="btn sm" data-m="cp:${a}">複製</button>${chainLinksHtml(ch, sa, 'btn sm')}<button class="btn sm" data-m="aed:${a}">修改</button></span></div>`;
+      return `<div class="cwa edit"><span class="cwl">${C.label}</span><input type="text" class="addr" data-i="${i}" data-k="${C.k}" data-ch="${ch}" value="${esc(c[C.k] || '')}" placeholder="${esc(C.ph)}" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="300">${sa ? `<span class="cwb"><button class="btn sm" data-m="acancel:${a}">取消修改</button></span>` : ''}<small class="cwv" id="cwv${i}${ch}">${addrMsg(ch, c[C.k], c.id)}</small></div>`;
+    }).join('');
   };
   const diffMark = (a, b) => a.length !== b.length ? esc(b) : Array.from(b, (ch, j) => ch.toLowerCase() !== a[j].toLowerCase() ? `<mark>${esc(ch)}</mark>` : esc(ch)).join('');
   const usedBy = id => { const a = Object.keys(cu.alloc).filter(x => (cu.alloc[x] || {})[id] > 0); Object.keys(cu.rest).forEach(x => { if (cu.rest[x] === id && a.indexOf(x) < 0) a.push(x); }); return a; };
@@ -2256,31 +2291,31 @@ function openCustMgr(after) {
     if (/^no:/.test(act)) { asking.delete(c.id); return draw(); }
     if (/^yes:/.test(act)) { asking.delete(c.id); gone.add(c.id); return draw(); }
     if (/^undo:/.test(act)) { gone.delete(c.id); return draw(); }
-    if (/^cp:/.test(act)) return copyText(savedAddr[c.id], '已複製地址');
-    if (/^aed:/.test(act)) { addrAsk.add(c.id); return draw(); }
-    if (/^ano:/.test(act)) { addrAsk.delete(c.id); return draw(); }
-    if (/^ayes:/.test(act)) { addrAsk.delete(c.id); unlocked.add(c.id); c.addr = savedAddr[c.id]; draw(); const el = $('cmL').querySelector(`input[data-k="addr"][data-i="${i}"]`); if (el) el.focus(); return; }
-    if (/^acancel:/.test(act)) { unlocked.delete(c.id); c.addr = savedAddr[c.id]; $('cmC').innerHTML = ''; return draw(); }
-    if (act === 'noteTog') { toggleCustNote(); const n = list.filter(x => !gone.has(x.id) && String(x.note || '').trim()).length, b = $('dlg').querySelector('.cmtop .cnoff'); if (b) b.textContent = '顯示備註' + (n ? `（${n}）` : ''); return; }
+    const ch = String(act).split(':')[2], kk = c ? c.id + '|' + ch : '', ck = ch && WCHAINS[ch] ? WCHAINS[ch].k : '';
+    if (/^cp:/.test(act)) return copyText(savedW[kk], '已複製地址');
+    if (/^aed:/.test(act)) { addrAsk.add(kk); return draw(); }
+    if (/^ano:/.test(act)) { addrAsk.delete(kk); return draw(); }
+    if (/^ayes:/.test(act)) { addrAsk.delete(kk); unlocked.add(kk); c[ck] = savedW[kk]; draw(); const el = $('cmL').querySelector(`input[data-ch="${ch}"][data-i="${i}"]`); if (el) el.focus(); return; }
+    if (/^acancel:/.test(act)) { unlocked.delete(kk); c[ck] = savedW[kk]; $('cmC').innerHTML = ''; return draw(); }
     if (act === 'aback') { $('cmC').innerHTML = ''; return; }
     if (act !== 'ok' && act !== 'ok2') return;
     if (asking.size) return toast('還有保管處在確認刪除，請先選「刪除」或「不要刪」', true);
     if (addrAsk.size) return toast('還有地址在確認要不要修改，請先選「我要修改」或「不要改」', true);
     const keep = list.filter(x => !gone.has(x.id) && String(x.name || '').trim());
     const names = keep.map(x => x.name.trim()); if (new Set(names).size !== names.length) return toast('保管處名稱重複了', true);
-    for (const x of keep) { const v = ethAddrCheck(x.addr); if (!v.ok) return toast(`「${x.name}」的 ETH 地址：${v.err}`, true); x.addr = v.addr; }
-    const ads = keep.filter(x => x.addr).map(x => x.addr.toLowerCase()); if (new Set(ads).size !== ads.length) return toast('有兩個保管處用了同一個 ETH 地址', true);
-    const ch = keep.filter(x => savedAddr[x.id] && (x.addr || '') !== savedAddr[x.id]);
-    if (ch.length && act !== 'ok2') {
-      $('cmC').innerHTML = `<div class="cwc"><div><b>請核對修改的 ETH 地址</b> <span class="muted">不同的字元已標色</span></div>${ch.map(x => `<div class="cwd"><div class="cwn">${esc(x.name)}</div><div><span class="muted">原本</span><code>${esc(savedAddr[x.id])}</code></div><div><span class="muted">改成</span>${x.addr ? `<code>${diffMark(savedAddr[x.id], x.addr)}</code>` : '<b class="cwbad">（清空，不再記錄地址）</b>'}</div></div>`).join('')}<div class="cmb"><button class="btn sm" data-m="aback">返回修改</button><button class="btn sm primary" data-m="ok2">核對過了，儲存</button></div></div>`;
+    for (const x of keep) for (const w of Object.keys(WCHAINS)) { const C = WCHAINS[w], v = C.check(x[C.k]); if (!v.ok) return toast(`「${x.name}」的 ${C.label}：${v.err}`, true); x[C.k] = v.addr; }
+    for (const w of Object.keys(WCHAINS)) { const k = WCHAINS[w].k, ads = keep.filter(x => x[k]).map(x => x[k].toLowerCase()); if (new Set(ads).size !== ads.length) return toast(`有兩個保管處用了同一個 ${WCHAINS[w].tag} 地址`, true); }
+    const chg = []; keep.forEach(x => Object.keys(WCHAINS).forEach(w => { const o = savedW[x.id + '|' + w], nv = x[WCHAINS[w].k] || ''; if (o && nv !== o) chg.push({ x: x, w: w, o: o, nv: nv }); }));
+    if (chg.length && act !== 'ok2') {
+      $('cmC').innerHTML = `<div class="cwc"><div><b>請核對修改的地址</b> <span class="muted">不同的字元已標色</span></div>${chg.map(r => `<div class="cwd"><div class="cwn">${esc(r.x.name)}・${WCHAINS[r.w].label}</div><div><span class="muted">原本</span><code>${esc(r.o)}</code></div><div><span class="muted">改成</span>${r.nv ? `<code>${diffMark(r.o, r.nv)}</code>` : '<b class="cwbad">（清空，不再記錄地址）</b>'}</div></div>`).join('')}<div class="cmb"><button class="btn sm" data-m="aback">返回修改</button><button class="btn sm primary" data-m="ok2">核對過了，儲存</button></div></div>`;
       $('cmC').scrollIntoView({ block: 'nearest' }); return;
     }
     closeModal();
-    const n = gone.size, na = ch.length;
+    const n = gone.size, na = chg.length;
     call('api_saveCustody', [A.acct, custClean({ list: keep, alloc: cu.alloc, rest: cu.rest, sum: cu.sum })], () => { toast('已儲存保管處' + (n || na ? `（${[n ? `刪除 ${n} 處` : '', na ? `修改 ${na} 個地址` : ''].filter(Boolean).join('、')}）` : '')); if (after) after(); else render(); });
   }, 'wide');
   draw();
-  $('cmL').addEventListener('input', e => { const t = e.target; if (t.tagName === 'TEXTAREA') fit(t); if (t.dataset.k === 'addr') { const i = +t.dataset.i; list[i].addr = t.value; const m = $('cwv' + i); if (m) m.innerHTML = addrMsg(t.value, list[i].id); $('cmC').innerHTML = ''; } });
+  $('cmL').addEventListener('input', e => { const t = e.target; if (t.tagName === 'TEXTAREA') fit(t); if (t.dataset.ch) { const i = +t.dataset.i, w = t.dataset.ch; list[i][WCHAINS[w].k] = t.value; const m = $('cwv' + i + w); if (m) m.innerHTML = addrMsg(w, t.value, list[i].id); $('cmC').innerHTML = ''; } });
   // 改類別：移到那一區；改成錢包、還沒設所在地 → 自動填 On-chain
   $('cmL').addEventListener('change', e => { const t = e.target; if (t.dataset.k !== 'type') return; sync(); const c = list[+t.dataset.i]; if (/錢包/.test(c.type) && !c.loc) c.loc = 'CHAIN'; draw(); });
 }
