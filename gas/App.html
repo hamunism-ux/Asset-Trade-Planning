@@ -155,6 +155,7 @@
   .cmr { display: grid; grid-template-columns: minmax(0,1fr) 200px 104px auto; gap: 6px; align-items: center; padding: 2px 0 8px; border-bottom: 1px solid var(--line2); }
   .cmr textarea { grid-column: 1 / 4; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; resize: vertical; min-height: 32px; line-height: 1.45; width: 100%; box-sizing: border-box; overflow-y: auto; }
   .cmr.ask .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
   .cmtop { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .cmtop h3 { margin: 0; } .cmtop .cntog { margin-left: auto; }
   .cntog .cnoff, body.cnoteoff .cntog .cnon { display: none; } body.cnoteoff .cntog .cnoff { display: inline; }
   body.cnoteoff .cmr textarea[data-k="note"], body.cnoteoff .bs .cnote { display: none; }
@@ -670,7 +671,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.96';
+const APP_UI_VER = '3.97';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2036,7 +2037,13 @@ function bsHtml(bs) {
   const by = bsBy();
   let h = `<div class="card bs"><h2>資產負債表 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><span class="seg bsby"><button class="${by === 'cat' ? 'on' : ''}" data-act="bsBy" data-v="cat">依類別</button><button class="${by === 'cust' ? 'on' : ''}" data-act="bsBy" data-v="cust">依保管處</button></span><button class="btn sm" data-act="bsAdd">＋ 新增</button><button class="btn sm" data-act="exportMd">⬇ 匯出 md</button></h2>`;
   if (bs.rows.length && by === 'cust') return h + custBsHtml(bs) + '</div>';
-  if (!bs.rows.length) return h + `<div class="empty small">帳戶「${esc(A.acct)}」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。</div></div>`;
+  if (!bs.rows.length) {
+    h += `<div class="empty small">帳戶「${esc(A.acct)}」還沒有任何持倉。按「＋ 新增」加入資產、現金、不動產或負債。</div>`;
+    if (by !== 'cust') return h + '</div>';
+    // 沒有持倉也能先建立保管處
+    const cl = custOf().list, cnt = CUST_TYPES.map(t => [t, cl.filter(c => c.type === t).length]).filter(x => x[1]);
+    return h + `<div class="custEmpty"><button class="btn sm" data-act="custMgr">管理保管處</button><span class="muted small">${cl.length ? `已設定 ${cl.length} 處保管處（${cnt.map(x => `${x[0]} ${x[1]}`).join('、')}）。新增資產後，點資產就能填它放在哪裡。` : '可以先建立這個帳戶的銀行、券商、交易所、錢包，之後新增資產時再填放在哪裡。'}</span></div></div>`;
+  }
   h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   bs.cats.forEach(c => {
