@@ -137,6 +137,19 @@
   .alert.near { border-color: #c9dcf5; background: var(--accent-wash); color: var(--accent-ink); }
   .alert.wrong { border-color: #f3dcb3; background: var(--warn-bg); color: var(--warn); }
   .alert.ok { color: var(--muted); cursor: default; }
+  .alert.rem { background: var(--card); border-color: var(--line); border-left: 3px solid var(--accent); color: var(--ink); padding-right: 6px; max-width: 100%; }
+  .alert.rem .remt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46ch; }
+  .alert.rem .remx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; padding: 4px 6px; border-radius: 6px; }
+  .alert.rem .remx:hover { background: var(--surface); color: var(--ink); }
+  .alert.remadd { font: inherit; color: var(--ink2); background: none; border-style: dashed; }
+  .alert.remadd:hover { color: var(--ink); border-color: var(--ink2); }
+  .rmadd { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: start; margin-bottom: 14px; }
+  .rmadd textarea, .rmr textarea { font: inherit; font-size: 13.5px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: #fff; resize: vertical; width: 100%; box-sizing: border-box; line-height: 1.45; }
+  .rml { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
+  .rmr { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: start; }
+  .rmr.off { padding: 8px 0; border-top: 1px solid var(--line2); } .rmr .rmx2 { display: grid; gap: 2px; font-size: 13px; color: var(--ink2); white-space: pre-wrap; word-break: break-word; }
+  .rmr .rmb { display: inline-flex; gap: 4px; } .rmt2 { font: inherit; font-size: 13px; color: var(--ink2); background: none; border: 0; padding: 8px 0 2px; text-align: left; cursor: pointer; }
+  .rmE { padding: 4px 0; }
   .acards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
   .acard { cursor: pointer; transition: box-shadow .15s; }
   .acard:hover { box-shadow: 0 4px 16px rgba(0,0,0,.06); }
@@ -440,6 +453,7 @@
     /* 資產負債表：手機只留「名稱｜市值」兩欄，數量放名稱下面、占比放市值下面，不用左右滑 */
     .bs th:nth-child(2), .bs td:nth-child(2), .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(5), .bs td:nth-child(5) { display: none; }
     .bs table { min-width: 0; width: 100%; }
+    .alert.rem .remt { max-width: 26ch; } .rmr.off { grid-template-columns: 1fr; } .rmr.off .rmb { justify-content: flex-end; }
     .cmr { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; } .cmr input[data-k="name"] { grid-column: 1 / 3; grid-row: 1; } .cmr .cmb { grid-column: 3; grid-row: 1; } .cmr select[data-k="loc"] { grid-column: 1 / 3; grid-row: 2; } .cmr select[data-k="type"] { grid-column: 3; grid-row: 2; width: 92px; } .cmr textarea, .cmr .cmnh { grid-column: 1 / 3; grid-row: 3; } .cmr .cmnt { grid-column: 3; grid-row: 3; } .cmr .cmu { grid-row: 4; }
     .cmr.gone .cmb, .cmr.ask .cmb { grid-column: 2; grid-row: 1; } .cmr.ask .cmb { grid-column: 1 / -1; grid-row: 2; } .cmh .btn { padding-left: 8px; padding-right: 8px; }
     .alr { grid-template-columns: minmax(0,1fr) auto auto; } .alr .alS { grid-column: 1 / -1; }
@@ -672,7 +686,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.108';
+const APP_UI_VER = '3.109';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -977,6 +991,11 @@ const LOCAL = {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
     s.settings.custody = s.settings.custody || {};
     s.settings.custody[acct] = custClean(data);
+  },
+  api_saveReminders(s, acct, list) {
+    if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+    s.settings.reminders = s.settings.reminders || {};
+    s.settings.reminders[acct] = remClean(list);
   },
   api_saveGifts(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
@@ -1331,7 +1350,7 @@ function scopeAcct(s, raw) {
   if (s.snaps) s.snaps = s.snaps.filter(mine);
   if (s.lab) s.lab = s.lab.filter(mine);
   const st = s.settings || {};
-  ['notes', 'gifts', 'custody'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
+  ['notes', 'gifts', 'custody', 'reminders'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
   // 原幣模式的合計幣別只看這個帳戶的資產
   if (A.ccy === '原幣' || A.noFx) { const cs = [...new Set(s.assets.map(a => a.dccy))]; A.totCcy = cs.length === 1 ? cs[0] : 'USD'; }
   return s;
@@ -2561,6 +2580,62 @@ function exportMd() {
   $('mdBox').value = md;
 }
 
+// ═════════════ 自訂提醒 ═════════════
+/** 自己寫的提醒：掛在資產總覽上方，跟自動提醒放一起；可隨時關閉（關閉的留在「提醒」視窗，可重新打開或刪除） */
+const REM_MAX = 500;
+function remClean(list) {
+  const seen = {};
+  return (Array.isArray(list) ? list : []).slice(0, 100).map(x => {
+    let id = String((x && x.id) || ''); if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || seen[id]) id = remNewId(); seen[id] = 1;
+    const on = !(x && x.on === false);
+    return { id: id, text: String((x && x.text) || '').trim().slice(0, REM_MAX), on: on, at: +(x && x.at) || Date.now(), off: on ? 0 : (+(x && x.off) || Date.now()) };
+  }).filter(x => x.text);
+}
+const remNewId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function remOf() { const r = ((A.s.settings || {}).reminders || {})[A.acct]; return Array.isArray(r) ? r.map(x => Object.assign({}, x)) : []; }
+const remSave = (list, msg, after) => call('api_saveReminders', [A.acct, remClean(list)], () => { if (msg) toast(msg); if (after) after(); else render(); });
+const remDay = ms => { const d = new Date(ms); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+function remChips() {
+  return remOf().filter(r => r.on).map(r => `<div class="alert rem" data-act="remMgr" data-id="${esc(r.id)}" title="${esc(r.text)}"><span class="remt">${esc(r.text.split('\n')[0])}</span><button class="remx" data-act="remOff" data-id="${esc(r.id)}" title="關閉這個提醒" aria-label="關閉這個提醒">✕</button></div>`).join('');
+}
+function remOff(id) {
+  const list = remOf(), r = list.find(x => x.id === id); if (!r) return;
+  r.on = false; r.off = Date.now();
+  remSave(list, '已關閉提醒，可在「＋ 提醒」裡重新打開');
+}
+function openRemMgr(focusId) {
+  let list = remOf(), showOff = false;
+  const sync = () => $('rmL').querySelectorAll('textarea[data-i]').forEach(t => { list[+t.dataset.i].text = t.value; });
+  const fit = t => { t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; };
+  const draw = () => {
+    const on = list.map((r, i) => [r, i]).filter(x => x[0].on), off = list.map((r, i) => [r, i]).filter(x => !x[0].on).sort((a, b) => b[0].off - a[0].off);
+    $('rmL').innerHTML = (on.length ? on.map(([r, i]) => `<div class="rmr"><textarea data-i="${i}" rows="1" maxlength="${REM_MAX}">${esc(r.text)}</textarea><button class="btn sm" data-m="off:${i}">關閉</button></div>`).join('') : '<div class="muted small rmE">目前沒有顯示中的提醒。</div>')
+      + (off.length ? `<button class="rmt2" data-m="tog">${showOff ? '▾' : '▸'} 已關閉的提醒</button>` + (showOff ? off.map(([r, i]) => `<div class="rmr off"><div class="rmx2"><span>${esc(r.text)}</span><small class="muted">${remDay(r.at)} 建立・${remDay(r.off)} 關閉</small></div><span class="rmb"><button class="btn sm" data-m="on:${i}">重新打開</button><button class="btn sm danger" data-m="del:${i}">刪除</button></span></div>`).join('') : '') : '');
+    $('rmL').querySelectorAll('textarea').forEach(fit);
+  };
+  modal(`<h3>提醒</h3>
+    <div class="rmadd"><textarea id="rmNew" rows="2" maxlength="${REM_MAX}" placeholder="寫下要提醒自己的事，例如：月底前把交易所的 BTC 移到冷錢包"></textarea><button class="btn primary" data-m="add">新增</button></div>
+    <div id="rmL" class="rml"></div>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    sync();
+    const i = +String(act).split(':')[1];
+    if (act === 'add') { const t = $('rmNew').value.trim(); if (!t) { $('rmNew').focus(); return; } list.unshift({ id: remNewId(), text: t.slice(0, REM_MAX), on: true, at: Date.now(), off: 0 }); $('rmNew').value = ''; return draw(); }
+    if (act === 'tog') { showOff = !showOff; return draw(); }
+    if (/^off:/.test(act)) { list[i].on = false; list[i].off = Date.now(); return draw(); }
+    if (/^on:/.test(act)) { list[i].on = true; list[i].off = 0; return draw(); }
+    if (/^del:/.test(act)) { list.splice(i, 1); return draw(); }
+    if (act !== 'ok') return;
+    const pend = $('rmNew').value.trim();
+    if (pend) list.unshift({ id: remNewId(), text: pend.slice(0, REM_MAX), on: true, at: Date.now(), off: 0 });
+    closeModal();
+    remSave(list, '已儲存提醒');
+  });
+  draw();
+  $('rmL').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') fit(e.target); });
+  const f = focusId ? $('rmL').querySelector(`textarea[data-i="${list.findIndex(r => r.id === focusId)}"]`) : null;
+  if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } else $('rmNew').focus();
+}
+
 // ═════════════ 總覽 ═════════════
 function vOverview() {
   const s = A.s;
@@ -2571,7 +2646,10 @@ function vOverview() {
   h += c1 ? `<div class="alert cross" data-act="hintGo" data-h="cross"><b>${c1}</b> 張已掛單的價格被穿越，可能已成交 →</div>` : '';
   h += c2 ? `<div class="alert near" data-act="hintGo" data-h="near"><b>${c2}</b> 張規劃中的單接近現價（±${(s.settings.alertPct * 100).toFixed(0)}%），可以掛了 →</div>` : '';
   h += c3 ? `<div class="alert wrong" data-act="hintGo" data-h="wrong"><b>${c3}</b> 張規劃中的單已在現價另一側 →</div>` : '';
-  if (!c1 && !c2 && !c3) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
+  const remH = remChips();
+  h += remH;
+  if (!c1 && !c2 && !c3 && !remH) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
+  h += `<button class="alert remadd" data-act="remMgr" title="新增或管理自己的提醒">＋ 提醒</button>`;
   h += '</div>';
   const bs = balanceSheet();
   // 霧化：金額預設模糊，點一下才顯示（再點一下又藏起來；重新整理後恢復模糊）
@@ -4790,6 +4868,14 @@ const I18N_EXACT = {};
 帳戶⇒Account
 重新讀取資料與現價⇒Reload data & prices
 沒有需要處理的提醒⇒No alerts right now
+＋ 提醒⇒+ Reminder
+已關閉的提醒⇒Closed reminders
+重新打開⇒Reopen
+目前沒有顯示中的提醒。⇒No active reminders.
+關閉這個提醒⇒Close this reminder
+已儲存提醒⇒Reminders saved
+已關閉提醒，可在「＋ 提醒」裡重新打開⇒Reminder closed. Reopen it from “+ Reminder”.
+新增或管理自己的提醒⇒Add or manage your own reminders
 持倉總價值⇒Total holdings value
 到「設定 → 持倉」填入持倉量⇒Enter holdings under Settings → Holdings
 掛單已賣出⇒Ladder sold
@@ -5936,6 +6022,8 @@ document.addEventListener('click', e => {
     case 'bsCat': return bsToggle(d.cat);
     case 'bsBy': return setBsBy(d.v);
     case 'bsHide': return setBsHide(!bsHideOn());
+    case 'remMgr': return openRemMgr(d.id);
+    case 'remOff': return remOff(d.id);
     case 'custMgr': return openCustMgr();
     case 'cpAddr': return copyText(d.v, '已複製地址');
     case 'custSimplify': return openCustSimplify();
