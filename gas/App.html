@@ -171,6 +171,23 @@
   .bs .eyeb { display: inline-flex; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; color: var(--ink2); }
   .bs .eyeb.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
+  .ovsw { display: none; }
+  .ccbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; } .ccbar > .btn { margin-left: auto; flex: none; }
+  .ccats { display: flex; flex-wrap: wrap; gap: 6px; } .dlg .ccats { margin-bottom: 10px; }
+  .ccats button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; min-height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink2); cursor: pointer; white-space: nowrap; }
+  .ccats button.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; } .ccats button:focus-visible, .cci:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ccats .dot, .cch .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex: none; }
+  .ccs { margin-bottom: 22px; } .cch { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .cch h2 { margin: 0; font-size: 15px; } .cch .sp, .ccd header .sp { flex: 1; } .cch .t { font-variant-numeric: tabular-nums; font-weight: 600; margin-left: 4px; }
+  .ccg { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+  .ccd.card { margin: 0; padding: 14px 16px; min-width: 0; } .ccd header { display: flex; align-items: center; gap: 8px; } .ccd h3 { margin: 0; font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+  .ccd .ctag { flex: none; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink2); }
+  .ccv { margin: 4px 0 10px; } .ccv b { font-size: 19px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .cca { padding: 8px 0; border-top: 1px solid var(--line2); display: grid; gap: 6px; } .cca b { font-size: 11px; color: var(--muted); margin-right: 8px; } .cca code { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .ccl { display: flex; flex-wrap: wrap; gap: 4px; } .ccl a { text-decoration: none; }
+  .ccn { margin: 0; padding: 8px 0; border-top: 1px solid var(--line2); font-size: 13px; line-height: 1.55; color: var(--ink2); white-space: pre-wrap; overflow-wrap: anywhere; } .ccz { margin: 0 0 6px; }
+  .ccr { border-top: 1px solid var(--line2); }
+  .cci { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(84px, auto); gap: 12px; align-items: center; width: 100%; font: inherit; font-size: 13px; color: var(--ink); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 0; cursor: pointer; }
+  .cci:last-child { border-bottom: 0; padding-bottom: 0; } .cci:hover { background: var(--surface); } .cci .n { display: flex; align-items: center; gap: 6px; min-width: 0; } .cci .n span { overflow-wrap: anywhere; } .cci .q, .cci .v { text-align: right; font-variant-numeric: tabular-nums; } .cci .q { color: var(--ink2); }
   .cmtop { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; } .cmtop h3 { margin: 0 auto 0 0; } .cmtop > .muted { font-size: 12px; margin-left: auto; }
   .cmr .cmnt { white-space: nowrap; align-self: start; } .cmr .cmnh { grid-column: 1 / 4; font-size: 12.5px; color: var(--muted); padding: 6px 2px; }
   .cwa { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; }
@@ -585,9 +602,13 @@
       gap: 0; padding: 3px 2px calc(3px + env(safe-area-inset-bottom)); overflow: visible; background: rgba(251,252,253,.94);
       -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); box-shadow: 0 -.5px 0 rgba(23,33,43,.18); }
     nav .ngrp { display: contents; }
+    .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
+    .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
+    .ccg { grid-template-columns: minmax(0, 1fr); }
     nav button, nav button:hover, nav button.on, nav button.on:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       min-height: 50px; padding: 4px 0 2px; font-size: 0; font-weight: 500; color: #7c8794; background: transparent; box-shadow: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
-    nav button.on, nav button.on:hover { color: var(--ink); }
+    nav button.on, nav button.on:hover, nav button.onm { color: var(--ink); } nav button.onm::after { font-weight: 650; } nav button.onm .nico { stroke-width: 2.1; }
+    nav button[data-v="custody"], nav button[data-v="custody"]:hover, nav button[data-v="custody"].on, nav button[data-v="custody"].on:hover { display: none; }
     nav button::after { content: attr(data-s); font-size: 10.5px; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; }
     body.en nav button::after { content: attr(data-se); font-size: 10px; letter-spacing: 0; }
     nav button.on::after { font-weight: 650; }
@@ -653,7 +674,7 @@
 <header class="top">
   <div class="brand"><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.2" fill="#d99a00"/><rect x="7.5" y="7" width="5" height="12" rx="1.2" fill="#1e9e6e"/><rect x="14" y="1.5" width="5" height="17.5" rx="1.2" fill="#17212b"/></svg><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
-    <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
+    <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="custody" data-s="保管處" data-se="Custody"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5zM5.5 9.5V18M10 9.5V18M14 9.5V18M18.5 9.5V18M3.5 20h17"/></svg>保管處</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
     <span class="ngrp"><button data-v="orders" data-s="掛單" data-se="Orders"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="18" r="1.1"/></svg>掛單簿</button><button data-v="trades" data-s="成交" data-se="Fills"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>成交狀態</button><button data-v="sim" data-s="模擬" data-se="Sim"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 20v-4M10.3 20v-7M14.6 20v-10M19 20V5"/></svg>掛單模擬</button></span>
     <span class="ngrp"><button data-v="calendar" data-s="時程" data-se="Dates"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>重要時程</button><button data-v="lab" data-s="研究室" data-se="Lab"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.4 3.5v5.4L5.3 17.8a1.9 1.9 0 0 0 1.7 2.8h10a1.9 1.9 0 0 0 1.7-2.8l-5.1-8.9V3.5"/><path d="M7.4 14.6h9.2"/></svg>研究室</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
   </nav>
@@ -686,7 +707,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.109';
+const APP_UI_VER = '3.110';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1514,7 +1535,7 @@ function go(v, extra) {
   if (extra) Object.assign(A, extra);
   if (A.view !== v) A.qs.clear();
   A.view = v;
-  [...$('nav').querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.v === (v === 'asset' ? 'overview' : v)));
+  [...$('nav').querySelectorAll('button')].forEach(b => { b.classList.toggle('on', b.dataset.v === (v === 'asset' ? 'overview' : v)); b.classList.toggle('onm', v === 'custody' && b.dataset.v === 'overview'); });
   hidePop();
   render();
   window.scrollTo(0, 0);
@@ -1679,7 +1700,7 @@ function render() {
   if (!A.s) return;
   if (A.s.needsSetup) return renderSetup();
   if (isLocked(A.acct)) { renderLock(); renderBatch(); renderRealBatch(); return; }
-  const f = { overview: vOverview, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, lab: vLab, settings: vSettings }[A.view];
+  const f = { overview: vOverview, custody: vCustody, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, lab: vLab, settings: vSettings }[A.view];
   f();
   renderBatch();
   renderRealBatch();
@@ -2064,7 +2085,7 @@ function bsHtml(bs) {
     if (by !== 'cust') return h + '</div>';
     // 沒有持倉也能先建立保管處
     const cl = custOf().list, cnt = CUST_TYPES.map(t => [t, cl.filter(c => c.type === t).length]).filter(x => x[1]);
-    return h + `<div class="custEmpty"><button class="btn sm primary" data-act="custMgr">管理保管處</button><span class="muted small">${cl.length ? `已設定 ${cl.length} 處保管處（${cnt.map(x => `${x[0]} ${x[1]}`).join('、')}）。新增資產後，點資產就能填它放在哪裡。` : '可以先建立這個帳戶的銀行、券商、交易所、錢包，之後新增資產時再填放在哪裡。'}</span></div></div>`;
+    return h + `<div class="custEmpty"><button class="btn sm primary" data-act="custMgr">前往保管處</button><span class="muted small">${cl.length ? `已設定 ${cl.length} 處保管處（${cnt.map(x => `${x[0]} ${x[1]}`).join('、')}）。新增資產後，點資產就能填它放在哪裡。` : '可以先建立這個帳戶的銀行、券商、交易所、錢包，之後新增資產時再填放在哪裡。'}</span></div></div>`;
   }
   h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
@@ -2226,7 +2247,7 @@ function custBsHtml(bs) {
         <td>${cashLike(x.r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td><td>${x.v === null ? '—' : fusd(x.v)}${pctH ? `<span class="bsm">${pctH}</span>` : ''}</td><td>${pctH}</td></tr>`; };
   const gap = '<tr class="gap"><td colspan="5"></td></tr>';
   let h = '';
-  if (!G.has) h += `<div class="note small" style="margin:0 0 10px">還沒有設定保管處。按「管理保管處」新增銀行、券商、交易所、錢包，再點各個資產填它放在哪裡、各多少。</div>`;
+  if (!G.has) h += `<div class="note small" style="margin:0 0 10px">還沒有設定保管處。到<span class="tlink" data-act="custMgr">保管處</span>頁新增銀行、券商、交易所、錢包，再點各個資產填它放在哪裡、各多少。</div>`;
   h += '<div class="bar2">' + secs.filter(x => x.v > 0).map(x => `<i style="width:${(x.v / bs.tot * 100).toFixed(2)}%;background:${x.color}" title="${esc(x.t)} ${pctOf(x.v)}"></i>`).join('') + (un && un.v > 0 ? `<i style="width:${(un.v / bs.tot * 100).toFixed(2)}%;background:#c3c9d1" title="未分配 ${pctOf(un.v)}"></i>` : '') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">保管處／資產</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   let first = true;
@@ -2257,12 +2278,44 @@ function custBsHtml(bs) {
   if (G.over.length) notes.push('分配的數量比持有還多（請點資產修正）：' + G.over.map(o => `${esc(o.r.a.name)} 多 ${fq(o.extra, o.r.a.name)}`).join('、'));
   if (G.empty.length) notes.push('目前沒有放資產的保管處：' + G.empty.map(g => esc(g.c.name)).join('、'));
   const sug = G.has ? custSuggest(bs).length : 0;
-  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><button class="btn sm primary" data-act="custMgr">管理保管處</button>${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}</div>`;
+  return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center">${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}</div>`;
 }
-/** 管理保管處：名稱、類型、備註；新增、刪除、排序 */
-function openCustMgr(after) {
+/** 手機版：資產總覽與保管處共用下方「總覽」一格，用頁面上方的切換鈕互換（電腦版不顯示） */
+const ovSwitch = cur => `<div class="seg ovsw">${[['overview', '資產總覽'], ['custody', '保管處']].map(x => `<button class="${x[0] === cur ? 'on' : ''}" data-act="custGo" data-v="${x[0]}"${x[0] === cur ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>`;
+const CUSTCAT_KEY = 'ladder.custCat';
+function custCat() { let v = A.custCat; if (v === undefined) { try { v = localStorage.getItem(CUSTCAT_KEY); } catch (e) { v = null; } } return CUST_TYPES.indexOf(v) >= 0 ? v : '全部'; }
+function setCustCat(v) { A.custCat = v; try { localStorage.setItem(CUSTCAT_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
+const custCats = (cur, attr) => `<div class="ccats" role="group" aria-label="保管處類別">${['全部'].concat(CUST_TYPES).map(t => `<button class="${t === cur ? 'on' : ''}" ${attr(t)} aria-pressed="${t === cur}">${t === '全部' ? '' : `<span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span>`}${t}</button>`).join('')}</div>`;
+/** 保管處頁：上方選類別，下面一處一張卡片（放了什麼、地址、備註）；編輯在視窗裡做 */
+function vCustody() {
+  const cu = custOf(), bs = balanceSheet(), G = custGroups(bs), cat = custCat(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
+  const gOf = {}; G.groups.forEach(g => gOf[g.c.id] = g);
+  const rows = g => g.rows.map(x => `<button class="cci" data-act="bsEdit" data-asset="${esc(x.r.a.name)}"><span class="n">${logo(x.r.a.name, 16)} <span>${esc(x.r.a.name)}</span></span><span class="q">${fq(x.q, x.r.a.name)} <small>${esc(unitOf(x.r.a.name))}</small></span><span class="v">${x.v === null ? '—' : fusd(x.v)}</span></button>`).join('');
+  const card = c => {
+    const g = gOf[c.id];
+    const ads = (WALLET_CHAINS[c.type] || []).filter(ch => c[WCHAINS[ch].k]).map(ch => { const a = c[WCHAINS[ch].k]; return `<div class="cca"><div><b>${WCHAINS[ch].tag}</b><code>${esc(a)}</code></div><div class="ccl"><button class="btn sm" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'btn sm')}</div></div>`; }).join('');
+    return `<article class="card ccd"><header><h3>${esc(c.name)}</h3>${custLocTag(c) ? `<span class="ctag">${esc(custLocTag(c))}</span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
+      <div class="ccv"><b>${fusd(g ? g.v : 0)}</b> <span class="muted small">占總資產 ${pctOf(g ? g.v : 0)}</span></div>
+      ${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
+      ${g ? `<div class="ccr">${rows(g)}</div>` : '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
+  };
+  let h = `<h1>保管處 <small>帳戶：${esc(A.acct)}</small><span class="sp"></span>${cu.list.length ? '<button class="btn sm" data-act="custAll">排序與批次編輯</button>' : ''}</h1>${ovSwitch('custody')}<div class="ccbar">${custCats(cat, t => `data-act="custCat" data-v="${t}"`)}</div>`;
+  (cat === '全部' ? CUST_TYPES.filter(t => cu.list.some(c => c.type === t)) : [cat]).forEach(t => {
+    const cs = cu.list.filter(c => c.type === t), v = cs.reduce((a, c) => a + (gOf[c.id] ? gOf[c.id].v : 0), 0);
+    h += `<section class="ccs"><div class="cch"><span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span><h2>${t}</h2>${cs.length ? `<span class="t">${fusd(v)} <small class="muted">${pctOf(v)}</small></span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custAdd" data-v="${t}">＋ 新增${t}</button></div>${cs.length ? `<div class="ccg">${cs.map(card).join('')}</div>` : `<div class="card empty small">這個帳戶還沒有${t}。</div>`}</section>`;
+  });
+  if (!cu.list.length && cat === '全部') h += '<div class="card empty small">還沒有保管處。先在上面選一個類別（銀行、券商、交易所、錢包…），再按「＋ 新增」。</div>';
+  const un = gOf.__un;
+  if (un && cu.list.length && cat === '全部') h += `<section class="ccs"><div class="cch"><span class="dot" style="background:#c3c9d1"></span><h2>未分配</h2><span class="t">${fusd(un.v)} <small class="muted">${pctOf(un.v)}</small></span></div><div class="card ccd"><p class="muted small ccz">還沒記錄放在哪裡的資產，點一下就能設定。</p><div class="ccr">${rows(un)}</div></div></section>`;
+  view().innerHTML = h;
+}
+/** 編輯保管處。o.only：只編輯一處；o.add：新增一處這個類別的；o.cat：全部編輯，先停在這個類別 */
+function openCustMgr(after, o) {
+  o = o || {};
   const cu = custOf(), saved = new Set(cu.list.map(c => c.id));
-  let list = cu.list.map(c => Object.assign({}, c));
+  let list = cu.list.map(c => Object.assign({}, c)), cat = o.cat || '全部', only = o.only || '';
+  if (o.add) { only = custNewId(); list.push({ id: only, name: '', type: o.add, loc: /錢包/.test(o.add) ? 'CHAIN' : '', note: '' }); }
+  if (only && !list.some(c => c.id === only)) return;
   const gone = new Set(), asking = new Set(); // gone：標記刪除（按儲存才真的刪）；asking：正在確認刪除
   // 錢包地址（冷錢包 ETH；熱錢包 ETH、HNS）：存過的先鎖住；要改得先確認（addrAsk），解鎖後（unlocked）才能編輯，儲存前再核對新舊地址。鍵為「保管處 id|鏈」
   const savedW = {}; cu.list.forEach(c => Object.keys(WCHAINS).forEach(ch => { const v = c[WCHAINS[ch].k]; if (v) savedW[c.id + '|' + ch] = v; }));
@@ -2297,13 +2350,14 @@ function openCustMgr(after) {
     return `<div class="cmr"><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="名稱，例如 台新銀行、Ledger" maxlength="40">
       <select data-i="${i}" data-k="loc" title="所在地">${locOpts(c)}</select>
       <select data-i="${i}" data-k="type" title="類別（改了會移到那一區）">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      <span class="cmb"><button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button><button class="btn sm danger" data-m="del:${i}">刪除</button></span>
+      <span class="cmb">${only ? '' : `<button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button>`}${o.add ? '' : `<button class="btn sm danger" data-m="del:${i}">刪除</button>`}</span>
       ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${addrHtml(i)}
       ${u.length ? `<small class="muted cmu">放著：${esc(u.join('、'))}</small>` : ''}</div>`;
   };
   const draw = () => {
-    $('cmL').innerHTML = CUST_TYPES.map(t => {
+    if (!only) $('cmCats').innerHTML = custCats(cat, t => `data-m="cat:${t}"`);
+    $('cmL').innerHTML = only ? rowHtml(list.findIndex(c => c.id === only), 0) : CUST_TYPES.filter(t => cat === '全部' || t === cat).map(t => {
       const idx = list.map((c, i) => i).filter(i => list[i].type === t), live = idx.filter(i => !gone.has(list[i].id)).length;
       return `<section class="cms${idx.length ? '' : ' cmsE'}"><div class="cmh"><span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span><b>${t}</b> <small class="muted">${live ? live + ' 處' : '還沒有'}</small><span class="sp"></span><button class="btn sm" data-m="add:${t}">＋ 新增${t}</button></div>${idx.map((i, k) => rowHtml(i, k)).join('')}</section>`;
     }).join('');
@@ -2311,11 +2365,12 @@ function openCustMgr(after) {
   };
   const fit = el => { el.style.height = 'auto'; el.style.height = Math.min(160, el.scrollHeight + 2) + 'px'; };
   const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
-  modal(`<div class="cmtop"><h3>管理保管處</h3><span class="muted">備註</span><button class="btn sm" data-m="nAll:0">全部顯示</button><button class="btn sm" data-m="nAll:1">全部隱藏</button></div><p class="muted small">依類別管理銀行、券商、交易所、錢包…，記錄所在地與備註。<b>不要</b>填完整帳號、密碼或助記詞。</p>
+  modal(`<div class="cmtop"><h3>${o.add ? '新增' + esc(o.add) : only ? '編輯保管處' : '管理保管處'}</h3>${only ? '' : '<span class="muted">備註</span><button class="btn sm" data-m="nAll:0">全部顯示</button><button class="btn sm" data-m="nAll:1">全部隱藏</button>'}</div>${only ? '' : '<div id="cmCats"></div>'}<p class="muted small"><b>不要</b>填完整帳號、密碼或助記詞。</p>
     <div id="cmL" class="cml"></div><div id="cmC"></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     sync();
     const i = +String(act).split(':')[1], c = list[i];
+    if (/^cat:/.test(act)) { cat = act.slice(4); return draw(); }
     if (/^add:/.test(act)) { const t = act.slice(4); list.push({ id: custNewId(), name: '', type: t, loc: /錢包/.test(t) ? 'CHAIN' : '', note: '' }); draw(); const ins = $('cmL').querySelectorAll(`input[data-k="name"][data-i="${list.length - 1}"]`); if (ins.length) ins[0].focus(); return; }
     if (/^up:/.test(act)) { for (let j = i - 1; j >= 0; j--) if (list[j].type === c.type) { list[i] = list[j]; list[j] = c; break; } return draw(); }
     if (/^del:/.test(act)) { if (!saved.has(c.id)) { list.splice(i, 1); return draw(); } asking.add(c.id); return draw(); }
@@ -2332,6 +2387,8 @@ function openCustMgr(after) {
     if (/^nAll:/.test(act)) { const hd = act.slice(5) === '1'; list.forEach(x => { x.hideNote = hd; }); return draw(); }
     if (act === 'aback') { $('cmC').innerHTML = ''; return; }
     if (act !== 'ok' && act !== 'ok2') return;
+    if ((asking.size || addrAsk.size) && !only && cat !== '全部') { cat = '全部'; draw(); }
+    if (o.add && !String(list.find(x => x.id === only).name || '').trim()) return toast('請填名稱', true);
     if (asking.size) return toast('還有保管處在確認刪除，請先選「刪除」或「不要刪」', true);
     if (addrAsk.size) return toast('還有地址在確認要不要修改，請先選「我要修改」或「不要改」', true);
     const keep = list.filter(x => !gone.has(x.id) && String(x.name || '').trim());
@@ -2350,7 +2407,7 @@ function openCustMgr(after) {
   draw();
   $('cmL').addEventListener('input', e => { const t = e.target; if (t.tagName === 'TEXTAREA') fit(t); if (t.dataset.ch) { const i = +t.dataset.i, w = t.dataset.ch; list[i][WCHAINS[w].k] = t.value; const m = $('cwv' + i + w); if (m) m.innerHTML = addrMsg(w, t.value, list[i].id); $('cmC').innerHTML = ''; } });
   // 改類別：移到那一區；改成錢包、還沒設所在地 → 自動填 On-chain
-  $('cmL').addEventListener('change', e => { const t = e.target; if (t.dataset.k !== 'type') return; sync(); const c = list[+t.dataset.i]; if (/錢包/.test(c.type) && !c.loc) c.loc = 'CHAIN'; draw(); });
+  $('cmL').addEventListener('change', e => { const t = e.target; if (t.dataset.k !== 'type') return; sync(); const c = list[+t.dataset.i]; if (/錢包/.test(c.type) && !c.loc) c.loc = 'CHAIN'; if (cat !== '全部') cat = c.type; draw(); });
 }
 /** 資產編輯視窗裡的「數量怎麼算」與「放在哪裡」 */
 function allocHtml(name, tq) {
@@ -2642,7 +2699,7 @@ function vOverview() {
   const os = s.orders.filter(inAcct);
   const cnt = k => os.filter(o => o.hint === k).length;
   const c1 = cnt('cross'), c2 = cnt('near'), c3 = cnt('wrong');
-  let h = `<h1>資產總覽 <small>帳戶：${esc(A.acct)}</small></h1><div class="alerts">`;
+  let h = `<h1>資產總覽 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('overview')}<div class="alerts">`;
   h += c1 ? `<div class="alert cross" data-act="hintGo" data-h="cross"><b>${c1}</b> 張已掛單的價格被穿越，可能已成交 →</div>` : '';
   h += c2 ? `<div class="alert near" data-act="hintGo" data-h="near"><b>${c2}</b> 張規劃中的單接近現價（±${(s.settings.alertPct * 100).toFixed(0)}%），可以掛了 →</div>` : '';
   h += c3 ? `<div class="alert wrong" data-act="hintGo" data-h="wrong"><b>${c3}</b> 張規劃中的單已在現價另一側 →</div>` : '';
@@ -4868,6 +4925,17 @@ const I18N_EXACT = {};
 帳戶⇒Account
 重新讀取資料與現價⇒Reload data & prices
 沒有需要處理的提醒⇒No alerts right now
+保管處⇒Custody
+排序與批次編輯⇒Reorder & bulk edit
+前往保管處⇒Go to Custody
+銀行⇒Bank
+券商⇒Broker
+交易所⇒Exchange
+熱錢包⇒Hot wallet
+冷錢包⇒Cold wallet
+實體保管⇒Physical
+未分配⇒Unassigned
+目前沒有放資產。⇒Nothing held here.
 ＋ 提醒⇒+ Reminder
 已關閉的提醒⇒Closed reminders
 重新打開⇒Reopen
@@ -6024,7 +6092,12 @@ document.addEventListener('click', e => {
     case 'bsHide': return setBsHide(!bsHideOn());
     case 'remMgr': return openRemMgr(d.id);
     case 'remOff': return remOff(d.id);
-    case 'custMgr': return openCustMgr();
+    case 'custMgr': return go('custody');
+    case 'custGo': return go(d.v);
+    case 'custCat': return setCustCat(d.v);
+    case 'custAdd': return openCustMgr(null, { add: d.v });
+    case 'custEd': return openCustMgr(null, { only: d.id });
+    case 'custAll': return openCustMgr(null, { cat: custCat() });
     case 'cpAddr': return copyText(d.v, '已複製地址');
     case 'custSimplify': return openCustSimplify();
     case 'icView': case 'icRange': case 'icHold': case 'icCat': case 'icAll': case 'icNone': case 'icEst': case 'icPast': case 'icMonth': case 'icDay': case 'icReload': case 'icAi': case 'icAiAuto': return icAct(act, el);
