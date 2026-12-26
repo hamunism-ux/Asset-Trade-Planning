@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.112';
+const APP_VER = '3.113';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2028,9 +2028,12 @@ function api_saveLabTool(t) {
  *  rest：剩下的（含之後交易的增減）都算在那一處；sum：持有數量＝各處加總（不看基準與交易） */
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '其他'];
 const CUST_LOCS = ['TW', 'CN', 'HK', 'US', 'JP', 'SG', 'CHAIN', 'ONLINE'];
+/** 銀行的選填資料：Bank Code、本幣／外幣帳號、約定轉帳（欄位與字數上限；App.html 的 CUST_BANK 要一致） */
+const CUST_BANK = { bankCode: 40, acctLocal: 120, acctFx: 120, autoPay: 1000 };
+function cleanBank_(c) { const o = {}; Object.keys(CUST_BANK).forEach(k => { const v = String(c && c[k] != null ? c[k] : '').trim().slice(0, CUST_BANK[k]); if (v) o[k] = v; }); return o; }
 function cleanCustody_(d) {
   d = d || {};
-  const list = (Array.isArray(d.list) ? d.list : []).slice(0, 60).map(c => ({ id: (/^[A-Za-z0-9_-]{1,40}$/.test(str_(c && c.id)) ? str_(c.id) : 'k' + Utilities.getUuid().slice(0, 8)), name: str_(c && c.name).slice(0, 40),
+  const list = (Array.isArray(d.list) ? d.list : []).slice(0, 60).map(c => Object.assign(cleanBank_(c), { id: (/^[A-Za-z0-9_-]{1,40}$/.test(str_(c && c.id)) ? str_(c.id) : 'k' + Utilities.getUuid().slice(0, 8)), name: str_(c && c.name).slice(0, 40),
     type: CUST_TYPES.indexOf(str_(c && c.type)) >= 0 ? str_(c.type) : '其他', loc: CUST_LOCS.indexOf(str_(c && c.loc)) >= 0 ? str_(c.loc) : '', note: String(c && c.note != null ? c.note : '').trim().slice(0, 500), addr: /^0x[0-9a-fA-F]{40}$/.test(str_(c && c.addr)) ? str_(c.addr) : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(str_(c && c.hns)) ? str_(c.hns) : '', hideNote: !!(c && c.hideNote === true) })).filter(c => c.name);
   const ids = toSet_(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).slice(0, 300).forEach(asset => {

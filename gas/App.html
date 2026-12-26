@@ -185,6 +185,10 @@
   .cca { padding: 8px 0; border-top: 1px solid var(--line2); display: grid; gap: 6px; } .cca b { font-size: 11px; color: var(--muted); margin-right: 8px; } .cca code { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
   .ccl { display: flex; flex-wrap: wrap; gap: 4px; } .ccl a { text-decoration: none; }
   .ccn { margin: 0; padding: 8px 0; border-top: 1px solid var(--line2); font-size: 13px; line-height: 1.55; color: var(--ink2); white-space: pre-wrap; overflow-wrap: anywhere; } .ccz { margin: 0 0 6px; }
+  .ccd.tap { cursor: pointer; } .ccx { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; } .ccx small { color: var(--muted); } .ccx:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .ccb { margin: 0 0 10px; padding: 4px 12px; background: var(--surface); border-radius: 8px; cursor: auto; } .ccb > div { display: grid; grid-template-columns: 104px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 6px 0; min-height: 28px; } .ccb > div + div { border-top: 1px solid var(--line2); }
+  .ccb dt { font-size: 12px; color: var(--ink2); } .ccb dd { margin: 0; font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+  .cbk { grid-column: 1 / -1; display: grid; grid-template-columns: 130px minmax(0,1fr) minmax(0,1fr); gap: 8px; padding: 8px 10px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; } .cbk label { display: grid; gap: 3px; min-width: 0; } .cbk label.w { grid-column: 1 / -1; } .cbk label > span { font-size: 12px; font-weight: 600; color: var(--ink2); } .cmr .cbk textarea { grid-column: auto; grid-row: auto; }
   .ccr { border-top: 1px solid var(--line2); }
   .cci { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(84px, auto); gap: 12px; align-items: center; width: 100%; font: inherit; font-size: 13px; color: var(--ink); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 0; cursor: pointer; }
   .cci:last-child { border-bottom: 0; padding-bottom: 0; } .cci:hover { background: var(--surface); } .cci .n { display: flex; align-items: center; gap: 6px; min-width: 0; } .cci .n span { overflow-wrap: anywhere; } .cci .q, .cci .v { text-align: right; font-variant-numeric: tabular-nums; } .cci .q { color: var(--ink2); }
@@ -604,7 +608,7 @@
     nav .ngrp { display: contents; }
     .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
-    .ccg { grid-template-columns: minmax(0, 1fr); }
+    .ccg { grid-template-columns: minmax(0, 1fr); } .cbk { grid-template-columns: minmax(0, 1fr); }
     nav button, nav button:hover, nav button.on, nav button.on:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       min-height: 50px; padding: 4px 0 2px; font-size: 0; font-weight: 500; color: #7c8794; background: transparent; box-shadow: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
     nav button.on, nav button.on:hover, nav button.onm { color: var(--ink); } nav button.onm::after { font-weight: 650; } nav button.onm .nico { stroke-width: 2.1; }
@@ -707,7 +711,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.112';
+const APP_UI_VER = '3.113';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2196,7 +2200,7 @@ function copyText(txt, msg) {
 }
 const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '其他': '#7a8592' };
 function custClean(d) {
-  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '', hideNote: !!c.hideNote }));
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => Object.assign(bankClean(c), { id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '', hideNote: !!c.hideNote }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
   const rest = {}, sumM = {};
@@ -2204,6 +2208,10 @@ function custClean(d) {
   Object.keys(d.sum || {}).forEach(a => { if (d.sum[a]) sumM[a] = true; });
   return { list: list, alloc: alloc, rest: rest, sum: sumM };
 }
+/** 銀行的選填資料：[欄位, 名稱, 範例, 字數上限, 多行]；伺服器 core.js 的 CUST_BANK 要一致 */
+const CUST_BANK = [['bankCode', 'Bank Code', '例如 812', 40], ['acctLocal', '本幣帳戶號碼', '選填', 120], ['acctFx', '外幣帳戶號碼', '選填', 120], ['autoPay', '已設定的約定轉帳', '選填，可寫多行，例如轉入銀行與帳號', 1000, true]];
+const bankInfo = c => c.type === '銀行' ? CUST_BANK.filter(f => String(c[f[0]] || '').trim()) : [];
+const bankClean = c => { const o = {}; CUST_BANK.forEach(f => { const v = String(c[f[0]] || '').trim().slice(0, f[3]); if (v) o[f[0]] = v; }); return o; };
 /** 保管處設定：list 清單；alloc 各資產固定放在哪裡多少；rest 剩下的（含之後交易的增減）都放哪一處；sum 持有數量＝各處加總 */
 function custOf() { const c = ((A.s.settings || {}).custody || {})[A.acct]; return { list: ((c && c.list) || []).map(x => CUST_TYPES.indexOf(x.type) >= 0 ? x : Object.assign({}, x, { type: '其他' })), alloc: (c && c.alloc) || {}, rest: (c && c.rest) || {}, sum: (c && c.sum) || {} }; }
 const custNewId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -2286,6 +2294,8 @@ function custCat() { let v = A.custCat; if (v === undefined) { try { v = localSt
 function setCustCat(v) { A.custCat = v; try { localStorage.setItem(CUSTCAT_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
 const custCats = (cur, attr) => `<div class="ccats" role="group" aria-label="保管處類別">${['全部'].concat(CUST_TYPES).map(t => `<button class="${t === cur ? 'on' : ''}" ${attr(t)} aria-pressed="${t === cur}">${t === '全部' ? '' : `<span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span>`}${t}</button>`).join('')}</div>`;
 /** 保管處頁：上方選類別，下面一處一張卡片（放了什麼、地址、備註）；編輯在視窗裡做 */
+const bankOpen = new Set(); // 展開帳戶資料的銀行；重新整理後恢復收起
+function toggleBank(id) { if (bankOpen.has(id)) bankOpen.delete(id); else bankOpen.add(id); render(); }
 function vCustody() {
   const cu = custOf(), bs = balanceSheet(), G = custGroups(bs), cat = custCat(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
   const gOf = {}; G.groups.forEach(g => gOf[g.c.id] = g);
@@ -2293,9 +2303,11 @@ function vCustody() {
   const card = c => {
     const g = gOf[c.id];
     const ads = (WALLET_CHAINS[c.type] || []).filter(ch => c[WCHAINS[ch].k]).map(ch => { const a = c[WCHAINS[ch].k]; return `<div class="cca"><div><b>${WCHAINS[ch].tag}</b><code>${esc(a)}</code></div><div class="ccl"><button class="btn sm" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'btn sm')}</div></div>`; }).join('');
-    return `<article class="card ccd"><header><h3>${esc(c.name)}</h3>${custLocTag(c) ? `<span class="ctag">${esc(custLocTag(c))}</span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
+    const bi = bankInfo(c), op = bi.length && bankOpen.has(c.id);
+    const bank = op ? `<dl class="ccb" data-act="noop">${bi.map(f => `<div><dt>${f[1]}</dt><dd>${esc(c[f[0]])}</dd>${f[4] ? '' : `<button class="btn sm" data-act="cpBank" data-id="${esc(c.id)}" data-v="${f[0]}">複製</button>`}</div>`).join('')}</dl>` : '';
+    return `<article class="card ccd${bi.length ? ' tap' : ''}"${bi.length ? ` data-act="custBank" data-id="${esc(c.id)}"` : ''}><header><h3>${bi.length ? `<button class="ccx" data-act="custBank" data-id="${esc(c.id)}" aria-expanded="${!!op}" title="${op ? '收起' : '顯示'}銀行帳戶資料">${esc(c.name)} <small>${op ? '▾' : '▸'}</small></button>` : esc(c.name)}</h3>${custLocTag(c) ? `<span class="ctag">${esc(custLocTag(c))}</span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
       <div class="ccv"><b>${fusd(g ? g.v : 0)}</b> <span class="muted small">占總資產 ${pctOf(g ? g.v : 0)}</span></div>
-      ${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
+      ${bank}${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
       ${g ? `<div class="ccr">${rows(g)}</div>` : '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
   };
   let h = `<h1>保管處 <small>帳戶：${esc(A.acct)}</small><span class="sp"></span>${cu.list.length ? '<button class="btn sm" data-act="custAll">排序與批次編輯</button>' : ''}</h1>${ovSwitch('custody')}<div class="ccbar">${custCats(cat, t => `data-act="custCat" data-v="${t}"`)}</div>`;
@@ -2350,7 +2362,8 @@ function openCustMgr(after, o) {
       <select data-i="${i}" data-k="loc" title="所在地">${locOpts(c)}</select>
       <select data-i="${i}" data-k="type" title="類別（改了會移到那一區）">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <span class="cmb">${only ? '' : `<button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button>`}${o.add ? '' : `<button class="btn sm danger" data-m="del:${i}">刪除</button>`}</span>
-      ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填完整帳號、密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
+      ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
+      ${c.type === '銀行' ? `<div class="cbk">${CUST_BANK.map(f => `<label${f[4] ? ' class="w"' : ''}><span>${f[1]}</span>${f[4] ? `<textarea data-i="${i}" data-k="${f[0]}" rows="1" maxlength="${f[3]}" placeholder="${f[2]}">${esc(c[f[0]] || '')}</textarea>` : `<input type="text" data-i="${i}" data-k="${f[0]}" value="${esc(c[f[0]] || '')}" maxlength="${f[3]}" placeholder="${f[2]}" autocomplete="off" spellcheck="false">`}</label>`).join('')}</div>` : ''}
       ${addrHtml(i)}
       ${u.length ? `<small class="muted cmu">放著：${esc(u.join('、'))}</small>` : ''}</div>`;
   };
@@ -2364,7 +2377,7 @@ function openCustMgr(after, o) {
   };
   const fit = el => { el.style.height = 'auto'; el.style.height = Math.min(160, el.scrollHeight + 2) + 'px'; };
   const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
-  modal(`<div class="cmtop"><h3>${o.add ? '新增' + esc(o.add) : only ? '編輯保管處' : '管理保管處'}</h3>${only ? '' : '<span class="muted">備註</span><button class="btn sm" data-m="nAll:0">全部顯示</button><button class="btn sm" data-m="nAll:1">全部隱藏</button>'}</div>${only ? '' : '<div id="cmCats"></div>'}<p class="muted small"><b>不要</b>填完整帳號、密碼或助記詞。</p>
+  modal(`<div class="cmtop"><h3>${o.add ? '新增' + esc(o.add) : only ? '編輯保管處' : '管理保管處'}</h3>${only ? '' : '<span class="muted">備註</span><button class="btn sm" data-m="nAll:0">全部顯示</button><button class="btn sm" data-m="nAll:1">全部隱藏</button>'}</div>${only ? '' : '<div id="cmCats"></div>'}<p class="muted small"><b>不要</b>填密碼、私鑰或助記詞。</p>
     <div id="cmL" class="cml"></div><div id="cmC"></div>
     <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     sync();
@@ -4925,6 +4938,9 @@ const I18N_EXACT = {};
 重新讀取資料與現價⇒Reload data & prices
 沒有需要處理的提醒⇒No alerts right now
 保管處⇒Custody
+本幣帳戶號碼⇒Local currency account no.
+外幣帳戶號碼⇒Foreign currency account no.
+已設定的約定轉帳⇒Pre-arranged transfers
 排序與批次編輯⇒Reorder & bulk edit
 前往保管處⇒Go to Custody
 銀行⇒Bank
@@ -6094,6 +6110,8 @@ document.addEventListener('click', e => {
     case 'custGo': return go(d.v);
     case 'custCat': return setCustCat(d.v);
     case 'custAdd': return openCustMgr(null, { add: d.v });
+    case 'custBank': return toggleBank(d.id);
+    case 'cpBank': { const c = custOf().list.find(x => x.id === d.id); return c && copyText(c[d.v], '已複製'); }
     case 'custEd': return openCustMgr(null, { only: d.id });
     case 'custAll': return openCustMgr(null, { cat: custCat() });
     case 'cpAddr': return copyText(d.v, '已複製地址');
