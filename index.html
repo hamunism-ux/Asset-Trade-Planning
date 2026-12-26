@@ -715,7 +715,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.111';
+const APP_UI_VER = '3.112';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2122,7 +2122,7 @@ function bsHtml(bs) {
   return h + '</div>';
 }
 // ── 保管處（銀行、券商、交易所、錢包）：每個帳戶一份清單＋各資產放在哪裡多少（分配表）。持倉總數照舊由基準與交易算 ──
-const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '實體保管', '其他'];
+const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '其他'];
 const CUST_LOCS = [['TW', 'TW 台灣'], ['CN', 'CN 中國'], ['HK', 'HK 香港'], ['US', 'US 美國'], ['JP', 'JP 日本'], ['SG', 'SG 新加坡'], ['CHAIN', 'On-chain（去中心化）'], ['ONLINE', 'Online（中心化網路服務）']];
 const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || c.loc) : '';
 const CUST_NOTE_MAX = 500;
@@ -2202,7 +2202,7 @@ function copyText(txt, msg) {
   const fb = () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove(); toast(ok ? (msg || '已複製') : '瀏覽器不允許複製，請手動選取文字', !ok); };
   try { navigator.clipboard.writeText(txt).then(() => toast(msg || '已複製'), fb); } catch (e) { fb(); }
 }
-const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '實體保管': '#a1887f', '其他': '#7a8592' };
+const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '其他': '#7a8592' };
 function custClean(d) {
   d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => ({ id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '', hideNote: !!c.hideNote }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
@@ -2213,7 +2213,7 @@ function custClean(d) {
   return { list: list, alloc: alloc, rest: rest, sum: sumM };
 }
 /** 保管處設定：list 清單；alloc 各資產固定放在哪裡多少；rest 剩下的（含之後交易的增減）都放哪一處；sum 持有數量＝各處加總 */
-function custOf() { const c = ((A.s.settings || {}).custody || {})[A.acct]; return { list: (c && c.list) || [], alloc: (c && c.alloc) || {}, rest: (c && c.rest) || {}, sum: (c && c.sum) || {} }; }
+function custOf() { const c = ((A.s.settings || {}).custody || {})[A.acct]; return { list: ((c && c.list) || []).map(x => CUST_TYPES.indexOf(x.type) >= 0 ? x : Object.assign({}, x, { type: '其他' })), alloc: (c && c.alloc) || {}, rest: (c && c.rest) || {}, sum: (c && c.sum) || {} }; }
 const custNewId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const BSBY_KEY = 'ladder.bsBy';
 function bsBy() { try { return localStorage.getItem(BSBY_KEY) === 'cust' ? 'cust' : 'cat'; } catch (e) { return 'cat'; } }
@@ -4940,7 +4940,6 @@ const I18N_EXACT = {};
 交易所⇒Exchange
 熱錢包⇒Hot wallet
 冷錢包⇒Cold wallet
-實體保管⇒Physical
 未分配⇒Unassigned
 目前沒有放資產。⇒Nothing held here.
 ＋ 提醒⇒+ Reminder
