@@ -602,6 +602,8 @@
   .bsq .v small { font-size: 12.5px; font-weight: 400; color: var(--ink2); }
   table.holdt tr.clk { cursor: pointer; }
   table.holdt tr.clk:hover td { background: var(--surface); }
+  .bs tr.fgr { cursor: pointer; } .fgv { display: inline-block; filter: blur(8px); transition: filter .18s ease; user-select: none; -webkit-user-select: none; } .fgr.open .fgv { filter: none; user-select: auto; -webkit-user-select: auto; }
+  @media (prefers-reduced-motion: reduce) { .fgv { transition: none; } }
   .nwfog { cursor: pointer; }
   .nwfog > .sum, .nwfog > .box { filter: blur(10px); transition: filter .18s ease; user-select: none; -webkit-user-select: none; }
   .nwfog.open > .sum, .nwfog.open > .box { filter: none; user-select: auto; -webkit-user-select: auto; }
@@ -759,7 +761,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.148';
+const APP_UI_VER = '3.149';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2031,6 +2033,8 @@ function nwPts() {
 }
 const fcompact = v => { const c = A.totCcy, a = Math.abs(v), sg = v < 0 ? '−' : '', sym = SYM[c] || ''; return sg + sym + (a >= 1e8 ? nf(a / 1e8, 2) + '億' : a >= 1e4 ? nf(a / 1e4, a >= 1e6 ? 0 : 1) + '萬' : nf(a, 0)); };
 const fsign = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fusd(Math.abs(v));
+/** 模糊開關（資產負債表最下面三列、淨資產走勢圖共用）：預設模糊，點一下顯示，重新整理後恢復模糊 */
+const fogTip = () => A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額';
 function nwHtml() {
   const all = nwPts(), range = lsGet(NW_RANGE, 'all'), mode = lsGet(NW_MODE, 'cat');
   const days = { '3m': 92, '1y': 366, all: 1e6 }[range] || 366;
@@ -2169,9 +2173,9 @@ function bsHtml(bs) {
         </tr>`;
     });
   });
-  h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td></tr>`;
-  if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td></tr>`;
-  h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td></tr>`;
+  h += `<tr class="tot fgr${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${fogTip()}"><td class="l">總資產</td><td></td><td></td><td><span class="fgv">${fusd(bs.tot)}</span></td><td>100%</td></tr>`;
+  if (bs.liab) h += `<tr class="tot liab fgr${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${fogTip()}"><td class="l">負債</td><td></td><td></td><td><span class="fgv">−${fusd(bs.liab)}</span></td><td></td></tr>`;
+  h += `<tr class="tot fgr${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${fogTip()}"><td class="l">淨資產</td><td></td><td></td><td><span class="fgv">${fusd(bs.net)}</span></td><td></td></tr>`;
   h += '</tbody></table></div>';
   if (bs.missing.length) h += `<p class="muted small" style="margin:8px 2px 0">沒有現價、未計入合計：${esc(bs.missing.map(r => r.a.name).join('、'))}</p>`;
   return h + '</div>';
@@ -2549,9 +2553,9 @@ function custBsHtml(bs) {
     h += (first ? '' : gap) + `<tr class="cat liab" data-act="bsCat" data-cat="負債"><td class="l"><span class="dot" style="background:${CAT_COLOR['負債']}"></span>負債 <small class="muted">${open ? '▾' : '▸'}</small></td><td></td><td></td><td>−${fusd(lb.v)}</td><td></td></tr>`;
     if (open) lb.rows.forEach(r => { h += `<tr class="it liab" data-act="bsEdit" data-asset="${esc(r.a.name)}"><td class="l">${logo(r.a.name, 16)} ${esc(r.a.name)}${r.ra.note ? ` <small class="bsnote">${esc(r.ra.note)}</small>` : ''}</td><td>${fq(r.q, r.a.name)}</td><td></td><td>${r.v === null ? '—' : '−' + fusd(r.v)}</td><td></td></tr>`; }); }
   h += gap;
-  h += `<tr class="tot"><td class="l">總資產</td><td></td><td></td><td>${fusd(bs.tot)}</td><td>100%</td></tr>`;
-  if (bs.liab) h += `<tr class="tot liab"><td class="l">負債</td><td></td><td></td><td>−${fusd(bs.liab)}</td><td></td></tr>`;
-  h += `<tr class="tot"><td class="l">淨資產</td><td></td><td></td><td>${fusd(bs.net)}</td><td></td></tr></tbody></table></div>`;
+  h += `<tr class="tot fgr${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${fogTip()}"><td class="l">總資產</td><td></td><td></td><td><span class="fgv">${fusd(bs.tot)}</span></td><td>100%</td></tr>`;
+  if (bs.liab) h += `<tr class="tot liab fgr${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${fogTip()}"><td class="l">負債</td><td></td><td></td><td><span class="fgv">−${fusd(bs.liab)}</span></td><td></td></tr>`;
+  h += `<tr class="tot fgr${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${fogTip()}"><td class="l">淨資產</td><td></td><td></td><td><span class="fgv">${fusd(bs.net)}</span></td><td></td></tr></tbody></table></div>`;
   const notes = [];
   if (G.over.length) notes.push('分配的數量比持有還多（請點資產修正）：' + G.over.map(o => `${esc(o.r.a.name)} 多 ${fq(o.extra, o.r.a.name)}`).join('、'));
   if (G.empty.length) notes.push('目前沒有放資產的保管處：' + G.empty.map(g => esc(g.c.name)).join('、'));
@@ -6871,7 +6875,7 @@ document.addEventListener('click', e => {
     case 'holdNew': return openHoldEdit(null);
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
     case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
-    case 'fogToggle': A.fogOpen = !A.fogOpen; document.querySelectorAll('.nwfog').forEach(k => { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; }); if (!A.fogOpen) { const t = $('nwTip'); if (t) t.style.display = 'none'; } return;
+    case 'fogToggle': A.fogOpen = !A.fogOpen; document.querySelectorAll('.nwfog, .fgr').forEach(k => { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; }); if (!A.fogOpen) { const t = $('nwTip'); if (t) t.style.display = 'none'; } return;
     case 'paiOpen': return PAI.open ? paiClose() : paiOpen();
     case 'paiClose': return paiClose();
     case 'paiStart': return paiStart();
