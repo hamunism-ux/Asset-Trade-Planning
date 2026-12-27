@@ -187,7 +187,7 @@
   .hbl { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 12px; color: var(--ink2); } .hbl span { display: inline-flex; align-items: center; gap: 6px; } .hbl i { width: 10px; height: 10px; border-radius: 3px; }
   .hb { display: grid; grid-template-columns: 170px minmax(0, 1fr) 56px 120px; gap: 12px; align-items: center; min-height: 34px; font-size: 13.5px; font-variant-numeric: tabular-nums; } .hb .n { display: flex; align-items: center; gap: 7px; min-width: 0; } .hb .n span { overflow-wrap: anywhere; line-height: 1.3; }
   .hb .t { height: 16px; } .hb .t i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; } .hb b { text-align: right; font-weight: 650; } .hb .v { text-align: right; color: var(--ink2); } .hb.sum { border-top: 1px solid var(--line2); margin-top: 6px; padding-top: 4px; font-weight: 650; } .hb.sum .v { color: var(--ink); }
-  .fiag { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px 36px; align-items: center; } .fiap { text-align: center; } .pie { display: block; width: 100%; max-width: 420px; margin: 0 auto; } .pie .pl { font-size: 12px; fill: var(--ink2); } .pie .pv { font-size: 15px; font-weight: 650; fill: var(--ink); }
+  .fiag { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px 36px; align-items: center; } .fiap { text-align: center; } .pie { display: block; width: 100%; max-width: 420px; margin: 0 auto; } .pie.pm { display: none; } .pie .pl { font-size: 12px; fill: var(--ink2); } .pie .pv { font-size: 15px; font-weight: 650; fill: var(--ink); }
   .fiat { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } .fiat th, .fiat td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line2); } .fiat th { font-size: 12px; font-weight: 500; color: var(--ink2); } .fiat .l { text-align: left; } .fiat .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; } .fiat tfoot td { font-weight: 650; border-bottom: 0; }
   .ovsw { display: none; }
   .ccbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; } .ccbar > .btn { margin-left: auto; flex: none; }
@@ -637,7 +637,11 @@
       gap: 0; padding: 3px 2px calc(3px + env(safe-area-inset-bottom)); overflow: visible; background: rgba(251,252,253,.94);
       -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); box-shadow: 0 -.5px 0 rgba(23,33,43,.18); }
     nav .ngrp { display: contents; }
-    .fiag { grid-template-columns: minmax(0, 1fr); } .hb { grid-template-columns: minmax(0, 1fr) auto 56px; gap: 4px 12px; padding: 7px 0; } .hb .n { order: 1; } .hb .v { order: 2; } .hb b { order: 3; } .hb .t { order: 4; grid-column: 1 / -1; height: 12px; } .hb.sum .t { display: none; }
+    .fia { padding: 11px 13px 9px; } .fia + .fia { margin-top: 10px; } .fia h2 { margin-bottom: 4px; } .fia > p.small { margin-top: 5px !important; font-size: 11.5px; }
+    .fiag { grid-template-columns: minmax(0, 1fr); gap: 4px; } .pie.pd { display: none; } .pie.pm { display: block; max-width: 360px; } .pie .pv { font-size: 13.5px; }
+    .fiat { font-size: 13px; } .fiat thead { display: none; } .fiat th, .fiat td { padding: 4px 4px; line-height: 1.45; } .fiat tbody tr:first-child td { border-top: 1px solid var(--line2); }
+    .hbl { gap: 2px 12px; margin-bottom: 4px; font-size: 11.5px; } .hbs { display: grid; grid-template-columns: fit-content(104px) minmax(0, 1fr) auto auto; column-gap: 8px; }
+    .hb { grid-column: 1 / -1; grid-template-columns: subgrid; gap: 0 8px; min-height: 26px; font-size: 12.5px; } .hb .n { gap: 5px; } .hb .n span { line-height: 1.2; } .hb .t { height: 11px; } .hb.sum { margin-top: 3px; padding-top: 2px; }
     .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
     .sts .dcr { flex-wrap: wrap; } .sts .dcr.ask > span { flex: 1 1 100%; } .sts .dcr > b { flex-basis: 84px; }
@@ -747,7 +751,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.129';
+const APP_UI_VER = '3.130';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2449,9 +2453,10 @@ function anGroups(bs, defs, pick) {
   return { gs: gs, tot: tot, miss: miss, other: other };
 }
 /** 圓餅圖：每塊外側印名稱與百分比（不印金額）；太擠的標籤自動上下錯開 */
-function pieSvg(items, label) {
-  const W = 380, H = 270, cx = W / 2, cy = H / 2, R = 88, xs = items.filter(x => x.p > 0), n = v => v.toFixed(2);
-  const at = (t, r) => [cx + r * Math.sin(t), cy - r * Math.cos(t)], EX = R + 13, gap = 38, lo = 22, hi = H - 22;
+const pieSvg = (items, label) => pieDraw(items, label, 'pie pd', 380, 270, 88, 38, 22) + (() => { const xs = items.filter(x => x.p > 0), many = xs.length > 4, one = many && xs.every(x => x.k.length <= 5); return pieDraw(items, label, 'pie pm', 340, many && !one ? 190 : 148, 62, one ? 20 : 33, one ? 11 : 15, one); })(); // 電腦版、手機版（矮一點）各一張，CSS 決定顯示哪張
+function pieDraw(items, label, cls, W, H, R, gap, lo, one) {
+  const cx = W / 2, cy = H / 2, xs = items.filter(x => x.p > 0), n = v => v.toFixed(2);
+  const at = (t, r) => [cx + r * Math.sin(t), cy - r * Math.cos(t)], EX = R + 13, hi = H - lo;
   // 排標籤：從 off 角度開始畫，左右兩側各自上下推開；bad＝離原位太遠或引線穿過圓餅的程度
   const layout = off => { let a = off, bad = 0;
     const ls = xs.map(x => { const a0 = a, a1 = a = a + x.p * 2 * Math.PI, m = (a0 + a1) / 2, y = at(m, R + 14)[1]; return { x: x, a0: a0, a1: a1, m: m, right: Math.sin(m) >= 0, y0: y, y: Math.max(lo, Math.min(hi, y)) }; });
@@ -2459,7 +2464,7 @@ function pieSvg(items, label) {
       for (let k = 0; k < 200; k++) for (let i = 1; i < l.length; i++) { const d = gap - (l[i].y - l[i - 1].y); if (d > 0) { l[i - 1].y = Math.max(lo, l[i - 1].y - d / 2); l[i].y = Math.min(hi, l[i].y + d / 2); } }
       l.forEach((z, i) => { if (i) z.y = Math.max(z.y, l[i - 1].y + gap); });
       for (let i = l.length - 1; i >= 0; i--) l[i].y = Math.min(l[i].y, i === l.length - 1 ? hi : l[i + 1].y - gap); });
-    ls.forEach(z => { bad += Math.max(0, Math.abs(z.y - z.y0) - 26); const p = at(z.m, R + 3), q = [cx + (z.right ? EX : -EX), z.y];
+    ls.forEach(z => { bad += Math.max(0, Math.abs(z.y - z.y0) - 26) + Math.max(0, lo - z.y) * 50; const p = at(z.m, R + 3), q = [cx + (z.right ? EX : -EX), z.y];
       for (let t = 0.1; t < 1; t += 0.1) { const d = Math.hypot(p[0] + (q[0] - p[0]) * t - cx, p[1] + (q[1] - p[1]) * t - cy); if (d < R + 1) bad += 20 + R - d; } });
     return { ls: ls, bad: bad }; };
   let L = layout(0); if (L.bad > 0) for (let i = 1; i < 72; i++) { const c = layout(i * Math.PI / 36); if (c.bad < L.bad - 1e-6) L = c; }
@@ -2468,8 +2473,8 @@ function pieSvg(items, label) {
     if (xs.length === 1) return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${x.c}">${tip}</circle>`;
     const p = at(z.a0, R), q = at(z.a1, R); return `<path d="M${cx} ${cy}L${n(p[0])} ${n(p[1])}A${R} ${R} 0 ${z.a1 - z.a0 > Math.PI ? 1 : 0} 1 ${n(q[0])} ${n(q[1])}Z" fill="${x.c}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${tip}</path>`; }).join('');
   const lab = ls.map(z => { const p = at(z.m, R + 3), e = z.right ? cx + R + 20 : cx - R - 20, t = e + (z.right ? 5 : -5), an = z.right ? 'start' : 'end';
-    return `<polyline points="${n(p[0])},${n(p[1])} ${n(e + (z.right ? -7 : 7))},${n(z.y)} ${n(e)},${n(z.y)}" fill="none" stroke="#9aa3b2" stroke-width="1"/><text x="${n(t)}" y="${n(z.y - 3)}" text-anchor="${an}" class="pl">${esc(z.x.k)}</text><text x="${n(t)}" y="${n(z.y + 14)}" text-anchor="${an}" class="pv">${fpct(z.x.p, false)}</text>`; }).join('');
-  return `<svg class="pie" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + '：' + xs.map(x => x.k + ' ' + fpct(x.p, false)).join('、'))}">${arcs}${lab}</svg>`;
+    return `<polyline points="${n(p[0])},${n(p[1])} ${n(e + (z.right ? -7 : 7))},${n(z.y)} ${n(e)},${n(z.y)}" fill="none" stroke="#9aa3b2" stroke-width="1"/>${one ? `<text x="${n(t)}" y="${n(z.y + 4.5)}" text-anchor="${an}" class="pl">${esc(z.x.k)} <tspan class="pv">${fpct(z.x.p, false)}</tspan></text>` : `<text x="${n(t)}" y="${n(z.y - 3)}" text-anchor="${an}" class="pl">${esc(z.x.k)}</text><text x="${n(t)}" y="${n(z.y + 14)}" text-anchor="${an}" class="pv">${fpct(z.x.p, false)}</text>`}`; }).join('');
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + '：' + xs.map(x => x.k + ' ' + fpct(x.p, false)).join('、'))}">${arcs}${lab}</svg>`;
 }
 /** 一張「現值」卡：圓餅圖（只印百分比）＋表格（金額預設遮住，每張各自按「顯示」） */
 function anCard(id, title, head, F, empty, note) {
