@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.120';
+const APP_VER = '3.121';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2048,6 +2048,7 @@ const CUST_LOCS = ['TW', 'CN', 'HK', 'US', 'JP', 'SG', 'CHAIN', 'ONLINE'];
 /** 銀行的選填資料：Bank Code、本幣／外幣帳號、約定轉帳（欄位與字數上限；App.html 的 CUST_BANK 要一致） */
 const CUST_BANK = { bankCode: 40, acctLocal: 120, acctFx: 120, autoPay: 1000 };
 function cleanBank_(c) { const o = {}; Object.keys(CUST_BANK).forEach(k => { const v = String(c && c[k] != null ? c[k] : '').trim().slice(0, CUST_BANK[k]); if (v) o[k] = v; });
+  ['stPhrase', 'stRecovery', 'stHw'].forEach(k => { const v = String(c && c[k] != null ? c[k] : '').trim().slice(0, 300); if (v) o[k] = v; });   // 冷錢包：Phrase／Recovery Key／HW 的存放處（不是內容）
   if (c && c.multi === true) o.multi = true;   // 一個帳號收多種貨幣
   const cy = (c && Array.isArray(c.ccys) ? c.ccys : []).map(str_).filter((x, i, l) => /^[A-Z]{3}$/.test(x) && l.indexOf(x) === i).slice(0, 30); if (cy.length) o.ccys = cy;
   const lk = (c && Array.isArray(c.links) ? c.links : []).filter(l => l && /^https?:\/\/[^\s"'<>]+$/i.test(str_(l.url)) && str_(l.url).length <= 1000).slice(0, 20).map(l => ({ name: str_(l.name).slice(0, 80), url: str_(l.url) })); if (lk.length) o.links = lk;   // 文件連結

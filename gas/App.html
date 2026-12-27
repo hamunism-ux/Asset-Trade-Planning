@@ -197,6 +197,8 @@
   .dcr { display: flex; align-items: center; gap: 8px; font-size: 13px; } .dcr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .dcr.ask { background: var(--bad-bg); padding: 6px 8px; border-radius: 6px; } .dcr.ask .danger { background: var(--bad); color: #fff; border-color: var(--bad); }
   .ccb > .dcs { grid-template-columns: 104px minmax(0,1fr); align-items: start; } .dcs dt { padding-top: 6px; } .dcs dd { display: grid; gap: 2px; justify-items: start; } .dcl { font: inherit; text-align: left; color: var(--accent); background: none; border: 0; padding: 5px 0; cursor: pointer; overflow-wrap: anywhere; } .dcl:hover { text-decoration: underline; } .dcl small { color: var(--muted); }
   .dcb { display: flex; flex-wrap: wrap; gap: 6px; } a.dcl { text-decoration: none; } .cmr .dcr.dlk input { flex: 1 1 0; min-width: 0; width: auto; } .cmr .dcr.dlk input[type=url] { flex-grow: 2; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: #fff; color: var(--ink); min-height: 32px; }
+  .sts .dcr > b { flex: 0 0 96px; font-size: 12.5px; font-weight: 500; color: var(--ink2); } .cmr .sts .stn input { flex: 1; min-width: 0; width: auto; }
+  .ccb > .sth dt, .ccb > .sth dd { color: var(--muted); } .ccb > .sth .lnk { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; } .ccb > .sth .lnk:hover { color: var(--ink); text-decoration: underline; }
   .dcn { overflow-wrap: anywhere; } .dci { display: block; max-width: 100%; max-height: 55vh; margin: 0 auto; border: 1px solid var(--line2); border-radius: 8px; } .foot a.btn { text-decoration: none; }
   .ccr { border-top: 1px solid var(--line2); }
   .cci { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(84px, auto); gap: 12px; align-items: center; width: 100%; font: inherit; font-size: 13px; color: var(--ink); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 0; cursor: pointer; }
@@ -619,6 +621,7 @@
     nav .ngrp { display: contents; }
     .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
+    .sts .dcr { flex-wrap: wrap; } .sts .dcr.ask > span { flex: 1 1 100%; } .sts .dcr > b { flex-basis: 84px; }
     .dcr.dlk { flex-wrap: wrap; } .cmr .dcr.dlk input[type=text] { flex: 1 1 60%; } .cmr .dcr.dlk input[type=url] { flex: 1 1 100%; order: 3; font-size: 16px; }
     .giftadd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .giftadd #gfT, .giftadd .btn { grid-column: 1 / -1; } .giftadd .btn { justify-content: center; text-align: center; }
     .ccg { grid-template-columns: minmax(0, 1fr); } .cbk, .cbk.mc { grid-template-columns: minmax(0, 1fr); } .cbk .seg { display: flex; } .cbk .seg button { flex: 1; padding: 0 4px; font-size: 12.5px; }
@@ -724,7 +727,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.120';
+const APP_UI_VER = '3.121';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2219,7 +2222,7 @@ function copyText(txt, msg) {
 }
 const CUST_TYPE_COLOR = { '銀行': '#3b6fd8', '券商': '#4caf7a', '交易所': '#e3a03a', '熱錢包': '#c0574f', '冷錢包': '#2aa3a3', '其他': '#7a8592' };
 function custClean(d) {
-  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => Object.assign(bankClean(c), { id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '', hideNote: !!c.hideNote }));
+  d = d || {}; const list = (d.list || []).filter(c => c && String(c.name || '').trim()).map(c => Object.assign(bankClean(c), stashClean(c), { id: c.id, name: String(c.name).trim().slice(0, 40), type: CUST_TYPES.indexOf(c.type) >= 0 ? c.type : '其他', loc: CUST_LOCS.some(l => l[0] === c.loc) ? c.loc : '', note: String(c.note || '').trim().slice(0, CUST_NOTE_MAX), addr: /^0x[0-9a-fA-F]{40}$/.test(c.addr || '') ? c.addr : '', hns: /^hs1[02-9ac-hj-np-z]{39,59}$/.test(c.hns || '') ? c.hns : '', hideNote: !!c.hideNote }));
   const ids = new Set(list.map(c => c.id)), alloc = {};
   Object.keys(d.alloc || {}).forEach(a => { const o = {}; Object.keys(d.alloc[a] || {}).forEach(id => { const q = +d.alloc[a][id]; if (ids.has(id) && q > 0) o[id] = q; }); if (Object.keys(o).length) alloc[a] = o; });
   const rest = {}, sumM = {};
@@ -2240,6 +2243,23 @@ const bankFields = c => c.multi ? CUST_BANK.filter(f => f[0] !== 'acctFx').map(f
 /** 卡片展開時顯示的資料：[欄位, 名稱, 內容, 可複製] */
 const bankInfo = c => { if (c.type !== '銀行') return []; const r = [];
   bankFields(c).forEach(f => { const v = String(c[f[0]] || '').trim(); if (v) r.push([f[0], f[1], v, !f[4]]); if (f[0] === 'acctLocal' && c.multi && (c.ccys || []).length) r.push(['ccys', '可收貨幣', c.ccys.join('、'), false]); }); return r; };
+/** 冷錢包的存放處（只記放在哪裡，不是內容本身）：平常遮住，點開才看得到 */
+const STASH = [['stPhrase', 'Phrase'], ['stRecovery', 'Recovery Key'], ['stHw', 'HW']], STASH_MASK = '******';
+const stashClean = c => { const o = {}; STASH.forEach(f => { const v = String(c[f[0]] || '').trim().slice(0, 300); if (v) o[f[0]] = v; }); return o; };
+const stashOf = c => c.type === '冷錢包' ? STASH.filter(f => String(c[f[0]] || '').trim()) : [];
+/** 看起來像助記詞、私鑰或復原碼本身就擋下 */
+function secretLike(t) {
+  t = String(t || '').trim();
+  if (/(^|[^0-9a-f])(0x)?[0-9a-f]{64}([^0-9a-f]|$)/i.test(t) || /\b[xyz]prv[1-9A-HJ-NP-Za-km-z]{50,}/.test(t) || /\b[5KL][1-9A-HJ-NP-Za-km-z]{50,51}\b/.test(t) || /\b[A-Z0-9]{4}([- ][A-Z0-9]{4}){5,}\b/.test(t)) return true;
+  const stop = new Set(['the', 'and', 'for', 'with', 'near', 'from', 'under', 'behind', 'my', 'our', 'his', 'her']); let en = 0, zh = 0;
+  for (const w of t.split(/[\s,，、;；.．:：()\-\d]+/).filter(Boolean)) {
+    if (/^[a-z]{3,8}$/i.test(w) && !stop.has(w.toLowerCase())) { if (++en >= 11) return true; } else en = 0;
+    if (/^[\u4e00-\u9fff]$/.test(w)) { if (++zh >= 11) return true; } else zh = 0;
+  }
+  return false;
+}
+const stashSeen = new Set(); let stashT = null; // 卡片上點開的；30 秒後自動遮回去
+function stashToggle(id, k) { const kk = id + '|' + k; if (stashSeen.has(kk)) stashSeen.delete(kk); else stashSeen.add(kk); clearTimeout(stashT); if (stashSeen.size) stashT = setTimeout(() => { stashSeen.clear(); if (A.view === 'custody') render(); }, 30000); render(); }
 /** 保管處文件（所有類別都能放）：清單在 A.s.docs（不含內容），內容點開時才向伺服器拿 */
 const DOC_MAX = 3 * 1024 * 1024, DOC_EXT = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt'];
 const docsOf = c => (A.s.docs || []).filter(d => d.cust === c.id);
@@ -2372,7 +2392,7 @@ function setCustCat(v) { A.custCat = v; try { localStorage.setItem(CUSTCAT_KEY, 
 const custCats = (cur, attr) => `<div class="ccats" role="group" aria-label="保管處類別">${['全部'].concat(CUST_TYPES).map(t => `<button class="${t === cur ? 'on' : ''}" ${attr(t)} aria-pressed="${t === cur}">${t === '全部' ? '' : `<span class="dot" style="background:${CUST_TYPE_COLOR[t]}"></span>`}${t}</button>`).join('')}</div>`;
 /** 保管處頁：上方選類別，下面一處一張卡片（放了什麼、地址、備註）；編輯在視窗裡做 */
 const bankOpen = new Set(); // 展開帳戶資料的銀行；重新整理後恢復收起
-function toggleBank(id) { if (bankOpen.has(id)) bankOpen.delete(id); else bankOpen.add(id); render(); }
+function toggleBank(id) { stashSeen.clear(); if (bankOpen.has(id)) bankOpen.delete(id); else bankOpen.add(id); render(); }
 function vCustody() {
   const cu = custOf(), bs = balanceSheet(), G = custGroups(bs), cat = custCat(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
   const gOf = {}; G.groups.forEach(g => gOf[g.c.id] = g);
@@ -2380,8 +2400,8 @@ function vCustody() {
   const card = c => {
     const g = gOf[c.id], nv = g ? g.rows.filter(x => !inVault(c, x.r.a.name)) : [], vt = g ? g.rows.filter(x => inVault(c, x.r.a.name)) : [];
     const ads = (WALLET_CHAINS[c.type] || []).filter(ch => c[WCHAINS[ch].k]).map(ch => { const a = c[WCHAINS[ch].k]; return `<div class="cca"><div><b>${WCHAINS[ch].tag}</b><code>${esc(a)}</code></div><div class="ccl"><button class="btn sm" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'btn sm')}</div></div>`; }).join('');
-    const bi = bankInfo(c), dc = docsOf(c), lk = linksOf(c), tap = bi.length + dc.length + lk.length > 0, op = tap && bankOpen.has(c.id);
-    const bank = op ? `<dl class="ccb" data-act="noop">${bi.map(f => `<div><dt>${f[1]}</dt><dd>${esc(f[2])}</dd>${f[3] ? `<button class="btn sm" data-act="cpBank" data-id="${esc(c.id)}" data-v="${f[0]}">複製</button>` : ''}</div>`).join('')}${dc.length + lk.length ? `<div class="dcs"><dt>文件</dt><dd>${dc.map(d => `<button class="dcl" data-act="docOpen" data-id="${esc(d.id)}">${esc(d.name)} <small>${docSize(d.size)}</small></button>`).join('')}${lk.map(l => `<a class="dcl" href="${esc(linkUrl(l.url))}" target="_blank" rel="noopener noreferrer" data-act="ext">${esc(l.name || linkHost(l.url))} <small>↗ ${esc(linkHost(l.url))}</small></a>`).join('')}</dd></div>` : ''}</dl>` : '';
+    const bi = bankInfo(c), dc = docsOf(c), lk = linksOf(c), st = stashOf(c), tap = bi.length + dc.length + lk.length + st.length > 0, op = tap && bankOpen.has(c.id);
+    const bank = op ? `<dl class="ccb" data-act="noop">${bi.map(f => `<div><dt>${f[1]}</dt><dd>${esc(f[2])}</dd>${f[3] ? `<button class="btn sm" data-act="cpBank" data-id="${esc(c.id)}" data-v="${f[0]}">複製</button>` : ''}</div>`).join('')}${st.map(f => { const on = stashSeen.has(c.id + '|' + f[0]); return `<div class="sth"><dt>${f[1]}</dt><dd>${on ? esc(c[f[0]]) : STASH_MASK}</dd><button class="lnk" data-act="stash" data-id="${esc(c.id)}" data-v="${f[0]}" aria-label="${on ? '隱藏' : '顯示'} ${f[1]} 存放處">${on ? '隱藏' : '顯示'}</button></div>`; }).join('')}${dc.length + lk.length ? `<div class="dcs"><dt>文件</dt><dd>${dc.map(d => `<button class="dcl" data-act="docOpen" data-id="${esc(d.id)}">${esc(d.name)} <small>${docSize(d.size)}</small></button>`).join('')}${lk.map(l => `<a class="dcl" href="${esc(linkUrl(l.url))}" target="_blank" rel="noopener noreferrer" data-act="ext">${esc(l.name || linkHost(l.url))} <small>↗ ${esc(linkHost(l.url))}</small></a>`).join('')}</dd></div>` : ''}</dl>` : '';
     return `<article class="card ccd${tap ? ' tap' : ''}"${tap ? ` data-act="custBank" data-id="${esc(c.id)}"` : ''}><header><h3>${tap ? `<button class="ccx" data-act="custBank" data-id="${esc(c.id)}" aria-expanded="${!!op}" title="${op ? '收起' : '顯示'}詳細資料與文件">${esc(c.name)} <small>${op ? '▾' : '▸'}</small></button>` : esc(c.name)}</h3>${custLocTag(c) ? `<span class="ctag">${esc(custLocTag(c))}</span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
       <div class="ccv"><b>${fusd(g ? g.v : 0)}</b> <span class="muted small">占總資產 ${pctOf(g ? g.v : 0)}</span></div>
       ${bank}${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
@@ -2434,6 +2454,13 @@ function openCustMgr(after, o) {
   const docEdit = (c, i) => `<div class="cvt"><span>文件</span>${docsOf(c).map(d => docAsk.has(d.id) ? `<div class="dcr ask"><span>確定刪除「${esc(d.name)}」？刪除後無法復原。</span><button type="button" class="btn sm" data-m="dn:${i}:${esc(d.id)}">不要刪</button><button type="button" class="btn sm danger" data-m="dy:${i}:${esc(d.id)}">刪除</button></div>` : `<div class="dcr"><span>${esc(d.name)} <small class="muted">${docSize(d.size)}</small></span><button type="button" class="btn sm danger" data-m="dd:${i}:${esc(d.id)}">刪除</button></div>`).join('')}${(c.links || []).map((l, j) => `<div class="dcr dlk"><input type="text" data-lk="${i}:${j}:name" value="${esc(l.name || '')}" maxlength="80" placeholder="名稱（選填），例如 收款指示" autocomplete="off"><input type="url" data-lk="${i}:${j}:url" value="${esc(l.url || '')}" maxlength="1000" placeholder="貼上連結 https://…" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" class="btn sm" data-m="lx:${i}:${j}" title="移除這個連結">移除</button></div>`).join('')}<div class="dcb">${saved.has(c.id) ? `<button type="button" class="btn sm" data-m="du:${i}"${docBusy ? ' disabled' : ''}>${docBusy ? '處理中…' : '＋ 上傳文件'}</button>` : ''}<button type="button" class="btn sm" data-m="la:${i}"${(c.links || []).length >= 20 ? ' disabled' : ''}>＋ 貼上連結</button></div><small class="muted">${saved.has(c.id) ? 'PDF、圖片、Word、Excel，每份最多 3 MB；選好就會直接存進試算表' : '先儲存這個保管處，再按「編輯」就能上傳檔案。'}</small></div>`;
   const redraw = () => { docBusy = false; if ($('cmL') && $('cmL').isConnected && $('cmL') === myL && !$('modal').classList.contains('hidden')) { sync(); draw(); } else render(); };
   let myL = null;
+  // 冷錢包存放處：存過的先遮住並鎖住；修改、刪除都要先確認，按儲存才生效
+  const savedS = {}; cu.list.forEach(c => STASH.forEach(f => { if (c[f[0]]) savedS[c.id + '|' + f[0]] = c[f[0]]; }));
+  const stShow = new Set(), stOpen = new Set(), stAsk = new Map();
+  const stashEdit = (c, i) => `<div class="cvt sts"><span>存放處</span>${STASH.map(f => { const k = f[0], kk = c.id + '|' + k, sv = savedS[kk], a = `${i}:${k}`, b = (m, t, d) => `<button type="button" class="btn sm${d ? ' danger' : ''}" data-m="${m}:${a}">${t}</button>`;
+    if (stAsk.has(kk)) { const del = stAsk.get(kk) === 'd'; return `<div class="dcr ask"><span>${del ? `確定刪除「${f[1]}」的存放處？刪除後這裡不會留下紀錄，之後可能找不到東西放在哪裡。` : `確定修改「${f[1]}」的存放處？請先確認東西真的換了地方。`}</span>${b('sn', del ? '不要刪' : '不要改')}${b('sy', del ? '刪除' : '我要修改', true)}</div>`; }
+    if (sv && !stOpen.has(kk)) return c[k] ? `<div class="dcr"><b>${f[1]}</b><span>${stShow.has(kk) ? esc(sv) : STASH_MASK}</span>${b('ss', stShow.has(kk) ? '隱藏' : '顯示')}${b('se', '修改')}${b('sd', '刪除', true)}</div>` : `<div class="dcr"><b>${f[1]}</b><span class="muted">已標記刪除，按「儲存」後才會真的刪除</span>${b('su', '復原')}</div>`;
+    return `<div class="dcr stn"><b>${f[1]}</b><input type="text" data-i="${i}" data-k="${k}" value="${esc(c[k] || '')}" maxlength="300" placeholder="放在哪裡（選填）" autocomplete="off" spellcheck="false">${sv ? b('su', '取消修改') : ''}</div>`; }).join('')}<small class="muted">只寫放在哪裡，不要寫助記詞或金鑰的內容</small></div>`;
   const locOpts = c => `<option value="">所在地（未設定）</option>${CUST_LOCS.map(l => `<option value="${l[0]}"${l[0] === c.loc ? ' selected' : ''}>${esc(l[1])}</option>`).join('')}`;
   const rowHtml = (i, k) => {
     const c = list[i], nm = esc(c.name || '（未命名）');
@@ -2446,6 +2473,7 @@ function openCustMgr(after, o) {
       <span class="cmb">${only ? '' : `<button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button>`}${o.add ? '' : `<button class="btn sm danger" data-m="del:${i}">刪除</button>`}</span>
       ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${c.type === '銀行' ? bankEdit(c, i) : ''}
+      ${c.type === '冷錢包' ? stashEdit(c, i) : ''}
       ${docEdit(c, i)}
       ${c.type === '銀行' ? `<div class="cvt"><span>保險櫃</span>${u.length ? `<div class="cvl">${u.map(a => `<button type="button" class="${inVault(c, a) ? 'on' : ''}" data-m="vt:${i}:${esc(a)}" aria-pressed="${inVault(c, a)}">${inVault(c, a) ? '✓ ' : ''}${esc(a)}</button>`).join('')}</div>` : '<small class="muted">先把資產設定成放在這間銀行，這裡就能選。</small>'}</div>` : ''}
       ${addrHtml(i)}
@@ -2484,6 +2512,13 @@ function openCustMgr(after, o) {
     if (/^vt:/.test(act)) { const m = /^vt:(\d+):([\s\S]+)$/.exec(act), c = list[+m[1]], v = c.vault || []; c.vault = v.indexOf(m[2]) >= 0 ? v.filter(a => a !== m[2]) : v.concat(m[2]); return draw(); }
     if (/^mc:/.test(act)) { c.multi = act.split(':')[2] === '1'; if (c.multi && !String(c.acctLocal || '').trim()) c.acctLocal = c.acctFx || ''; return draw(); }
     if (/^cy:/.test(act)) { const y = act.split(':')[2], v = c.ccys || []; c.ccys = v.indexOf(y) >= 0 ? v.filter(x => x !== y) : v.concat(y); return draw(); }
+    if (/^s[sednyu]:/.test(act)) { const k = act.split(':')[2], q = c.id + '|' + k, m = act[1];
+      if (m === 's') { if (stShow.has(q)) stShow.delete(q); else stShow.add(q); }
+      if (m === 'e' || m === 'd') stAsk.set(q, m);
+      if (m === 'n') stAsk.delete(q);
+      if (m === 'u') { stOpen.delete(q); c[k] = savedS[q]; }
+      if (m === 'y') { if (stAsk.get(q) === 'd') { c[k] = ''; stShow.delete(q); } else stOpen.add(q); const ed = stOpen.has(q); stAsk.delete(q); draw(); if (ed) { const el = $('cmL').querySelector(`input[data-i="${i}"][data-k="${k}"]`); if (el) el.focus(); } return; }
+      return draw(); }
     if (/^la:/.test(act)) { c.links = (c.links || []).concat({ name: '', url: '' }); draw(); const el = $('cmL').querySelector(`[data-lk="${i}:${c.links.length - 1}:url"]`); if (el) el.focus(); return; }
     if (/^lx:/.test(act)) { const j = +act.split(':')[2]; c.links = c.links.filter((x, k) => k !== j); return draw(); }
     if (/^dd:/.test(act)) { docAsk.add(act.split(':')[2]); return draw(); }
@@ -2494,6 +2529,7 @@ function openCustMgr(after, o) {
     if (act === 'aback') { $('cmC').innerHTML = ''; return; }
     if (act !== 'ok' && act !== 'ok2') return;
     if (docBusy) return toast('文件還在處理，請稍等一下再儲存', true);
+    if (stAsk.size) return toast('存放處還在確認修改或刪除，請先選一個', true);
     if ((asking.size || addrAsk.size) && !only && cat !== '全部') { cat = '全部'; draw(); }
     if (o.add && !String(list.find(x => x.id === only).name || '').trim()) return toast('請填名稱', true);
     if (asking.size) return toast('還有保管處在確認刪除，請先選「刪除」或「不要刪」', true);
@@ -2503,6 +2539,8 @@ function openCustMgr(after, o) {
     for (const x of keep) for (const w of Object.keys(WCHAINS)) { const C = WCHAINS[w], v = C.check(x[C.k]); if (!v.ok) return toast(`「${x.name}」的 ${C.label}：${v.err}`, true); x[C.k] = v.addr; }
     for (const w of Object.keys(WCHAINS)) { const k = WCHAINS[w].k, ads = keep.filter(x => x[k]).map(x => x[k].toLowerCase()); if (new Set(ads).size !== ads.length) return toast(`有兩個保管處用了同一個 ${WCHAINS[w].tag} 地址`, true); }
     for (const x of keep) for (const l of x.links || []) if ((String(l.url || '').trim() || String(l.name || '').trim()) && !linkUrl(l.url)) return toast(`「${x.name}」的文件連結${String(l.url || '').trim() ? '格式不對，要是 https:// 開頭的網址' : '還沒貼網址'}`, true);
+    for (const x of keep) for (const f of STASH) if (secretLike(x[f[0]])) return toast(`「${x.name}」的 ${f[1]} 看起來像助記詞或金鑰本身，沒有儲存。這裡只寫放在哪裡`, true);
+    if (verNewer('3.121', A.raw.ver) && keep.some(x => STASH.some(f => String(x[f[0]] || '').trim()))) return toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存存放處', true);
     const chg = []; keep.forEach(x => Object.keys(WCHAINS).forEach(w => { const o = savedW[x.id + '|' + w], nv = x[WCHAINS[w].k] || ''; if (o && nv !== o) chg.push({ x: x, w: w, o: o, nv: nv }); }));
     if (chg.length && act !== 'ok2') {
       $('cmC').innerHTML = `<div class="cwc"><div><b>請核對修改的地址</b> <span class="muted">不同的字元已標色</span></div>${chg.map(r => `<div class="cwd"><div class="cwn">${esc(r.x.name)}・${WCHAINS[r.w].label}</div><div><span class="muted">原本</span><code>${esc(r.o)}</code></div><div><span class="muted">改成</span>${r.nv ? `<code>${diffMark(r.o, r.nv)}</code>` : '<b class="cwbad">（清空，不再記錄地址）</b>'}</div></div>`).join('')}<div class="cmb"><button class="btn sm" data-m="aback">返回修改</button><button class="btn sm primary" data-m="ok2">核對過了，儲存</button></div></div>`;
@@ -5076,6 +5114,8 @@ const I18N_EXACT = {};
 PDF、圖片、Word、Excel，每份最多 3 MB；選好就會直接存進試算表⇒PDF, images, Word, Excel; up to 3 MB each. Saved to your sheet as soon as you choose them.
 先儲存這個保管處，再按「編輯」就能上傳檔案。⇒Save this custodian first, then edit it to upload files.
 ＋ 貼上連結⇒＋ Paste a link
+存放處⇒Stored at
+只寫放在哪裡，不要寫助記詞或金鑰的內容⇒Write where it is kept, never the phrase or key itself
 保險櫃⇒Safe deposit box
 先把資產設定成放在這間銀行，這裡就能選。⇒Assets kept at this bank will appear here.
 本幣帳戶號碼⇒Local currency account no.
@@ -6253,6 +6293,7 @@ document.addEventListener('click', e => {
     case 'custCat': return setCustCat(d.v);
     case 'custAdd': return openCustMgr(null, { add: d.v });
     case 'custBank': return toggleBank(d.id);
+    case 'stash': return stashToggle(d.id, d.v);
     case 'docOpen': return openDoc(d.id);
     case 'cpBank': { const c = custOf().list.find(x => x.id === d.id); return c && copyText(c[d.v], '已複製'); }
     case 'custEd': return openCustMgr(null, { only: d.id });
