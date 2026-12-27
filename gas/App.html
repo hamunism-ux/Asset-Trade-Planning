@@ -620,6 +620,7 @@
     .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
     .dcr.dlk { flex-wrap: wrap; } .cmr .dcr.dlk input[type=text] { flex: 1 1 60%; } .cmr .dcr.dlk input[type=url] { flex: 1 1 100%; order: 3; font-size: 16px; }
+    .giftadd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .giftadd #gfT, .giftadd .btn { grid-column: 1 / -1; } .giftadd .btn { justify-content: center; text-align: center; }
     .ccg { grid-template-columns: minmax(0, 1fr); } .cbk, .cbk.mc { grid-template-columns: minmax(0, 1fr); } .cbk .seg { display: flex; } .cbk .seg button { flex: 1; padding: 0 4px; font-size: 12.5px; }
     nav button, nav button:hover, nav button.on, nav button.on:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       min-height: 50px; padding: 4px 0 2px; font-size: 0; font-weight: 500; color: #7c8794; background: transparent; box-shadow: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
@@ -723,7 +724,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.119';
+const APP_UI_VER = '3.120';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
