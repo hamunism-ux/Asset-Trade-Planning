@@ -751,7 +751,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.130';
+const APP_UI_VER = '3.131';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2485,6 +2485,8 @@ function anCard(id, title, head, F, empty, note) {
     <tfoot><tr><td class="l">合計</td><td>${val(F.tot)}</td><td>${F.tot > 0 ? '100%' : '—'}</td></tr></tfoot></table></div>
     ${warn('抓不到匯率或價格，沒有計入：', F.miss)}${warn('其他市場，沒有計入：', F.other)}</div>`;
 }
+/** 全部資產分六類（負債不扣）；分法和下面各張一致：USDC 算 Fiat Currency，不算 Cryptocurrency。顏色另選一組六色都好分辨的（類別色的貴金屬與加密貨幣太像） */
+const PORTF = [['現金', 'Fiat', 'Fiat Currency', '#4caf7a'], ['股票', 'Stocks', 'Stocks', '#3b6fd8'], ['基金', 'Fund', 'Fund', '#e07bab'], ['貴金屬', 'Metal', 'Precious Metal', '#d8b400'], ['不動產', 'Real Estate', 'Real Estate', '#a3544a'], ['加密貨幣', 'Crypto', 'Cryptocurrency', '#e9692a']];
 /** 加密貨幣：每個幣一塊；第 7 名以後、或兩個以上不到 1% 的合併成「其他」（表格仍逐一列出）。USDC 已經算在 Fiat 的 USD，這裡不重複算。
  *  顏色跟著幣走：BTC、ETH 固定，其餘依名稱順序配色，價格變動、名次改變時不會換色 */
 const COIN_COLOR = { BTC: '#e3a03a', ETH: '#3b6fd8' }, COIN_POOL = ['#22a8a0', '#d9534a', '#8e5bc9', '#6f8f2f', '#e07bab'], COIN_REST = '#9aa3b2';
@@ -2516,7 +2518,9 @@ function vAnalysis() {
   const fiat = anGroups(bs, FIAT, r => { if (isUsdc(r.ra)) return 1; if (r.cat !== '現金') return null; const i = FIAT.findIndex(x => x.ccy.indexOf(r.ra.ccy) >= 0); return i < 0 ? null : i; });
   const stock = anGroups(bs, STOCKS, r => r.cat === '股票' && !isUsdc(r.ra) ? stockMkt(r.ra) : null);
   const coin = cryptoGroups(bs);
+  const port = anGroups(bs, PORTF.map(x => ({ k: x[1], t: x[2], c: x[3], sub: x[0] === '現金' ? '含 USDC' : '' })), r => { if (isUsdc(r.ra)) return 0; const i = PORTF.findIndex(x => x[0] === r.cat); return i < 0 ? null : i; });
   view().innerHTML = `<h1>分析圖表 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('analysis')}
+    ${anCard('port', 'Total Asset Portfolio', '類別', port, '這個帳戶還沒有資產。')}
     ${anCard('fiat', 'Fiat Currency 現值', '幣別', fiat, '這個帳戶還沒有這幾種貨幣的現金。')}
     ${anCard('stock', 'Stock 現值', '市場', stock, '這個帳戶還沒有這幾個市場的股票。')}
     ${stockBars(bs)}
@@ -5267,6 +5271,7 @@ Fiat Currency 現值⇒Fiat currency value
 Stock 現值（個股）⇒Stock value by holding
 其他市場⇒Other markets
 這個帳戶還沒有股票。⇒No stocks in this account yet.
+這個帳戶還沒有資產。⇒No assets in this account yet.
 Crypto 現值⇒Crypto value
 幣種⇒Coin
 不含 USDC⇒excl. USDC
