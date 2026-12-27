@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.135';
+const APP_VER = '3.136';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2059,6 +2059,8 @@ function cleanBank_(c) { const o = {}; Object.keys(CUST_BANK).forEach(k => { con
   // 定存：幣別、金額、起始日、週期（n＋u：d 天、m 月、y 年）、年利率 %
   const td = (c && Array.isArray(c.td) ? c.td : []).slice(0, 30).map(t => ({ ccy: str_(t && t.ccy), amt: num_(t && t.amt), start: str_(t && t.start), n: num_(t && t.n), u: str_(t && t.u), rate: num_(t && t.rate) }))
     .filter(t => /^[A-Z]{3}$/.test(t.ccy) && t.amt > 0 && /^\d{4}-\d{2}-\d{2}$/.test(t.start) && t.n > 0 && t.n % 1 === 0 && /^[dmy]$/.test(t.u) && t.rate !== null && t.rate >= 0 && t.rate <= 100); if (td.length) o.td = td;
+  // 保險：名稱（選填）、幣別、現金價值（包含在這間銀行的現金裡，不另外計入）
+  const ins = (c && Array.isArray(c.ins) ? c.ins : []).slice(0, 20).map(t => ({ name: str_(t && t.name).slice(0, 40), ccy: str_(t && t.ccy), val: num_(t && t.val) })).filter(t => /^[A-Z]{3}$/.test(t.ccy) && t.val > 0); if (ins.length) o.ins = ins;
   const lk = (c && Array.isArray(c.links) ? c.links : []).filter(l => l && /^https?:\/\/[^\s"'<>]+$/i.test(str_(l.url)) && str_(l.url).length <= 1000).slice(0, 20).map(l => ({ name: str_(l.name).slice(0, 80), url: str_(l.url) })); if (lk.length) o.links = lk;   // 文件連結
   return o; }
 function cleanCustody_(d) {
