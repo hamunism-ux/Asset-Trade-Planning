@@ -176,7 +176,9 @@
   .bs .eyeb.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
   .cfk { display: flex; gap: 32px; margin: 2px 0 10px; } .cfk small { display: block; font-size: 12px; color: var(--ink2); } .cfk b { font-size: 20px; font-variant-numeric: tabular-nums; }
-  .cfm { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; height: 150px; margin: 0 0 14px; } .cfm > div { display: grid; grid-template-rows: 16px minmax(0, 1fr) 18px; min-width: 0; text-align: center; } .cfm span { font-size: 11px; color: var(--ink2); white-space: nowrap; } .cfm i { align-self: end; justify-self: center; width: 60%; max-width: 40px; background: #3b6fd8; border-radius: 4px 4px 0 0; } .cfm em { font-style: normal; font-size: 11.5px; color: var(--ink2); border-top: 1px solid var(--line); padding-top: 2px; } .cfm u { text-decoration: none; } .cfm .now em { color: var(--ink); font-weight: 650; }
+  .cfm { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; height: 160px; margin: 0 0 8px; } .cfm > button { display: grid; grid-template-rows: 16px minmax(0, 1fr) 18px; min-width: 0; text-align: center; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; } .cfm > button:hover, .cfm > .sel { background: var(--surface); } .cfm > button:focus-visible { outline: 2px solid var(--accent); } .cfm span { font-size: 11px; color: var(--ink2); white-space: nowrap; } .cfm i { align-self: end; justify-self: center; width: 60%; max-width: 40px; border-radius: 4px 4px 0 0; overflow: hidden; display: flex; flex-direction: column-reverse; gap: 2px; } .cfm s { display: block; min-height: 1px; }
+  .cfl, .cfd { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink2); margin: 0 0 12px; font-variant-numeric: tabular-nums; } .cfl span, .cfd span { display: inline-flex; align-items: center; gap: 6px; } .cfl i, .cfd i { width: 10px; height: 10px; border-radius: 3px; flex: none; } .cfd { padding: 9px 12px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; color: var(--ink); } .cfd b { font-size: 13.5px; }
+  .cfm em { font-style: normal; font-size: 11.5px; color: var(--ink2); border-top: 1px solid var(--line); padding-top: 2px; } .cfm u { text-decoration: none; } .cfm .now em { color: var(--ink); font-weight: 650; }
   .cft { columns: 2 440px; column-gap: 16px; }
   .cfg { break-inside: avoid; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); } .cfg header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); } .cfg header .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; } .cfg h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 650; } .cfg header b { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .cfr { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; } .cfr + .cfr { border-top: 1px solid var(--line2); } .cfr:hover { background: var(--surface); } .cfr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -763,7 +765,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.142';
+const APP_UI_VER = '3.143';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2600,7 +2602,7 @@ function tdFlow(t) {
   return { m: m, yr: yr, int: i1.int };
 }
 const CF_G = ['定存', '保險', '貨幣基金', '生息', '股票配息', '不動產租金', '其他'];
-const CF_C = { '定存': '#4caf7a', '保險': '#6f8f2f', '貨幣基金': '#22a8a0', '生息': '#e3a03a', '股票配息': '#3b6fd8', '不動產租金': '#a3544a', '其他': '#9aa3b2' };
+const CF_C = { '定存': '#4caf7a', '保險': '#8e5bc9', '貨幣基金': '#e07bab', '生息': '#e3a03a', '股票配息': '#3b6fd8', '不動產租金': '#a3544a', '其他': '#9aa3b2' };
 /** 每列：{ g 分組, name, sub, rate（% 或 null）, yr 一年約多少（顯示幣別；null＝還沒填）, m { 月: 金額 }, act, far } */
 function cfRows(bs) {
   const out = [], G = {}, cf = cfMap(), spread = (yr, ms) => { const o = {}; ms.forEach(k => { o[k] = yr / ms.length; }); return o; }, T = (v, c) => fxConv(v, c, A.totCcy);
@@ -2629,12 +2631,15 @@ const cfWhen = r => { const t = cfMon(r.m); return t === '每月' ? `每月約 $
 const cfShort = v => { const a = Math.abs(v); return a >= 1e8 ? (v / 1e8).toFixed(1) + '億' : a >= 1e4 ? (v / 1e4).toFixed(a >= 1e5 ? 0 : 1) + '萬' : a >= 1000 ? (v / 1000).toFixed(1) + 'k' : a >= 1 ? String(Math.round(v)) : v > 0 ? '<1' : ''; };
 function cfHtml(bs) {
   const rows = cfRows(bs), tot = sum(rows, r => r.yr || 0), mon = ALLM.map(k => sum(rows, r => r.m[k] || 0)), mx = Math.max.apply(null, mon), now = new Date().getMonth();
+  const parts = k => CF_G.map(g => [g, sum(rows.filter(r => r.g === g), r => r.m[k] || 0)]).filter(x => x[1] > 0); // 那個月各類別的金額
   const bad = divWant(bs).filter(r => { const d = DIV.data[divKey(r.ra)]; return d && d.err && d.err !== '沒有代碼' && !d.d && !cfMap()[r.a.name]; }).map(r => r.a.name);
   const line = r => { const none = r.rate === null && r.yr === null && !r.noPx;
     return `<button class="cfr" ${r.act}>${r.ic ? logo(r.ic, 24) : ''}<span class="n"><b>${esc(r.name)}</b><small>${r.sub.filter(Boolean).map((x, i, l) => `<span>${esc(x)}${i < l.length - 1 ? '<i>・</i>' : ''}</span>`).join('<wbr>')}</small></span>${none ? '<span class="fill">填寫</span>' : `<span class="p">${r.rate === null ? '—' : (Math.round(r.rate * 100) / 100) + '%'}</span><span class="v"><b>${r.far || r.yr === null ? '—' : `<em>一年</em> ${fusd(r.yr)}`}</b><small>${r.far ? esc(r.far) : cfWhen(r)}</small></span>`}</button>`; };
   return `<div class="card mt cf" id="cfBox"><h2>現金流量 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="cfAdd">＋ 新增項目</button></h2>
     <div class="cfk"><div><small>預估一年</small><b>${fusd(tot)}</b></div><div><small>平均每月</small><b>${fusd(tot / 12)}</b></div></div>
-    ${tot > 0 ? `<div class="cfm" role="img" aria-label="各月份預估收入">${mon.map((v, i) => `<div class="${i === now ? 'now' : ''}" title="${i + 1} 月 ${fusd(v)}"><span>${cfShort(v)}</span><i style="height:${mx ? (v / mx * 100).toFixed(1) : 0}%"></i><em>${i + 1}<u>月</u></em></div>`).join('')}</div>` : ''}
+    ${tot > 0 ? `<div class="cfm">${mon.map((v, i) => { const ps = parts(i + 1); return `<button type="button" class="${i === now ? 'now' : ''}${A.cfM === i + 1 ? ' sel' : ''}" data-act="cfM" data-v="${i + 1}" aria-pressed="${A.cfM === i + 1}" title="${i + 1} 月 ${fusd(v)}${ps.map(x => `&#10;${x[0]} ${fusd(x[1])}`).join('')}"><span>${cfShort(v)}</span><i style="height:${mx ? (v / mx * 100).toFixed(1) : 0}%">${ps.map(x => `<s style="flex:${(x[1] / v).toFixed(4)} 1 0;background:${CF_C[x[0]]}"></s>`).join('')}</i><em>${i + 1}<u>月</u></em></button>`; }).join('')}</div>
+    <div class="cfl">${CF_G.filter(g => rows.some(r => r.g === g && r.yr > 0 && !r.far)).map(g => `<span><i style="background:${CF_C[g]}"></i>${g}</span>`).join('')}</div>
+    ${A.cfM ? `<div class="cfd"><b>${A.cfM} 月　${fusd(mon[A.cfM - 1])}</b>${parts(A.cfM).map(x => `<span><i style="background:${CF_C[x[0]]}"></i>${x[0]} ${fusd(x[1])}</span>`).join('') || '<span>沒有預估收入</span>'}</div>` : ''}` : ''}
     ${rows.length ? `<div class="cft">${CF_G.map(g => { const l = rows.filter(r => r.g === g); return l.length ? `<section class="cfg"><header><span class="dot" style="background:${CF_C[g]}"></span><h3>${g}</h3><b><em>一年</em> ${fusd(sum(l, r => r.yr || 0))}</b></header>${l.map(line).join('')}</section>` : ''; }).join('')}</div>` : `<p class="muted small">還沒有會產生收入的項目。</p>`}
     ${DIV.busy ? '<p class="muted small cfn">正在抓股票配息資料…</p>' : ''}${bad.length ? `<p class="small cfn" style="color:var(--warn)">抓不到配息資料：${esc(bad.join('、'))}。有配息的可以按「＋ 新增項目」自己填</p>` : ''}</div>`;
 }
@@ -6814,6 +6819,7 @@ document.addEventListener('click', e => {
     case 'cpBank': { const c = custOf().list.find(x => x.id === d.id); return c && copyText(c[d.v], '已複製'); }
     case 'cfC': return openCfCust(d.id, d.k, +d.j);
     case 'cfA': return openCfAsset(d.asset);
+    case 'cfM': { A.cfM = A.cfM === +d.v ? 0 : +d.v; const t = document.createElement('div'); t.innerHTML = cfHtml(balanceSheet()); $('cfBox').replaceWith(t.firstElementChild); const el = document.querySelector(`#cfBox [data-act="cfM"][data-v="${d.v}"]`); if (el) el.focus({ preventScroll: true }); return; }
     case 'cfAdd': return openCfAdd();
     case 'tdGo': return openCustMgr(null, { only: d.id, td: true });
     case 'custEd': return openCustMgr(null, { only: d.id });
