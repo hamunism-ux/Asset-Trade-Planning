@@ -197,6 +197,10 @@
   .ccb { margin: 0 0 10px; padding: 4px 12px; background: var(--surface); border-radius: 8px; cursor: auto; } .ccb > div { display: grid; grid-template-columns: 104px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 6px 0; min-height: 28px; } .ccb > div + div { border-top: 1px solid var(--line2); }
   .ccb dt { font-size: 12px; color: var(--ink2); } .ccb dd { margin: 0; font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
   .cbk { grid-column: 1 / -1; display: grid; grid-template-columns: 130px minmax(0,1fr) minmax(0,1fr); gap: 8px; padding: 8px 10px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; } .cbk label { display: grid; gap: 3px; min-width: 0; } .cbk label.w { grid-column: 1 / -1; } .cbk label > span { font-size: 12px; font-weight: 600; color: var(--ink2); } .cmr .cbk textarea { grid-column: auto; grid-row: auto; }
+  .ccvt { margin-top: 10px; padding: 4px 12px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); } .ccvt .h { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 12.5px; color: var(--ink2); border-bottom: 1px solid var(--line2); font-variant-numeric: tabular-nums; } .ccvt .cci:last-child { padding-bottom: 4px; }
+  .cvt { grid-column: 1 / -1; display: grid; gap: 6px; padding: 8px 10px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; } .cvt > span { font-size: 12px; font-weight: 600; color: var(--ink2); } .cvl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cvl button { font: inherit; font-size: 13px; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; } .cvl button.on { background: var(--ink); border-color: var(--ink); color: #fff; } .cvl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .alv { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; cursor: pointer; } .alv input { width: 16px; height: 16px; margin: 0; flex: none; }
   .ccr { border-top: 1px solid var(--line2); }
   .cci { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(84px, auto); gap: 12px; align-items: center; width: 100%; font: inherit; font-size: 13px; color: var(--ink); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 0; cursor: pointer; }
   .cci:last-child { border-bottom: 0; padding-bottom: 0; } .cci:hover { background: var(--surface); } .cci .n { display: flex; align-items: center; gap: 6px; min-width: 0; } .cci .n span { overflow-wrap: anywhere; } .cci .q, .cci .v { text-align: right; font-variant-numeric: tabular-nums; } .cci .q { color: var(--ink2); }
@@ -719,7 +723,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.113';
+const APP_UI_VER = '3.114';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2214,8 +2218,13 @@ function custClean(d) {
   const rest = {}, sumM = {};
   Object.keys(d.rest || {}).forEach(a => { if (ids.has(d.rest[a])) rest[a] = d.rest[a]; });
   Object.keys(d.sum || {}).forEach(a => { if (d.sum[a]) sumM[a] = true; });
+  // 保險櫃：只留還放在這一處的資產
+  const src = {}; (d.list || []).forEach(c => { if (c && Array.isArray(c.vault)) src[c.id] = c.vault; });
+  list.forEach(c => { const v = [...new Set(src[c.id] || [])].filter(a => (alloc[a] || {})[c.id] > 0 || rest[a] === c.id); if (v.length) c.vault = v; });
   return { list: list, alloc: alloc, rest: rest, sum: sumM };
 }
+/** 銀行的保險櫃：c.vault 是放在這間銀行保險櫃裡的資產名稱（數量仍記在 alloc／rest，總額不變） */
+const inVault = (c, name) => c.type === '銀行' && Array.isArray(c.vault) && c.vault.indexOf(name) >= 0;
 /** 銀行的選填資料：[欄位, 名稱, 範例, 字數上限, 多行]；伺服器 core.js 的 CUST_BANK 要一致 */
 const CUST_BANK = [['bankCode', 'Bank Code', '例如 812', 40], ['acctLocal', '本幣帳戶號碼', '選填', 120], ['acctFx', '外幣帳戶號碼', '選填', 120], ['autoPay', '已設定的約定轉帳', '選填，可寫多行，例如轉入銀行與帳號', 1000, true]];
 const bankInfo = c => c.type === '銀行' ? CUST_BANK.filter(f => String(c[f[0]] || '').trim()) : [];
@@ -2257,8 +2266,8 @@ function custBsHtml(bs) {
   const un = G.groups.find(g => g.c.id === '__un');
   const secs = CUST_TYPES.map(t => { const gs = G.groups.filter(g => g.c.id !== '__un' && g.c.type === t); return { t: t, color: CUST_TYPE_COLOR[t], gs: gs, v: gs.reduce((a, g) => a + g.v, 0) }; }).filter(x => x.gs.length);
   const valTd = v => `<td></td><td></td><td>${fusd(v)}<span class="bsm">${pctOf(v)}</span></td><td>${pctOf(v)}</td>`;
-  const itemRow = (x, deep, whole) => { const a = x.r.a, qtyH = `${fq(x.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>${x.q < x.r.q - 1e-9 && !whole ? ` <small class="muted">／${fq(x.r.q, a.name)}</small>` : ''}`, pctH = x.v === null ? '' : pctOf(x.v);
-    return `<tr class="it${deep ? ' in' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}<span class="bsm">${qtyH}</span></td><td>${qtyH}</td>
+  const itemRow = (x, deep, whole, vt) => { const a = x.r.a, qtyH = `${fq(x.q, a.name)} <small class="muted">${esc(unitOf(a.name))}</small>${x.q < x.r.q - 1e-9 && !whole ? ` <small class="muted">／${fq(x.r.q, a.name)}</small>` : ''}`, pctH = x.v === null ? '' : pctOf(x.v);
+    return `<tr class="it${deep ? ' in' : ''}" data-act="bsEdit" data-asset="${esc(a.name)}"><td class="l">${logo(a.name, 16)} ${esc(a.name)}${vt ? ' <span class="ctag">保險櫃</span>' : ''}<span class="bsm">${qtyH}</span></td><td>${qtyH}</td>
         <td>${cashLike(x.r.cat) ? '' : a.price ? fpx(a.price, a.name) : '<span class="muted">沒有價格</span>'}</td><td>${x.v === null ? '—' : fusd(x.v)}${pctH ? `<span class="bsm">${pctH}</span>` : ''}</td><td>${pctH}</td></tr>`; };
   const gap = '<tr class="gap"><td colspan="5"></td></tr>';
   let h = '';
@@ -2274,7 +2283,7 @@ function custBsHtml(bs) {
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
       h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
-      if (o2) g.rows.forEach(r => { h += itemRow(r, true, false); });
+      if (o2) [false, true].forEach(vt => g.rows.filter(r => inVault(g.c, r.r.a.name) === vt).forEach(r => { h += itemRow(r, true, false, vt); }));
     });
   });
   if (un) { const open = !closed.has('cust:__un');
@@ -2307,16 +2316,16 @@ function toggleBank(id) { if (bankOpen.has(id)) bankOpen.delete(id); else bankOp
 function vCustody() {
   const cu = custOf(), bs = balanceSheet(), G = custGroups(bs), cat = custCat(), pctOf = v => bs.tot ? fpct(v / bs.tot, false) : '—';
   const gOf = {}; G.groups.forEach(g => gOf[g.c.id] = g);
-  const rows = g => g.rows.map(x => `<button class="cci" data-act="bsEdit" data-asset="${esc(x.r.a.name)}"><span class="n">${logo(x.r.a.name, 16)} <span>${esc(x.r.a.name)}</span></span><span class="q">${fq(x.q, x.r.a.name)} <small>${esc(unitOf(x.r.a.name))}</small></span><span class="v">${x.v === null ? '—' : fusd(x.v)}</span></button>`).join('');
+  const rows = l => l.map(x => `<button class="cci" data-act="bsEdit" data-asset="${esc(x.r.a.name)}"><span class="n">${logo(x.r.a.name, 16)} <span>${esc(x.r.a.name)}</span></span><span class="q">${fq(x.q, x.r.a.name)} <small>${esc(unitOf(x.r.a.name))}</small></span><span class="v">${x.v === null ? '—' : fusd(x.v)}</span></button>`).join('');
   const card = c => {
-    const g = gOf[c.id];
+    const g = gOf[c.id], nv = g ? g.rows.filter(x => !inVault(c, x.r.a.name)) : [], vt = g ? g.rows.filter(x => inVault(c, x.r.a.name)) : [];
     const ads = (WALLET_CHAINS[c.type] || []).filter(ch => c[WCHAINS[ch].k]).map(ch => { const a = c[WCHAINS[ch].k]; return `<div class="cca"><div><b>${WCHAINS[ch].tag}</b><code>${esc(a)}</code></div><div class="ccl"><button class="btn sm" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'btn sm')}</div></div>`; }).join('');
     const bi = bankInfo(c), op = bi.length && bankOpen.has(c.id);
     const bank = op ? `<dl class="ccb" data-act="noop">${bi.map(f => `<div><dt>${f[1]}</dt><dd>${esc(c[f[0]])}</dd>${f[4] ? '' : `<button class="btn sm" data-act="cpBank" data-id="${esc(c.id)}" data-v="${f[0]}">複製</button>`}</div>`).join('')}</dl>` : '';
     return `<article class="card ccd${bi.length ? ' tap' : ''}"${bi.length ? ` data-act="custBank" data-id="${esc(c.id)}"` : ''}><header><h3>${bi.length ? `<button class="ccx" data-act="custBank" data-id="${esc(c.id)}" aria-expanded="${!!op}" title="${op ? '收起' : '顯示'}銀行帳戶資料">${esc(c.name)} <small>${op ? '▾' : '▸'}</small></button>` : esc(c.name)}</h3>${custLocTag(c) ? `<span class="ctag">${esc(custLocTag(c))}</span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
       <div class="ccv"><b>${fusd(g ? g.v : 0)}</b> <span class="muted small">占總資產 ${pctOf(g ? g.v : 0)}</span></div>
       ${bank}${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
-      ${g ? `<div class="ccr">${rows(g)}</div>` : '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
+      ${g ? (nv.length ? `<div class="ccr">${rows(nv)}</div>` : '') + (vt.length ? `<div class="ccvt"><div class="h"><b>保險櫃</b><span>${fusd(vt.reduce((a, x) => a + (x.v || 0), 0))}</span></div>${rows(vt)}</div>` : '') : '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
   };
   let h = `<h1>保管處 <small>帳戶：${esc(A.acct)}</small><span class="sp"></span>${cu.list.length ? '<button class="btn sm" data-act="custAll">排序與批次編輯</button>' : ''}</h1>${ovSwitch('custody')}<div class="ccbar">${custCats(cat, t => `data-act="custCat" data-v="${t}"`)}</div>`;
   (cat === '全部' ? CUST_TYPES.filter(t => cu.list.some(c => c.type === t)) : [cat]).forEach(t => {
@@ -2325,7 +2334,7 @@ function vCustody() {
   });
   if (!cu.list.length && cat === '全部') h += '<div class="card empty small">還沒有保管處。先在上面選一個類別（銀行、券商、交易所、錢包…），再按「＋ 新增」。</div>';
   const un = gOf.__un;
-  if (un && cu.list.length && cat === '全部') h += `<section class="ccs"><div class="cch"><span class="dot" style="background:#c3c9d1"></span><h2>未分配</h2><span class="t">${fusd(un.v)} <small class="muted">${pctOf(un.v)}</small></span></div><div class="card ccd"><p class="muted small ccz">還沒記錄放在哪裡的資產，點一下就能設定。</p><div class="ccr">${rows(un)}</div></div></section>`;
+  if (un && cu.list.length && cat === '全部') h += `<section class="ccs"><div class="cch"><span class="dot" style="background:#c3c9d1"></span><h2>未分配</h2><span class="t">${fusd(un.v)} <small class="muted">${pctOf(un.v)}</small></span></div><div class="card ccd"><p class="muted small ccz">還沒記錄放在哪裡的資產，點一下就能設定。</p><div class="ccr">${rows(un.rows)}</div></div></section>`;
   view().innerHTML = h;
 }
 /** 編輯保管處。o.only：只編輯一處；o.add：新增一處這個類別的；o.cat：全部編輯，先停在這個類別 */
@@ -2372,6 +2381,7 @@ function openCustMgr(after, o) {
       <span class="cmb">${only ? '' : `<button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button>`}${o.add ? '' : `<button class="btn sm danger" data-m="del:${i}">刪除</button>`}</span>
       ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${c.type === '銀行' ? `<div class="cbk">${CUST_BANK.map(f => `<label${f[4] ? ' class="w"' : ''}><span>${f[1]}</span>${f[4] ? `<textarea data-i="${i}" data-k="${f[0]}" rows="1" maxlength="${f[3]}" placeholder="${f[2]}">${esc(c[f[0]] || '')}</textarea>` : `<input type="text" data-i="${i}" data-k="${f[0]}" value="${esc(c[f[0]] || '')}" maxlength="${f[3]}" placeholder="${f[2]}" autocomplete="off" spellcheck="false">`}</label>`).join('')}</div>` : ''}
+      ${c.type === '銀行' ? `<div class="cvt"><span>保險櫃</span>${u.length ? `<div class="cvl">${u.map(a => `<button type="button" class="${inVault(c, a) ? 'on' : ''}" data-m="vt:${i}:${esc(a)}" aria-pressed="${inVault(c, a)}">${inVault(c, a) ? '✓ ' : ''}${esc(a)}</button>`).join('')}</div>` : '<small class="muted">先把資產設定成放在這間銀行，這裡就能選。</small>'}</div>` : ''}
       ${addrHtml(i)}
       ${u.length ? `<small class="muted cmu">放著：${esc(u.join('、'))}</small>` : ''}</div>`;
   };
@@ -2405,6 +2415,7 @@ function openCustMgr(after, o) {
     if (/^acancel:/.test(act)) { unlocked.delete(kk); c[ck] = savedW[kk]; $('cmC').innerHTML = ''; return draw(); }
     if (/^nh:/.test(act)) { c.hideNote = !c.hideNote; return draw(); }
     if (/^nAll:/.test(act)) { const hd = act.slice(5) === '1'; list.forEach(x => { x.hideNote = hd; }); return draw(); }
+    if (/^vt:/.test(act)) { const m = /^vt:(\d+):([\s\S]+)$/.exec(act), c = list[+m[1]], v = c.vault || []; c.vault = v.indexOf(m[2]) >= 0 ? v.filter(a => a !== m[2]) : v.concat(m[2]); return draw(); }
     if (act === 'aback') { $('cmC').innerHTML = ''; return; }
     if (act !== 'ok' && act !== 'ok2') return;
     if ((asking.size || addrAsk.size) && !only && cat !== '全部') { cat = '全部'; draw(); }
@@ -2440,6 +2451,7 @@ function allocHtml(name, tq) {
     <div class="l">放在哪裡 <small class="muted" id="alHint"></small></div><div id="alR">${rows.map(r => allocRow(cu, r[0], r[1], name)).join('')}</div>
     <div class="small" style="margin-top:6px"><span class="tlink" data-m="alAdd">＋ 再加一處</span>　·　<span class="tlink" data-m="custMgr">管理保管處…</span></div>
     <div id="alRestBox" class="alrest">剩下的都放在 <select id="alRest"><option value="">（不指定，列為未分配）</option>${cu.list.map(c => `<option value="${esc(c.id)}"${cu.rest[name] === c.id ? ' selected' : ''}>${esc(c.name)}（${esc(c.type)}${custLocTag(c) ? '・' + esc(custLocTag(c)) : ''}）</option>`).join('')}</select></div>
+    <div id="alVault"></div>
     <div class="muted small" id="alSum" style="margin-top:6px"></div>`;
 }
 function allocRow(cu, id, qty, name) {
@@ -2461,6 +2473,15 @@ function allocWire(name, tq) {
   const box = $('alR'); if (!box) return;
   const cu = custOf(), nm = id => (cu.list.find(c => c.id === id) || {}).name || '';
   const qNow = () => allocMode() === 'sum' ? null : (tq || 0);
+  // 放在銀行時，可以勾選「放在保險櫃」；勾選狀態記在 vOn，換銀行再換回來不會不見
+  const vOn = {}, vBox = $('alVault'); let vKey = null; cu.list.forEach(c => { vOn[c.id] = inVault(c, name); });
+  const vDraw = o => {
+    const ids = new Set(Object.keys(o || {})); if (allocMode() !== 'sum' && $('alRest').value) ids.add($('alRest').value);
+    const bs = cu.list.filter(c => c.type === '銀行' && ids.has(c.id)), k = bs.map(c => c.id).join();
+    if (k === vKey) return; vKey = k;
+    vBox.innerHTML = bs.map(c => `<label class="alv"><input type="checkbox" data-id="${esc(c.id)}"${vOn[c.id] ? ' checked' : ''}> <span>放在 ${esc(c.name)} 的保險櫃</span></label>`).join('');
+  };
+  vBox.addEventListener('change', e => { vOn[e.target.dataset.id] = e.target.checked; });
   const upd = () => {
     const sumM = allocMode() === 'sum', o = allocRead(qNow()), out = $('alSum'), tip = $('alTip'), hint = $('alHint');
     document.querySelectorAll('#alR .alF').forEach(b => b.style.display = sumM ? 'none' : '');
@@ -2470,6 +2491,7 @@ function allocWire(name, tq) {
       '持有數量由基準與真實交易計算。下面可以固定某幾處的數量，再選「剩下的都放在」哪一處：之後的買賣、額外取得都自動算在那一處，不用再對數字。';
     hint.textContent = sumM ? '（數量）' : '（固定的數量，可填「50%」；只放一處的話不用填，直接選下面「剩下的都放在」）';
     if (!o) { out.innerHTML = '<span class="dn">有數量看不懂</span>'; return; }
+    vDraw(o);
     const tot = Object.values(o).reduce((a, b) => a + b, 0);
     if (sumM) { out.innerHTML = `持有數量＝加總 <b>${fq(tot, name)}</b> ${esc(unitOf(name))}` + (tq && Math.abs(tot - tq) > 1e-9 ? `<span class="muted">（依交易紀錄算是 ${fq(tq, name)}）</span>` : ''); return; }
     const left = (tq || 0) - tot, rest = $('alRest').value;
@@ -2497,7 +2519,10 @@ function allocCollect(name, tq) {
   const sumM = allocMode() === 'sum', al = allocRead(sumM ? null : tq);
   if (!al) throw new Error('「放在哪裡」有數量看不懂');
   const cu = custOf(), rest = sumM ? '' : $('alRest').value;
-  const n = { list: cu.list, alloc: Object.assign({}, cu.alloc), rest: Object.assign({}, cu.rest), sum: Object.assign({}, cu.sum) };
+  const von = new Set([...document.querySelectorAll('#alVault input:checked')].map(x => x.dataset.id));
+  const list = cu.list.map(c => { if (c.type !== '銀行') return c; const v = (c.vault || []).filter(a => a !== name); return Object.assign({}, c, { vault: von.has(c.id) ? v.concat(name) : v }); });
+  if (cu.list.every(c => inVault(c, name) === von.has(c.id))) list.splice(0, list.length, ...cu.list); // 沒改就保持原順序
+  const n = { list: list, alloc: Object.assign({}, cu.alloc), rest: Object.assign({}, cu.rest), sum: Object.assign({}, cu.sum) };
   if (Object.keys(al).length) n.alloc[name] = al; else delete n.alloc[name];
   if (rest) n.rest[name] = rest; else delete n.rest[name];
   if (sumM) n.sum[name] = true; else delete n.sum[name];
@@ -4946,6 +4971,8 @@ const I18N_EXACT = {};
 重新讀取資料與現價⇒Reload data & prices
 沒有需要處理的提醒⇒No alerts right now
 保管處⇒Custody
+保險櫃⇒Safe deposit box
+先把資產設定成放在這間銀行，這裡就能選。⇒Assets kept at this bank will appear here.
 本幣帳戶號碼⇒Local currency account no.
 外幣帳戶號碼⇒Foreign currency account no.
 已設定的約定轉帳⇒Pre-arranged transfers

@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.113';
+const APP_VER = '3.114';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1288,7 +1288,7 @@ function renameAsset_(oldName, newName) {
   if (rows.some(x => x.name.toUpperCase() === newName.toUpperCase() && x !== a)) throw new Error('已經有資產「' + newName + '」');
   a.name = newName;
   writeAssets_(rows.map(x => Object.assign({}, x, { gfPrice: '' })));
-  { const st = readSettings_(); let ch = false; Object.keys(st.custody).forEach(ac => { ['alloc', 'rest', 'sum'].forEach(k => { const m = (st.custody[ac] || {})[k]; if (m && m[oldName] !== undefined) { m[newName] = m[oldName]; delete m[oldName]; ch = true; } }); }); if (ch) writeSettings_(st); }
+  { const st = readSettings_(); let ch = false; Object.keys(st.custody).forEach(ac => { ['alloc', 'rest', 'sum'].forEach(k => { const m = (st.custody[ac] || {})[k]; if (m && m[oldName] !== undefined) { m[newName] = m[oldName]; delete m[oldName]; ch = true; } }); ((st.custody[ac] || {}).list || []).forEach(c => { const i = Array.isArray(c.vault) ? c.vault.indexOf(oldName) : -1; if (i >= 0) { c.vault[i] = newName; ch = true; } }); }); if (ch) writeSettings_(st); }
   ['ORD', 'LOG', 'REAL', 'HOLD', 'GRP'].forEach(t => {
     const rs = readT_(t); let n = 0;
     rs.forEach(r => { if (str_(r.asset) === oldName) { r.asset = newName; n++; } });
@@ -2044,6 +2044,9 @@ function cleanCustody_(d) {
   const rest = {}, sum = {};
   Object.keys(d.rest || {}).slice(0, 300).forEach(a => { if (ids[str_(d.rest[a])]) rest[str_(a)] = str_(d.rest[a]); });
   Object.keys(d.sum || {}).slice(0, 300).forEach(a => { if (d.sum[a]) sum[str_(a)] = true; });
+  // 銀行的保險櫃：vault = 放在這間銀行保險櫃裡的資產名稱，只留還放在這一處的
+  const vs = {}; (Array.isArray(d.list) ? d.list : []).forEach(c => { if (c && Array.isArray(c.vault)) vs[str_(c.id)] = c.vault; });
+  list.forEach(c => { const v = (vs[c.id] || []).map(str_).filter((a, i, l) => l.indexOf(a) === i && ((alloc[a] || {})[c.id] > 0 || rest[a] === c.id)); if (v.length) c.vault = v; });
   return { list: list, alloc: alloc, rest: rest, sum: sum };
 }
 function api_saveCustody(acct, data) {
