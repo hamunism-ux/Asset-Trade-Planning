@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.116';
+const APP_VER = '3.117';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -2071,7 +2071,7 @@ function api_docAdd(acct, cust, f) {
   return mutate_(() => {
     f = f || {};
     const c = ((readSettings_().custody[acct] || {}).list || []).find(x => x.id === cust);
-    if (!c) throw new Error('找不到這間銀行，請先儲存再上傳');
+    if (!c) throw new Error('找不到這個保管處，請先儲存再上傳');
     const name = str_(f.name).replace(/[\\/\u0000-\u001f]/g, '_').slice(-120), ext = (/\.([A-Za-z0-9]+)$/.exec(name) || [])[1], mime = DOC_MIME[String(ext || '').toLowerCase()];
     if (!mime) throw new Error('不支援這種檔案格式');
     const data = String(f.data || ''); if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error('檔案內容不完整，請重新上傳');
