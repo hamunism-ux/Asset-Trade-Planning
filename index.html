@@ -751,7 +751,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.131';
+const APP_UI_VER = '3.132';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2453,7 +2453,7 @@ function anGroups(bs, defs, pick) {
   return { gs: gs, tot: tot, miss: miss, other: other };
 }
 /** 圓餅圖：每塊外側印名稱與百分比（不印金額）；太擠的標籤自動上下錯開 */
-const pieSvg = (items, label) => pieDraw(items, label, 'pie pd', 380, 270, 88, 38, 22) + (() => { const xs = items.filter(x => x.p > 0), many = xs.length > 4, one = many && xs.every(x => x.k.length <= 5); return pieDraw(items, label, 'pie pm', 340, many && !one ? 190 : 148, 62, one ? 20 : 33, one ? 11 : 15, one); })(); // 電腦版、手機版（矮一點）各一張，CSS 決定顯示哪張
+const pieSvg = (items, label) => pieDraw(items, label, 'pie pd', 380, 270, 88, 38, 22) + (() => { const xs = items.filter(x => x.p > 0), many = xs.length > 4, one = many && xs.every(x => [...x.k].reduce((w, ch) => w + (ch > '\u2e80' ? 12 : 7.5), 0) <= 38); return pieDraw(items, label, 'pie pm', 340, many && !one ? 190 : 148, 62, one ? 20 : 33, one ? 11 : 15, one); })(); // 電腦版、手機版（矮一點）各一張，CSS 決定顯示哪張
 function pieDraw(items, label, cls, W, H, R, gap, lo, one) {
   const cx = W / 2, cy = H / 2, xs = items.filter(x => x.p > 0), n = v => v.toFixed(2);
   const at = (t, r) => [cx + r * Math.sin(t), cy - r * Math.cos(t)], EX = R + 13, hi = H - lo;
@@ -2483,10 +2483,23 @@ function anCard(id, title, head, F, empty, note) {
     <div class="fiag"><div class="fiap">${F.tot > 0 ? pieSvg(F.pie || F.gs, title + ' 占比') : `<p class="muted small">${empty}</p>`}</div>
     <table class="fiat"><thead><tr><th class="l">${head}</th><th>現值</th><th>占比</th></tr></thead><tbody>${F.gs.map(g => `<tr${g.names.length ? ` title="${esc(g.names.join('、'))}"` : ''}><td class="l"><span class="dot" style="background:${g.c}"></span>${esc(g.t || g.k)}${g.sub ? ` <small class="muted">${g.sub}</small>` : ''}</td><td>${val(g.v)}</td><td>${F.tot > 0 ? fpct(g.p, false) : '—'}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td class="l">合計</td><td>${val(F.tot)}</td><td>${F.tot > 0 ? '100%' : '—'}</td></tr></tfoot></table></div>
-    ${warn('抓不到匯率或價格，沒有計入：', F.miss)}${warn('其他市場，沒有計入：', F.other)}</div>`;
+    ${warn('抓不到匯率或價格，沒有計入：', F.miss)}${warn('其他市場，沒有計入：', F.other)}${(F.notes || []).map(x => warn(x[0], x[1])).join('')}</div>`;
 }
 /** 全部資產分六類（負債不扣）；分法和下面各張一致：USDC 算 Fiat Currency，不算 Cryptocurrency。顏色另選一組六色都好分辨的（類別色的貴金屬與加密貨幣太像） */
 const PORTF = [['現金', 'Fiat', 'Fiat Currency', '#4caf7a'], ['股票', 'Stocks', 'Stocks', '#3b6fd8'], ['基金', 'Fund', 'Fund', '#e07bab'], ['貴金屬', 'Metal', 'Precious Metal', '#d8b400'], ['不動產', 'Real Estate', 'Real Estate', '#a3544a'], ['加密貨幣', 'Crypto', 'Cryptocurrency', '#e9692a']];
+/** 地區分布：看資產放的保管處設定的所在地（不是資產本身的市場）。冷錢包一律算 Self-custody；所在地是 On-chain 的（例如熱錢包）也算。
+ *  沒設所在地、或還沒分配到保管處的放「未設定」，這樣合計才等於總資產 */
+const GEO = [{ k: 'TW', c: '#4caf7a' }, { k: 'US', c: '#3b6fd8' }, { k: 'CN + HK', c: '#d9534a' }, { k: 'JP', c: '#e3a03a' }, { k: 'SG', c: '#e07bab' }, { k: '中心化服務', c: '#6f8f2f' }, { k: 'Self-custody', c: '#8e5bc9' }];
+function geoGroups(bs) {
+  const at = c => c.type === '冷錢包' ? 6 : { TW: 0, US: 1, CN: 2, HK: 2, JP: 3, SG: 4, ONLINE: 5, CHAIN: 6 }[c.loc], gs = GEO.map(f => Object.assign({ v: 0, names: [] }, f)), no = { k: '未設定', c: '#9aa3b2', v: 0, names: [] };
+  const miss = new Set(), noLoc = [], un = [];
+  custGroups(bs).groups.forEach(g => { const i = g.c.id === '__un' ? undefined : at(g.c), t = i === undefined ? no : gs[i]; let v = 0;
+    g.rows.forEach(x => { if (x.v === null || (x.v === 0 && x.q)) miss.add(x.r.a.name); else { v += x.v; if (g.c.id === '__un') un.push(x.r.a.name); } });
+    t.v += v; if (g.c.id !== '__un' && v) { t.names.push(g.c.name); if (t === no) noLoc.push(g.c.name); } });
+  if (no.v > 0) gs.push(no);
+  const tot = sum(gs, g => g.v); gs.forEach(g => { g.p = tot > 0 ? g.v / tot : 0; });
+  return { gs: gs, tot: tot, miss: [...miss], other: [], notes: [['保管處還沒設所在地：', noLoc], ['資產還沒分配保管處：', un]] };
+}
 /** 加密貨幣：每個幣一塊；第 7 名以後、或兩個以上不到 1% 的合併成「其他」（表格仍逐一列出）。USDC 已經算在 Fiat 的 USD，這裡不重複算。
  *  顏色跟著幣走：BTC、ETH 固定，其餘依名稱順序配色，價格變動、名次改變時不會換色 */
 const COIN_COLOR = { BTC: '#e3a03a', ETH: '#3b6fd8' }, COIN_POOL = ['#22a8a0', '#d9534a', '#8e5bc9', '#6f8f2f', '#e07bab'], COIN_REST = '#9aa3b2';
@@ -2521,6 +2534,7 @@ function vAnalysis() {
   const port = anGroups(bs, PORTF.map(x => ({ k: x[1], t: x[2], c: x[3], sub: x[0] === '現金' ? '含 USDC' : '' })), r => { if (isUsdc(r.ra)) return 0; const i = PORTF.findIndex(x => x[0] === r.cat); return i < 0 ? null : i; });
   view().innerHTML = `<h1>分析圖表 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('analysis')}
     ${anCard('port', 'Total Asset Portfolio', '類別', port, '這個帳戶還沒有資產。')}
+    ${anCard('geo', 'Geographical Distribution', '所在地', geoGroups(bs), '這個帳戶還沒有資產。')}
     ${anCard('fiat', 'Fiat Currency 現值', '幣別', fiat, '這個帳戶還沒有這幾種貨幣的現金。')}
     ${anCard('stock', 'Stock 現值', '市場', stock, '這個帳戶還沒有這幾個市場的股票。')}
     ${stockBars(bs)}
@@ -5272,6 +5286,8 @@ Stock 現值（個股）⇒Stock value by holding
 其他市場⇒Other markets
 這個帳戶還沒有股票。⇒No stocks in this account yet.
 這個帳戶還沒有資產。⇒No assets in this account yet.
+所在地⇒Location
+中心化服務⇒Centralized
 Crypto 現值⇒Crypto value
 幣種⇒Coin
 不含 USDC⇒excl. USDC
