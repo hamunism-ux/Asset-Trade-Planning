@@ -183,6 +183,7 @@
   .bs .eyeb { display: inline-flex; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; color: var(--ink2); }
   .bs .eyeb.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
+  .fia + .fia { margin-top: 14px; }
   .fiag { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px 36px; align-items: center; } .fiap { text-align: center; } .pie { display: block; width: 100%; max-width: 420px; margin: 0 auto; } .pie .pl { font-size: 12px; fill: var(--ink2); } .pie .pv { font-size: 15px; font-weight: 650; fill: var(--ink); }
   .fiat { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } .fiat th, .fiat td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line2); } .fiat th { font-size: 12px; font-weight: 500; color: var(--ink2); } .fiat .l { text-align: left; } .fiat .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; } .fiat tfoot td { font-weight: 650; border-bottom: 0; }
   .ovsw { display: none; }
@@ -743,7 +744,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.125';
+const APP_UI_VER = '3.126';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1575,7 +1576,7 @@ function sideStats(asset, side, filterFn) {
 // ───────────── 導覽 ─────────────
 function go(v, extra) {
   if (extra) Object.assign(A, extra);
-  if (A.view !== v) { A.qs.clear(); A.fiatShow = false; }
+  if (A.view !== v) { A.qs.clear(); A.anShow = {}; }
   A.view = v;
   [...$('nav').querySelectorAll('button')].forEach(b => { b.classList.toggle('on', b.dataset.v === (v === 'asset' ? 'overview' : v)); b.classList.toggle('onm', (v === 'custody' || v === 'analysis') && b.dataset.v === 'overview'); });
   hidePop();
@@ -2425,15 +2426,24 @@ function custBsHtml(bs) {
 /** 法幣分組：現金類資產依計價幣別，另外把 USDC 算進 USD（負債不算）。顏色固定跟著幣別，圖上另有文字標籤 */
 const FIAT = [{ k: 'NTD', c: '#3b6fd8', ccy: ['TWD'] }, { k: 'USD', sub: '含 USDC', c: '#4caf7a', ccy: ['USD'] }, { k: 'CNY + HKD', c: '#d9534a', ccy: ['CNY', 'HKD'] }, { k: 'JPY', c: '#e3a03a', ccy: ['JPY'] }];
 const isUsdc = a => /^USDC(\.E)?$/i.test(a.name) || a.cg === 'usd-coin';
-function fiatGroups(bs) {
-  const gs = FIAT.map(f => Object.assign({ v: 0, names: [] }, f)), miss = [];
+/** 股票分組：看上市的市場（GOOGLEFINANCE 代碼的交易所；沒有就看計價幣別）。類別是「股票」的才算，含股票型 ETF */
+const STOCKS = [{ k: 'TW', t: 'TW stock', c: '#3b6fd8' }, { k: 'CN + HK', t: 'CN + HK stock', c: '#d9534a' }, { k: 'US', t: 'US stock', c: '#4caf7a' }];
+function stockMkt(a) {
+  const m = /\b(TPE|TWO|ROCO|HKG|SHA|SHE|NASDAQ|NYSE|NYSEARCA|NYSEAMERICAN|BATS|TYO|KRX|LON|SGX|FRA|EPA|ETR|AMS|TSE|ASX)\s*:/i.exec(a.gf || ''), x = m ? m[1].toUpperCase() : '';
+  if (/^(TPE|TWO|ROCO)$/.test(x)) return 0; if (/^(HKG|SHA|SHE)$/.test(x)) return 1; if (/^(NASDAQ|NYSE|BATS)/.test(x)) return 2; if (x) return -1;
+  return { TWD: 0, CNY: 1, HKD: 1, USD: 2 }[a.ccy] === undefined ? -1 : { TWD: 0, CNY: 1, HKD: 1, USD: 2 }[a.ccy];
+}
+/** 依 pick(列) 回傳的組別加總：-1＝其他（另外列名稱）、null＝不相干 */
+function anGroups(bs, defs, pick) {
+  const gs = defs.map(f => Object.assign({ v: 0, names: [] }, f)), miss = [], other = [];
   bs.rows.filter(r => !r.liab).forEach(r => {
-    const g = isUsdc(r.ra) ? gs[1] : r.cat === '現金' ? gs.find(x => x.ccy.indexOf(r.ra.ccy) >= 0) : null; if (!g) return;
+    const i = pick(r); if (i === null) return;
+    if (i < 0) { other.push(r.a.name); return; }
     if (r.v === null || (r.v === 0 && r.q)) { miss.push(r.a.name); return; }
-    g.v += r.v; g.names.push(r.a.name);
+    gs[i].v += r.v; gs[i].names.push(r.a.name);
   });
   const tot = sum(gs, g => Math.max(0, g.v)); gs.forEach(g => { g.p = tot > 0 ? Math.max(0, g.v) / tot : 0; });
-  return { gs: gs, tot: tot, miss: miss };
+  return { gs: gs, tot: tot, miss: miss, other: other };
 }
 /** 圓餅圖：每塊外側印名稱與百分比（不印金額）；太擠的標籤自動上下錯開 */
 function pieSvg(items, label) {
@@ -2450,14 +2460,22 @@ function pieSvg(items, label) {
     return `<polyline points="${n(p[0])},${n(p[1])} ${n(e + (z.right ? -7 : 7))},${n(z.y)} ${n(e)},${n(z.y)}" fill="none" stroke="#9aa3b2" stroke-width="1"/><text x="${n(t)}" y="${n(z.y - 3)}" text-anchor="${an}" class="pl">${esc(z.x.k)}</text><text x="${n(t)}" y="${n(z.y + 14)}" text-anchor="${an}" class="pv">${fpct(z.x.p, false)}</text>`; }).join('');
   return `<svg class="pie" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + '：' + xs.map(x => x.k + ' ' + fpct(x.p, false)).join('、'))}">${arcs}${lab}</svg>`;
 }
-function vAnalysis() {
-  const F = fiatGroups(balanceSheet()), on = !!A.fiatShow, val = v => on ? fusd(v) : '***';
-  view().innerHTML = `<h1>分析圖表 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('analysis')}
-    <div class="card fia"><h2>Fiat Currency 現值 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="fiatShow" aria-pressed="${on}">${on ? '隱藏' : '顯示'}</button></h2>
-    <div class="fiag"><div class="fiap">${F.tot > 0 ? pieSvg(F.gs, 'Fiat Currency 占比') : '<p class="muted small">這個帳戶還沒有這幾種貨幣的現金。</p>'}</div>
-    <table class="fiat"><thead><tr><th class="l">幣別</th><th>現值</th><th>占比</th></tr></thead><tbody>${F.gs.map(g => `<tr${g.names.length ? ` title="${esc(g.names.join('、'))}"` : ''}><td class="l"><span class="dot" style="background:${g.c}"></span>${esc(g.k)}${g.sub ? ` <small class="muted">${g.sub}</small>` : ''}</td><td>${val(g.v)}</td><td>${F.tot > 0 ? fpct(g.p, false) : '—'}</td></tr>`).join('')}</tbody>
+/** 一張「現值」卡：圓餅圖（只印百分比）＋表格（金額預設遮住，每張各自按「顯示」） */
+function anCard(id, title, head, F, empty) {
+  const on = !!(A.anShow || {})[id], val = v => on ? fusd(v) : '***', warn = (t, l) => l.length ? `<p class="small" style="margin:10px 0 0;color:var(--warn)">${t}${esc(l.join('、'))}</p>` : '';
+  return `<div class="card fia" id="an-${id}"><h2>${title} <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="anShow" data-v="${id}" aria-pressed="${on}">${on ? '隱藏' : '顯示'}</button></h2>
+    <div class="fiag"><div class="fiap">${F.tot > 0 ? pieSvg(F.gs, title + ' 占比') : `<p class="muted small">${empty}</p>`}</div>
+    <table class="fiat"><thead><tr><th class="l">${head}</th><th>現值</th><th>占比</th></tr></thead><tbody>${F.gs.map(g => `<tr${g.names.length ? ` title="${esc(g.names.join('、'))}"` : ''}><td class="l"><span class="dot" style="background:${g.c}"></span>${esc(g.t || g.k)}${g.sub ? ` <small class="muted">${g.sub}</small>` : ''}</td><td>${val(g.v)}</td><td>${F.tot > 0 ? fpct(g.p, false) : '—'}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td class="l">合計</td><td>${val(F.tot)}</td><td>${F.tot > 0 ? '100%' : '—'}</td></tr></tfoot></table></div>
-    ${F.miss.length ? `<p class="small" style="margin:10px 0 0;color:var(--warn)">抓不到匯率或價格，沒有計入：${esc(F.miss.join('、'))}</p>` : ''}</div>`;
+    ${warn('抓不到匯率或價格，沒有計入：', F.miss)}${warn('其他市場，沒有計入：', F.other)}</div>`;
+}
+function vAnalysis() {
+  const bs = balanceSheet();
+  const fiat = anGroups(bs, FIAT, r => { if (isUsdc(r.ra)) return 1; if (r.cat !== '現金') return null; const i = FIAT.findIndex(x => x.ccy.indexOf(r.ra.ccy) >= 0); return i < 0 ? null : i; });
+  const stock = anGroups(bs, STOCKS, r => r.cat === '股票' && !isUsdc(r.ra) ? stockMkt(r.ra) : null);
+  view().innerHTML = `<h1>分析圖表 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('analysis')}
+    ${anCard('fiat', 'Fiat Currency 現值', '幣別', fiat, '這個帳戶還沒有這幾種貨幣的現金。')}
+    ${anCard('stock', 'Stock 現值', '市場', stock, '這個帳戶還沒有這幾個市場的股票。')}`;
 }
 /** 手機版：資產總覽、分析圖表與保管處共用下方「總覽」一格，用頁面上方的切換鈕互換（電腦版不顯示） */
 const ovSwitch = cur => `<div class="seg ovsw">${[['overview', '資產總覽'], ['analysis', '分析圖表'], ['custody', '保管處']].map(x => `<button class="${x[0] === cur ? 'on' : ''}" data-act="custGo" data-v="${x[0]}"${x[0] === cur ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>`;
@@ -5201,6 +5219,9 @@ PDF、圖片、Word、Excel，每份最多 3 MB；選好就會直接存進試算
 Fiat Currency 現值⇒Fiat currency value
 顯示⇒Show
 隱藏⇒Hide
+Stock 現值⇒Stock value
+這個帳戶還沒有這幾個市場的股票。⇒No stocks in these markets in this account yet.
+市場⇒Market
 含 USDC⇒incl. USDC
 現值⇒Value
 占比⇒Share
@@ -6378,7 +6399,7 @@ document.addEventListener('click', e => {
     case 'remMgr': return openRemMgr(d.id);
     case 'remOff': return remOff(d.id);
     case 'custMgr': return go('custody');
-    case 'fiatShow': A.fiatShow = !A.fiatShow; return render();
+    case 'anShow': A.anShow = Object.assign({}, A.anShow, { [d.v]: !(A.anShow || {})[d.v] }); return render();
     case 'custGo': return go(d.v);
     case 'custCat': return setCustCat(d.v);
     case 'custAdd': return openCustMgr(null, { add: d.v });
