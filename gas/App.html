@@ -175,6 +175,12 @@
   .bs .eyeb { display: inline-flex; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; color: var(--ink2); }
   .bs .eyeb.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
+  .cfk { display: flex; gap: 32px; margin: 2px 0 10px; } .cfk small { display: block; font-size: 12px; color: var(--ink2); } .cfk b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .cfm { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; height: 150px; margin: 0 0 14px; } .cfm > div { display: grid; grid-template-rows: 16px minmax(0, 1fr) 18px; min-width: 0; text-align: center; } .cfm span { font-size: 11px; color: var(--ink2); white-space: nowrap; } .cfm i { align-self: end; justify-self: center; width: 60%; max-width: 40px; background: #3b6fd8; border-radius: 4px 4px 0 0; } .cfm em { font-style: normal; font-size: 11.5px; color: var(--ink2); border-top: 1px solid var(--line); padding-top: 2px; } .cfm u { text-decoration: none; } .cfm .now em { color: var(--ink); font-weight: 650; }
+  .cfr { display: grid; grid-template-columns: minmax(0, 1fr) 120px 190px 130px; gap: 12px; align-items: center; width: 100%; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line2); background: none; font: inherit; font-size: 13.5px; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; } button.cfr:hover { background: var(--surface); } .cfr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } .cfr.hd { cursor: default; font-size: 12px; color: var(--ink2); } .cfr.hd b { font-weight: 500; }
+  .cfr .n { overflow-wrap: anywhere; } .cfr .n small { color: var(--muted); margin-left: 4px; } .cfr .p, .cfr .v { text-align: right; } .cfr .w { color: var(--ink2); font-size: 12.5px; padding-left: 20px; } .cfr .p i { font-style: normal; color: var(--accent-ink); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 12.5px; background: #fff; }
+  .cfg { display: flex; justify-content: space-between; padding: 7px 6px; background: var(--surface); font-size: 12.5px; font-weight: 650; color: var(--ink2); font-variant-numeric: tabular-nums; } .cfn { margin: 8px 0 0; }
+  .cfml { font-size: 12.5px; color: var(--ink2); margin: 12px 0 6px; } .cfmp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .cfmp button { font: inherit; font-size: 13px; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; } .cfmp button:first-child { grid-column: 1 / -1; } .cfmp button.on { background: var(--ink); border-color: var(--ink); color: #fff; } .cfmp button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .fia + .fia { margin-top: 14px; }
   .hbl { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 12px; color: var(--ink2); } .hbl span { display: inline-flex; align-items: center; gap: 6px; } .hbl i { width: 10px; height: 10px; border-radius: 3px; }
   .hb { display: grid; grid-template-columns: 170px minmax(0, 1fr) 56px 120px; gap: 12px; align-items: center; min-height: 34px; font-size: 13.5px; font-variant-numeric: tabular-nums; } .hb .n { display: flex; align-items: center; gap: 7px; min-width: 0; } .hb .n span { overflow-wrap: anywhere; line-height: 1.3; }
@@ -646,6 +652,8 @@
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
     .tde { grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr); } .tde .k-amt { grid-column: 2 / -1; } .tde .k-start { grid-column: 1 / 3; } .tde .k-n { grid-column: 1 / 3; } .tde .k-rate { grid-column: 3; grid-row: 2; } .tde > .btn { justify-self: end; }
     .ine, .ine.mme { grid-template-columns: 84px minmax(0, 1fr) auto; } .ine.mme { grid-template-columns: 78px minmax(0, 1fr) 84px; } .ine.eae { grid-template-columns: 104px minmax(0, 1fr) 84px; } .ine.mme > .btn { grid-column: 3; grid-row: 4; justify-self: end; } .ine.mme > .mma { grid-row: 3; } .ine.mme > .tdi { grid-column: 1 / 3; grid-row: 4; align-self: center; } .ine .k-name { grid-column: 1 / -1; }
+    .cfm { gap: 3px; height: 118px; } .cfm span { font-size: 9.5px; } .cfm u { display: none; } .cfm i { width: 70%; } .cfk { margin-bottom: 6px; } .cfk b { font-size: 18px; }
+    .cfr { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 7px 4px; font-size: 13px; } .cfr.hd { display: none; } .cfr .n { grid-column: 1; } .cfr .v { grid-column: 2; grid-row: 1; } .cfr .w { grid-column: 1; grid-row: 2; font-size: 12px; padding-left: 0; } .cfr .p { grid-column: 2; grid-row: 2; font-size: 12px; color: var(--ink2); }
     .sts .dcr { flex-wrap: wrap; } .sts .dcr.ask > span { flex: 1 1 100%; } .sts .dcr > b { flex-basis: 84px; }
     .dcr.dlk { flex-wrap: wrap; } .cmr .dcr.dlk input[type=text] { flex: 1 1 60%; } .cmr .dcr.dlk input[type=url] { flex: 1 1 100%; order: 3; font-size: 16px; }
     .giftadd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .giftadd #gfT, .giftadd .btn { grid-column: 1 / -1; } .giftadd .btn { justify-content: center; text-align: center; }
@@ -753,7 +761,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.139';
+const APP_UI_VER = '3.140';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1063,6 +1071,11 @@ const LOCAL = {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
     s.settings.reminders = s.settings.reminders || {};
     s.settings.reminders[acct] = remClean(list);
+  },
+  api_saveCashflow(s, acct, map) {
+    if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+    s.settings.cashflow = s.settings.cashflow || {};
+    s.settings.cashflow[acct] = cfClean(map);
   },
   api_saveInflow(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
@@ -1423,7 +1436,7 @@ function scopeAcct(s, raw) {
   if (s.lab) s.lab = s.lab.filter(mine);
   if (s.docs) s.docs = s.docs.filter(mine);
   const st = s.settings || {};
-  ['notes', 'gifts', 'inflow', 'custody', 'reminders'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
+  ['notes', 'gifts', 'inflow', 'cashflow', 'custody', 'reminders'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
   // 原幣模式的合計幣別只看這個帳戶的資產
   if (A.ccy === '原幣' || A.noFx) { const cs = [...new Set(s.assets.map(a => a.dccy))]; A.totCcy = cs.length === 1 ? cs[0] : 'USD'; }
   return s;
@@ -2293,7 +2306,7 @@ function earnNorm(t) {
   if (!String(t.asset || '').trim()) return { err: '請選資產' };
   if (!t.all && !(q > 0)) return { err: '數量要大於 0' };
   if (r === null || r < 0 || r > 1000) return { err: '請填年利率' };
-  return { asset: String(t.asset), name: String(t.name || '').trim().slice(0, 40), qty: t.all ? 0 : q, rate: r, all: !!t.all };
+  return withMon({ asset: String(t.asset), name: String(t.name || '').trim().slice(0, 40), qty: t.all ? 0 : q, rate: r, all: !!t.all }, t);
 }
 /** 補上數量、市值；held 是放在這裡的總數 */
 function earnOf(c, g) {
@@ -2412,7 +2425,11 @@ const tdOf = c => c.type === '銀行' ? (c.td || []).map(tdNorm).filter(t => !t.
 /** 保險：c.ins = [{ name, ccy, val }]，類似現金：現金價值已包含在這間銀行的現金裡，不減少現金、也不另外加進資產 */
 const INS_MAX = 20;
 const insBlank = t => !String(t.name || '').trim() && String(t.val === undefined || t.val === null ? '' : t.val).trim() === '';
-function insNorm(t) { const v = num(t.val); return v > 0 ? { name: String(t.name || '').trim().slice(0, 40), ccy: BANK_CCYS.indexOf(t.ccy) >= 0 ? t.ccy : 'TWD', val: v } : { err: '現金價值要大於 0' }; }
+/** 領息月份（1–12，去重排序）；現金流量專區用，存在 ins／mmf／earn 的 m */
+const monOf = a => [...new Set((Array.isArray(a) ? a : []).map(Number))].filter(x => x >= 1 && x <= 12 && x % 1 === 0).sort((x, y) => x - y);
+const withMon = (o, t) => { const m = monOf(t.m); if (m.length) o.m = m; return o; };
+function insNorm(t) { const v = num(t.val), r = num(t.rate); if (!(v > 0)) return { err: '現金價值要大於 0' };
+  const o = { name: String(t.name || '').trim().slice(0, 40), ccy: BANK_CCYS.indexOf(t.ccy) >= 0 ? t.ccy : 'TWD', val: v }; if (r !== null && r >= 0 && r <= 100) o.rate = r; return withMon(o, t); }
 const insOf = c => c.type === '銀行' ? (c.ins || []).map(insNorm).filter(t => !t.err) : [];
 function insHtml(c) {
   const l = insOf(c); if (!l.length) return '';
@@ -2425,7 +2442,7 @@ function mmfNorm(t) {
   const v = num(t.val), rs = String(t.rate === undefined || t.rate === null ? '' : t.rate).trim(), r = num(rs);
   if (!t.all && !(v > 0)) return { err: '金額要大於 0' };
   if (rs && (r === null || r < 0 || r > 100)) return { err: '年利率要填 0–100，或留空' };
-  return { name: String(t.name || '').trim().slice(0, 40), ccy: BANK_CCYS.indexOf(t.ccy) >= 0 ? t.ccy : 'USD', val: t.all ? 0 : v, rate: rs ? r : null, all: !!t.all };
+  return withMon({ name: String(t.name || '').trim().slice(0, 40), ccy: BANK_CCYS.indexOf(t.ccy) >= 0 ? t.ccy : 'USD', val: t.all ? 0 : v, rate: rs ? r : null, all: !!t.all }, t);
 }
 /** 這一處某幣別的現金（g 是 custGroups 裡的那一組） */
 const cashAt = (g, ccy) => sum((g ? g.rows : []).filter(x => x.r.cat === '現金' && x.r.ra.ccy === ccy), x => x.q);
@@ -2544,6 +2561,128 @@ function custBsHtml(bs) {
   if (G.empty.length) notes.push('目前沒有放資產的保管處：' + G.empty.map(g => esc(g.c.name)).join('、'));
   const sug = G.has ? custSuggest(bs).length : 0;
   return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center">${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}</div>`;
+}
+// ═════════════ 現金流量 ═════════════
+/** 使用者自己填的（依資產）：{ 資產: { rate 年利率 %, amt 一年金額（資產幣別）, m 月份, off 不列入 } }，每個帳戶一份 */
+function cfClean(map) {
+  const o = {}; Object.keys(map || {}).slice(0, 200).forEach(k => { const t = map[k] || {}, r = num(t.rate), a = num(t.amt), m = monOf(t.m), x = {};
+    if (r !== null && r >= 0 && r <= 1000) x.rate = r; else if (a !== null && a >= 0) x.amt = a; if (m.length) x.m = m; if (t.off) x.off = true; if (Object.keys(x).length) o[k] = x; });
+  return o;
+}
+const cfMap = () => (A.raw.settings.cashflow || {})[A.acct] || {};
+const ALLM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+/** 股票配息（伺服器從 Yahoo 抓最近一年多的配息），每天最多抓一次，存在這台裝置 */
+const DIV = { busy: false, failAt: 0, data: LS.get('div', {}) };
+const divKey = ra => ra.name + '|' + (ra.gf || '') + '|' + ra.ccy;
+const divWant = bs => bs.rows.filter(r => !r.liab && r.cat === '股票' && !isUsdc(r.ra));
+function divLoad(bs) {
+  if (DIV.busy || Date.now() - DIV.failAt < 10 * 60000 || verNewer('3.140', A.raw.ver)) return;
+  const need = divWant(bs).filter(r => { const d = DIV.data[divKey(r.ra)]; return !d || Date.now() - d.at > (d.err ? 6 : 24) * 3600000; }).map(r => r.ra); if (!need.length) return;
+  DIV.busy = true;
+  srv('api_dividends', [need.map(a => a.name)]).then(res => { const now = Date.now(); need.forEach(a => { const d = (res || {})[a.name], k = divKey(a), old = DIV.data[k]; if (d && !(d.err && old && old.d)) DIV.data[k] = Object.assign({ at: now }, d); else if (old) old.at = now - 18 * 3600000; else DIV.data[k] = { at: now, err: '沒有資料' }; }); LS.set('div', DIV.data); }, () => { DIV.failAt = Date.now(); })
+    .then(() => { DIV.busy = false; if (A.view === 'overview' && $('cfBox') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) { const t = document.createElement('div'); t.innerHTML = cfHtml(balanceSheet()); if (t.firstElementChild) $('cfBox').replaceWith(t.firstElementChild); } });
+}
+/** 最近一年每股配息 → { yr 每單位一年金額, ccy, m: { 月: 金額 } }。Yahoo 給的是除息日，領到錢大約晚一點：台股 30 天、港股 35 天、美股 15 天、A 股當天 */
+function divYear(ra) {
+  const d = DIV.data[divKey(ra)]; if (!d || !d.d) return null;
+  // 往回看 385 天；同一次配息去年、今年都在範圍內時只算今年的（日期每年會差幾天，固定看 365 天會少算或重複算一次）
+  const ds = d.d.map(x => [Date.parse(x[0] + 'T00:00:00Z'), +x[1]]).filter(x => x[0] > Date.now() - 385 * 864e5 && x[1] > 0), tol = (ds.length >= 10 ? 14 : 30) * 864e5;
+  const lag = ra.ccy === 'CNY' ? 0 : ra.ccy === 'HKD' ? 35 : ra.ccy === 'USD' ? 15 : 30, m = {}; let yr = 0;
+  ds.filter(x => !ds.some(y => Math.abs(y[0] - x[0] - 365 * 864e5) <= tol)).forEach(x => { const t = x[0], v = x[1] * (d.mult || 1), k = new Date(t + lag * 864e5).getUTCMonth() + 1; m[k] = (m[k] || 0) + v; yr += v; });
+  return yr > 0 ? { yr: yr, ccy: d.ccy || ra.ccy, m: m } : null;
+}
+/** 定存未來 12 個月會領到的利息（到期自動續存、利率不變）；都不在 12 個月內就回最近一次到期 */
+function tdFlow(t) {
+  const i1 = tdCalc(t), n = new Date(), a = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()), z = Date.UTC(n.getFullYear() + 1, n.getMonth(), n.getDate()), m = {}; let yr = 0;
+  for (let k = 1; k < 5000; k++) { const e = Date.parse(tdCalc(Object.assign({}, t, { n: t.n * k })).end + 'T00:00:00Z'); if (e > z) { if (!yr) return { far: tdCalc(Object.assign({}, t, { n: t.n * k })).end, int: i1.int, m: {}, yr: 0 }; break; } if (e < a) continue; const mo = new Date(e).getUTCMonth() + 1; m[mo] = (m[mo] || 0) + i1.int; yr += i1.int; }
+  return { m: m, yr: yr, int: i1.int };
+}
+const CF_G = ['定存', '保險', '貨幣基金', '生息', '股票配息', '不動產租金', '其他'];
+/** 每列：{ g 分組, name, sub, rate（% 或 null）, yr 一年約多少（顯示幣別；null＝還沒填）, m { 月: 金額 }, act, far } */
+function cfRows(bs) {
+  const out = [], G = {}, cf = cfMap(), spread = (yr, ms) => { const o = {}; ms.forEach(k => { o[k] = yr / ms.length; }); return o; }, T = (v, c) => fxConv(v, c, A.totCcy);
+  const scale = (m, ccy) => { const o = {}; Object.keys(m).forEach(k => { o[k] = T(m[k], ccy) || 0; }); return o; };
+  custGroups(bs).groups.forEach(g => { G[g.c.id] = g; });
+  custOf().list.forEach(c => {
+    const g = G[c.id], ed = (k, j) => `data-act="cfC" data-id="${esc(c.id)}" data-k="${k}" data-j="${j}"`;
+    tdOf(c).forEach(t => { const f = tdFlow(t); out.push({ g: '定存', name: `${c.name} ${tdMoney(t.amt, t.ccy)}`, sub: tdTerm(t), rate: t.rate, yr: T(f.yr, t.ccy), m: scale(f.m, t.ccy), far: f.far ? `${f.far.slice(0, 7)} 到期領 ${tdMoney(f.int, t.ccy)}` : '', act: `data-act="tdGo" data-id="${esc(c.id)}"` }); });
+    insOf(c).forEach((t, j) => { const yr = t.rate === undefined ? null : T(t.val * t.rate / 100, t.ccy); out.push({ g: '保險', name: t.name || '保險', sub: `${c.name} ${tdMoney(t.val, t.ccy)}`, rate: t.rate === undefined ? null : t.rate, yr: yr, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('ins', j) }); });
+    mmfOf(c, g).forEach((t, j) => { const yr = t.rate === null ? null : T(t.val * t.rate / 100, t.ccy); out.push({ g: '貨幣基金', name: t.name || '貨幣基金', sub: `${c.name} ${tdMoney(t.val, t.ccy)}`, rate: t.rate, yr: yr, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('mmf', j) }); });
+    earnOf(c, g).forEach((t, j) => { const yr = t.px === null ? null : t.qty * t.px * t.rate / 100; out.push({ g: '生息', name: t.asset + (t.name ? ' ' + t.name : ''), sub: `${c.name} ${earnQ(t.qty)} ${unitOf(t.asset)}`, rate: t.rate, yr: yr, noPx: t.px === null, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('earn', j) }); });
+  });
+  bs.rows.filter(r => !r.liab).forEach(r => {
+    const o = cf[r.a.name] || {}, stock = r.cat === '股票', re = r.cat === '不動產', set = o.rate !== undefined || o.amt !== undefined; if (o.off) return;
+    const d = stock && !isUsdc(r.ra) ? divYear(r.ra) : null; if (!re && !set && !d) return;
+    let yr = null, m = {}, auto = false;
+    if (o.rate !== undefined) yr = r.v === null ? null : r.v * o.rate / 100; else if (o.amt !== undefined) yr = T(o.amt, r.ra.ccy); else if (d) { yr = T(d.yr * r.q, d.ccy); auto = true; }
+    if (yr !== null) { if (o.m) m = spread(yr, o.m); else if (d) Object.keys(d.m).forEach(k => { m[k] = yr * d.m[k] / d.yr; }); else m = spread(yr, ALLM); }
+    out.push({ g: stock ? '股票配息' : re ? '不動產租金' : '其他', name: r.a.name, sub: '', rate: o.rate !== undefined ? o.rate : yr !== null && r.v > 0 ? yr / r.v * 100 : null, yr: yr, m: m, auto: auto, act: `data-act="cfA" data-asset="${esc(r.a.name)}"` });
+  });
+  return out.sort((a, b) => CF_G.indexOf(a.g) - CF_G.indexOf(b.g) || (b.yr || 0) - (a.yr || 0));
+}
+const cfMon = m => { const k = Object.keys(m).map(Number).filter(x => m[x] > 0).sort((a, b) => a - b); return !k.length ? '' : k.length === 12 ? '每月' : k.join('、') + ' 月'; };
+const cfShort = v => { const a = Math.abs(v); return a >= 1e8 ? (v / 1e8).toFixed(1) + '億' : a >= 1e4 ? (v / 1e4).toFixed(a >= 1e5 ? 0 : 1) + '萬' : a >= 1000 ? (v / 1000).toFixed(1) + 'k' : a >= 1 ? String(Math.round(v)) : v > 0 ? '<1' : ''; };
+function cfHtml(bs) {
+  const rows = cfRows(bs), tot = sum(rows, r => r.yr || 0), mon = ALLM.map(k => sum(rows, r => r.m[k] || 0)), mx = Math.max.apply(null, mon), now = new Date().getMonth();
+  const bad = divWant(bs).filter(r => { const d = DIV.data[divKey(r.ra)]; return d && d.err && d.err !== '沒有代碼' && !d.d && !cfMap()[r.a.name]; }).map(r => r.a.name);
+  const line = r => `<button class="cfr" ${r.act}><span class="n">${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</span><span class="p">${r.rate === null ? (r.yr === null && !r.noPx ? '<i>填寫</i>' : '—') : (Math.round(r.rate * 100) / 100) + '%'}</span><span class="w">${r.far ? esc(r.far) : cfMon(r.m)}</span><b class="v">${r.far ? '—' : r.yr === null ? '—' : fusd(r.yr)}</b></button>`;
+  return `<div class="card mt cf" id="cfBox"><h2>現金流量 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="cfAdd">＋ 新增項目</button></h2>
+    <div class="cfk"><div><small>預估一年</small><b>${fusd(tot)}</b></div><div><small>平均每月</small><b>${fusd(tot / 12)}</b></div></div>
+    ${tot > 0 ? `<div class="cfm" role="img" aria-label="各月份預估收入">${mon.map((v, i) => `<div class="${i === now ? 'now' : ''}" title="${i + 1} 月 ${fusd(v)}"><span>${cfShort(v)}</span><i style="height:${mx ? (v / mx * 100).toFixed(1) : 0}%"></i><em>${i + 1}<u>月</u></em></div>`).join('')}</div>` : ''}
+    ${rows.length ? `<div class="cft"><div class="cfr hd"><span class="n">項目</span><span class="p">年利率／配息率</span><span class="w">月份</span><b class="v">一年約</b></div>${CF_G.map(g => { const l = rows.filter(r => r.g === g); return l.length ? `<div class="cfg"><span>${g}</span><b>${fusd(sum(l, r => r.yr || 0))}</b></div>${l.map(line).join('')}` : ''; }).join('')}</div>` : `<p class="muted small">還沒有會產生收入的項目。</p>`}
+    ${DIV.busy ? '<p class="muted small cfn">正在抓股票配息資料…</p>' : ''}${bad.length ? `<p class="small cfn" style="color:var(--warn)">抓不到配息資料：${esc(bad.join('、'))}。有配息的可以按「＋ 新增項目」自己填</p>` : ''}</div>`;
+}
+/** 月份選擇：一排 1–12 月，加「每月」 */
+const cfMonPick = ms => `<div class="cfmp"><button type="button" class="${ms.size === 12 ? 'on' : ''}" data-m="mall" aria-pressed="${ms.size === 12}">每月</button>${ALLM.map(k => `<button type="button" class="${ms.has(k) ? 'on' : ''}" data-m="mon:${k}" aria-pressed="${ms.has(k)}">${k} 月</button>`).join('')}</div>`;
+const cfMonAct = (act, ms) => { if (act === 'mall') { if (ms.size === 12) ms.clear(); else ALLM.forEach(k => ms.add(k)); } else { const k = +act.slice(4); if (ms.has(k)) ms.delete(k); else ms.add(k); } $('cfMP').innerHTML = cfMonPick(ms); };
+const cfOld = () => verNewer('3.140', A.raw.ver) && (toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存', true), true);
+/** 保管處的項目（保險、貨幣基金、生息）：利率直接存回保管處 */
+function openCfCust(id, kind, j) {
+  const cu = custOf(), c = cu.list.find(x => x.id === id), t = c && (c[kind] || [])[j]; if (!t) return;
+  const ms = new Set(t.m || (kind === 'ins' && t.rate === undefined ? [] : ALLM)), title = kind === 'ins' ? t.name || '保險' : kind === 'mmf' ? t.name || '貨幣基金' : t.asset + (t.name ? ' ' + t.name : '');
+  modal(`<h3>${esc(title)} <small class="muted">${esc(c.name)}</small></h3><div class="fg"><label>約年利率 %<input type="text" inputmode="decimal" id="cfR" value="${t.rate === undefined || t.rate === null ? '' : t.rate}" autocomplete="off"></label></div><div class="cfml">大約哪幾個月拿到</div><div id="cfMP">${cfMonPick(ms)}</div>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    if (/^(mall|mon:)/.test(act)) return cfMonAct(act, ms);
+    if (act !== 'ok') return;
+    const r = num($('cfR').value); if (r === null || r < 0 || r > (kind === 'earn' ? 1000 : 100)) return toast('請填年利率', true);
+    if (!ms.size) return toast('請選月份', true); if (cfOld()) return;
+    const n = Object.assign({}, cu, { list: cu.list.map(x => x.id !== id ? x : Object.assign({}, x, { [kind]: x[kind].map((y, k) => k !== j ? y : Object.assign({}, y, { rate: r, m: [...ms] })) })) });
+    closeModal(); call('api_saveCustody', [A.acct, custClean(n)], () => { toast('已儲存'); render(); });
+  });
+}
+/** 依資產填（股票、不動產、其他）：年利率，或直接填金額（不動產填每月租金） */
+function openCfAsset(name) {
+  const bs = balanceSheet(), r = bs.rows.find(x => x.a.name === name); if (!r) return;
+  const o = cfMap()[name] || {}, d = r.cat === '股票' ? divYear(r.ra) : null, re = r.cat === '不動產', ccy = r.ra.ccy, per = re ? 12 : 1, nat = r.vn, f2 = v => String(Math.round(v * 100) / 100);
+  const cur = o.rate !== undefined ? o.rate : o.amt !== undefined && nat ? o.amt / nat * 100 : null, amt = o.amt !== undefined ? o.amt : o.rate !== undefined && nat ? nat * o.rate / 100 : null;
+  let last = o.amt !== undefined ? 'amt' : 'rate'; const ms = new Set(o.m || (d ? Object.keys(d.m).map(Number) : re || amt !== null ? ALLM : [])), m0 = [...ms].sort().join(), auto = d ? fxConv(d.yr * r.q, d.ccy, ccy) : null;
+  modal(`<h3>${esc(name)}</h3>${d ? `<p class="muted small">最近一年配息約 ${tdMoney(auto, ccy)}${nat ? `，配息率 ${f2(auto / nat * 100)}%` : ''}。留空就用這個。</p>` : ''}
+    <div class="fg"><label>${re ? '年租金報酬率 %' : '年利率／配息率 %'}<input type="text" inputmode="decimal" id="cfR" value="${cur === null ? '' : f2(cur)}" autocomplete="off"></label><label>${re ? '每月租金' : '或一年金額'}（${esc(ccy)}）<input type="text" inputmode="decimal" id="cfV" value="${amt === null ? '' : f2(amt / per)}" autocomplete="off"></label></div>
+    <div class="cfml">大約哪幾個月拿到</div><div id="cfMP">${cfMonPick(ms)}</div>
+    <div class="foot">${cfRows(bs).some(x => x.act.indexOf(`data-asset="${esc(name)}"`) >= 0) ? '<button class="btn danger" data-m="off">不列入</button><span style="flex:1"></span>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
+    if (/^(mall|mon:)/.test(act)) return cfMonAct(act, ms);
+    if (act !== 'ok' && act !== 'off') return;
+    const x = {}, R = num($('cfR').value), V = num($('cfV').value), all = Object.assign({}, cfMap());
+    if (act === 'off') all[name] = { off: true };
+    else {
+      if (last === 'amt' && V !== null) { if (V < 0) return toast('金額不能小於 0', true); x.amt = V * per; } else if (R !== null) { if (R < 0 || R > 1000) return toast('請填 0 以上的利率', true); x.rate = R; } else if (V !== null) x.amt = V * per; else if (!d) return toast(re ? '請填租金或報酬率' : '請填利率或金額', true);
+      if (!ms.size) return toast('請選月份', true);
+      if (!d || [...ms].sort().join() !== m0 || o.m) x.m = [...ms];
+      all[name] = x;
+    }
+    if (cfOld()) return; closeModal(); call('api_saveCashflow', [A.acct, cfClean(all)], () => { toast(act === 'off' ? '已移除，可按「＋ 新增項目」加回來' : '已儲存'); render(); });
+  });
+  if (!nat) return;
+  $('cfR').addEventListener('input', () => { last = 'rate'; const v = num($('cfR').value); $('cfV').value = v === null ? '' : f2(nat * v / 100 / per); });
+  $('cfV').addEventListener('input', () => { last = 'amt'; const v = num($('cfV').value); $('cfR').value = v === null ? '' : f2(v * per / nat * 100); });
+}
+function openCfAdd() {
+  const bs = balanceSheet(), used = cfRows(bs).map(r => r.act), l = bs.rows.filter(r => !r.liab && !used.some(a => a.indexOf(`data-asset="${esc(r.a.name)}"`) >= 0));
+  if (!l.length) return toast('所有資產都已經列入了');
+  const ord = r => ['股票', '基金', '不動產'].indexOf(r.cat) < 0 ? 9 : ['股票', '基金', '不動產'].indexOf(r.cat);
+  l.sort((a, b) => ord(a) - ord(b));
+  modal(`<h3>新增項目</h3><div class="fg"><label class="full">資產<select id="cfS">${l.map(r => `<option value="${esc(r.a.name)}">${esc(r.a.name)}（${esc(r.cat)}）</option>`).join('')}</select></label></div><p class="muted small">定存、保險、貨幣基金和生息，請到保管處新增。</p>
+    <div class="foot"><button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">下一步</button></div>`, act => { if (act !== 'ok') return; const n = $('cfS').value; closeModal(); openCfAsset(n); });
 }
 // ═════════════ 分析圖表 ═════════════
 /** 法幣分組：現金類資產依計價幣別，另外把 USDC 算進 USD（負債不算）。顏色固定跟著幣別，圖上另有文字標籤 */
@@ -3194,6 +3333,7 @@ function vOverview() {
     ${kpi('總資產', fusd(bs.tot), '')}
     ${bs.liab ? kpi('負債', fusd(bs.liab), '') : ''}</div>`;
   h += nwHtml();
+  if (bs.rows.length) { h += cfHtml(bs); divLoad(bs); }
   // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
   const shown = s.assets.filter(a => hasOrders(a.name));
   if (shown.length) h += '<div class="sech">掛單計畫</div>';
@@ -5467,6 +5607,17 @@ Stock 現值⇒Stock value
 ＋ 新增保險⇒＋ Add insurance
 現金價值⇒Cash value
 名稱（選填）⇒Name (optional)
+現金流量⇒Cash flow
+＋ 新增項目⇒＋ Add item
+預估一年⇒Est. per year
+平均每月⇒Monthly average
+年利率／配息率⇒Rate / yield
+一年約⇒Per year
+股票配息⇒Dividends
+不動產租金⇒Rent
+填寫⇒Fill in
+每月⇒Monthly
+大約哪幾個月拿到⇒Months received
 定存⇒Time deposits
 ＋ 新增定存⇒＋ Add deposit
 起始日期⇒Start date
@@ -6655,6 +6806,9 @@ document.addEventListener('click', e => {
     case 'stash': return stashToggle(d.id, d.v);
     case 'docOpen': return openDoc(d.id);
     case 'cpBank': { const c = custOf().list.find(x => x.id === d.id); return c && copyText(c[d.v], '已複製'); }
+    case 'cfC': return openCfCust(d.id, d.k, +d.j);
+    case 'cfA': return openCfAsset(d.asset);
+    case 'cfAdd': return openCfAdd();
     case 'tdGo': return openCustMgr(null, { only: d.id, td: true });
     case 'custEd': return openCustMgr(null, { only: d.id });
     case 'custAll': return openCustMgr(null, { cat: custCat() });
