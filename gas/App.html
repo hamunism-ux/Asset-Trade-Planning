@@ -723,7 +723,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.118';
+const APP_UI_VER = '3.119';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2881,7 +2881,7 @@ const inflowSaved = () => String((A.raw.settings.inflow || {})[A.acct] || '');
 function inflowDraft(v) { try { if (v === undefined) return localStorage.getItem(inflowKey()); if (v === null) localStorage.removeItem(inflowKey()); else localStorage.setItem(inflowKey(), v); } catch (e) { /* 記不住也沒關係 */ } return null; }
 function inflowHtml() {
   const sv = inflowSaved(), dr = inflowDraft(), v = dr === null ? sv : dr, dirty = v !== sv;
-  return `<div class="card mt inflow"><h2>年度資金入戶紀錄 <small class="muted" style="font-weight:400">備忘用，不計入資產</small></h2>
+  return `<div class="card mt inflow"><h2>年度資金入戶紀錄</h2>
     <textarea id="inflowT" maxlength="${INFLOW_MAX}" rows="${Math.min(24, Math.max(5, v.split('\n').length + 1))}" aria-label="年度資金入戶紀錄" placeholder="例如：&#10;2026 年&#10;1/15　薪資轉入　NT$100,000&#10;6/20　年終獎金　NT$200,000">${esc(v)}</textarea>
     <div class="inflowF" id="inflowF"${dirty ? '' : ' hidden'}><span class="muted small">有修改還沒儲存</span><span class="sp"></span><button class="btn" data-act="inflowUndo">還原</button><button class="btn primary" data-act="inflowSave">儲存</button></div></div>`;
 }
@@ -2895,7 +2895,7 @@ function giftHtml() {
   const list = giftList();
   if (!A.giftOpen) return `<div class="gift mt"><button class="lnk" data-act="giftToggle">▸ 獲贈紀錄</button><small class="muted">${list.length ? list.length + ' 筆' : '尚無'}</small></div>`;
   const rows = list.map((g, i) => ({ g: g, i: i })).sort((a, b) => (b.g.d || '').localeCompare(a.g.d || ''));
-  return `<div class="card mt gift" id="giftCard"><h2><button class="lnk" data-act="giftToggle">▾ 獲贈紀錄</button><small class="muted" style="font-weight:400">備忘用，不計入資產</small></h2>
+  return `<div class="card mt gift" id="giftCard"><h2><button class="lnk" data-act="giftToggle">▾ 獲贈紀錄</button></h2>
     <div class="giftadd"><input type="date" id="gfD" value="${new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}" aria-label="日期">
       <input type="text" id="gfF" placeholder="來自（例如：媽媽）" aria-label="來自">
       <input type="text" id="gfT" placeholder="內容（例如：金條 1 oz）" aria-label="內容">
@@ -5752,7 +5752,6 @@ AI 依你的資料與公開資訊產生，可能有錯，不構成投資建議�
 成交日⇒Fill date
 ▸ 🎁 獲贈紀錄⇒▸ 🎁 Gifts received
 ▾ 🎁 獲贈紀錄⇒▾ 🎁 Gifts received
-備忘用，不計入資產⇒Memo only — not counted in assets
 獲贈紀錄已儲存⇒Gift notes saved
 尚無⇒None yet
 一行一筆，例如：2026-11-20　媽媽送　金條 1 oz⇒One per line, e.g. 2026-11-20  from Mom  1 oz gold bar
