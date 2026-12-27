@@ -211,6 +211,8 @@
   .ccb > .sth dt, .ccb > .sth dd { color: var(--muted); } .ccb > .sth .lnk { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; } .ccb > .sth .lnk:hover { color: var(--ink); text-decoration: underline; }
   .tdb .tdr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; font-size: 12.5px; color: var(--ink2); font-variant-numeric: tabular-nums; } .tdb .tdr + .tdr { border-top: 1px solid var(--line2); } .tdr b { font-size: 13.5px; font-weight: 600; color: var(--ink); } .tdr .r { text-align: right; } .tdr .i { grid-column: 1 / -1; } .tdr .d { white-space: nowrap; } .tdr .due { color: var(--warn); font-weight: 600; } .tdw { margin: 4px 0; font-size: 12px; color: var(--warn); }
   .tde { display: grid; grid-template-columns: 80px minmax(0, 1.3fr) 140px minmax(0, 1.2fr) 92px auto; gap: 6px 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line2); } .tde label { display: grid; gap: 3px; min-width: 0; } .tde label > span:first-child { font-size: 12px; color: var(--ink2); } .cmr .tde input, .cmr .tde select { min-height: 32px; box-sizing: border-box; } .tdn { display: flex; gap: 4px; } .tdn select { flex: 0 0 72px; } .tdi { grid-column: 1 / -1; font-size: 12px; color: var(--ink2); } .tdi:empty { display: none; }
+  .tdp > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line2); } .tdp b { display: block; font-size: 14px; } .tdp span { font-size: 12.5px; color: var(--ink2); }
+  .tdi .btn { margin-left: 6px; }
   .dcn { overflow-wrap: anywhere; } .dci { display: block; max-width: 100%; max-height: 55vh; margin: 0 auto; border: 1px solid var(--line2); border-radius: 8px; } .foot a.btn { text-decoration: none; }
   .ccr { border-top: 1px solid var(--line2); }
   .cci { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(84px, auto); gap: 12px; align-items: center; width: 100%; font: inherit; font-size: 13px; color: var(--ink); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line2); padding: 8px 0; cursor: pointer; }
@@ -746,7 +748,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.134';
+const APP_UI_VER = '3.135';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1752,6 +1754,7 @@ function render() {
   renderQs();
   saveUi();
   paiInject();
+  setTimeout(tdPopup, 0);
 }
 
 // ───────────── 初始化畫面 ─────────────
@@ -2371,6 +2374,22 @@ function tdCalc(t) {
 const tdTerm = t => t.n + ' ' + TD_U.find(x => x[0] === t.u)[1], tdLeft = n => n > 0 ? `剩 ${n} 天` : n === 0 ? '今天到期' : '已到期';
 const tdMoney = (v, c) => fmtC(v, c, Math.abs(v % 1) < 0.005 ? 0 : 2);
 const tdOf = c => c.type === '銀行' ? (c.td || []).map(tdNorm).filter(t => !t.err) : [];
+/** 目前帳戶 max 天內到期（含已過期、還沒更新）的定存，最早的在前 */
+const TD_SOON = 7;
+const tdDue = max => [].concat(...custOf().list.map(c => tdOf(c).map(t => Object.assign({ c: c }, t, tdCalc(t))))).filter(t => t.left <= max).sort((a, b) => a.left - b.left);
+const tdWhen = t => t.left > 0 ? `${t.left} 天後到期` : t.left === 0 ? '今天到期' : `${t.end} 已到期`;
+/** 資產總覽的提醒：7 天內到期（藍）、到期或過期（紅，直到續存或移除） */
+const tdAlerts = () => tdDue(TD_SOON).map(t => `<div class="alert ${t.left > 0 ? 'near' : 'cross'} tda" data-act="tdGo" data-id="${esc(t.c.id)}">${esc(t.c.name)} 定存 ${tdMoney(t.amt, t.ccy)} ${tdWhen(t)} →</div>`).join('');
+/** 到期時跳視窗：同一筆在這台裝置只跳一次；有視窗開著、正在輸入或帳戶鎖著時先不跳 */
+const TDSEEN_KEY = 'ladder.tdSeen';
+function tdPopup() {
+  if (!A.s || A.s.needsSetup || isLocked(A.acct) || !$('modal').classList.contains('hidden') || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) return;
+  const k = t => [A.acct, t.c.id, t.ccy, t.amt, t.end].join('|'); let seen = []; try { seen = JSON.parse(localStorage.getItem(TDSEEN_KEY) || '[]'); } catch (e) { seen = []; }
+  const l = tdDue(0).filter(t => seen.indexOf(k(t)) < 0); if (!l.length) return;
+  try { localStorage.setItem(TDSEEN_KEY, JSON.stringify(seen.concat(l.map(k)).slice(-200))); } catch (e) { /* 記不住就下次再跳 */ }
+  modal(`<h3>定存到期</h3><div class="tdp">${l.map(t => `<div><div><b>${esc(t.c.name)}　${tdMoney(t.amt, t.ccy)}</b><span>${tdWhen(t)}・預估利息 ${tdMoney(t.int, t.ccy)}</span></div><button class="btn sm" data-m="go:${esc(t.c.id)}">更新</button></div>`).join('')}</div>
+    <div class="foot"><button class="btn primary" data-m="close">知道了</button></div>`, act => { if (/^go:/.test(act)) { closeModal(); openCustMgr(null, { only: act.slice(3), td: true }); } });
+}
 /** 卡片上的定存區塊；g 是這間銀行放的資產，用來核對定存有沒有超過現金 */
 function tdHtml(c, g) {
   const l = tdOf(c).map(t => Object.assign(t, tdCalc(t))).sort((a, b) => a.end < b.end ? -1 : a.end > b.end ? 1 : 0); if (!l.length) return '';
@@ -2633,11 +2652,11 @@ function openCustMgr(after, o) {
     return `放著 ${esc(u.join('、'))}，刪除後這些在這裡的數量會改列「未分配」。` + (sumA.length ? `<br><b>${sumA.map(x => `${esc(x)} 是「各保管處加總」，持有數量會少 ${fq(cu.alloc[x][id], x)}`).join('；')}。</b>` : '') + nd; };
   const docAsk = new Set(); let docBusy = false;
   const bankEdit = (c, i) => `<div class="cbk${c.multi ? ' mc' : ''}"><div class="w"><span class="seg">${[[0, '本幣、外幣分開帳號'], [1, '一個帳號收多種貨幣']].map(x => `<button type="button" class="${!!c.multi === !!x[0] ? 'on' : ''}" data-m="mc:${i}:${x[0]}" aria-pressed="${!!c.multi === !!x[0]}">${x[1]}</button>`).join('')}</span></div>${bankFields(c).map(f => (f[0] === 'autoPay' && c.multi ? `<div class="w ccy"><span class="t">可收貨幣</span><div class="cvl">${BANK_CCYS.map(y => { const on = (c.ccys || []).indexOf(y) >= 0; return `<button type="button" class="${on ? 'on' : ''}" data-m="cy:${i}:${y}" aria-pressed="${on}">${y}</button>`; }).join('')}</div></div>` : '') + `<label${f[4] ? ' class="w"' : ''}><span>${f[1]}</span>${f[4] ? `<textarea data-i="${i}" data-k="${f[0]}" rows="1" maxlength="${f[3]}" placeholder="${f[2]}">${esc(c[f[0]] || '')}</textarea>` : `<input type="text" data-i="${i}" data-k="${f[0]}" value="${esc(c[f[0]] || '')}" maxlength="${f[3]}" placeholder="${f[2]}" autocomplete="off" spellcheck="false">`}</label>`).join('')}</div>`;
-  const tdInfo = t => { if (tdBlank(t)) return ''; const x = tdNorm(t); if (x.err) return `<span class="cwbad">${x.err}</span>`; const r = tdCalc(x); return `到期 ${r.end}（${tdLeft(r.left)}）・預估利息 ${tdMoney(r.int, x.ccy)}`; };
+  const tdInfo = (t, ij) => { if (tdBlank(t)) return ''; const x = tdNorm(t); if (x.err) return `<span class="cwbad">${x.err}</span>`; const r = tdCalc(x); return `到期 ${r.end}（${tdLeft(r.left)}）・預估利息 ${tdMoney(r.int, x.ccy)}` + (r.left <= 0 && ij ? ` <button type="button" class="btn sm" data-m="tr:${ij}">從到期日續存</button>` : ''); };
   const tdNew = c => { const n = new Date(), a = usedBy(c.id).map(x => rawAsset(x)).find(x => x && catOf(x) === '現金' && BANK_CCYS.indexOf(x.ccy) >= 0), last = (c.td || [])[(c.td || []).length - 1];
     return { ccy: last ? last.ccy : a ? a.ccy : { TW: 'TWD', CN: 'CNY', HK: 'HKD', US: 'USD', JP: 'JPY', SG: 'SGD' }[c.loc] || 'TWD', amt: '', start: `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`, n: '', u: 'm', rate: '' }; };
   const tdEdit = (c, i) => { const f = (j, k, l, h) => `<label class="k-${k}"><span>${l}</span>${h}</label>`, inp = (j, k, v, x) => `<input data-td="${i}:${j}:${k}" value="${esc(v === undefined || v === null ? '' : v)}" autocomplete="off" ${x}>`;
-    return `<div class="cvt"><span>定存</span>${(c.td || []).map((t, j) => `<div class="tde">${f(j, 'ccy', '幣別', `<select data-td="${i}:${j}:ccy">${BANK_CCYS.map(y => `<option${y === t.ccy ? ' selected' : ''}>${y}</option>`).join('')}</select>`)}${f(j, 'amt', '金額', inp(j, 'amt', t.amt, 'type="text" inputmode="decimal" placeholder="例如 100000"'))}${f(j, 'start', '起始日期', inp(j, 'start', t.start, 'type="date"'))}${f(j, 'n', '週期', `<span class="tdn">${inp(j, 'n', t.n, 'type="text" inputmode="numeric" placeholder="例如 6"')}<select data-td="${i}:${j}:u" aria-label="週期單位">${TD_U.map(u => `<option value="${u[0]}"${u[0] === t.u ? ' selected' : ''}>${u[1]}</option>`).join('')}</select></span>`)}${f(j, 'rate', '年利率 %', inp(j, 'rate', t.rate, 'type="text" inputmode="decimal" placeholder="例如 1.7"'))}<button type="button" class="btn sm" data-m="tx:${i}:${j}" title="移除這筆定存">移除</button><small class="tdi" id="tdi${i}-${j}">${tdInfo(t)}</small></div>`).join('')}<div><button type="button" class="btn sm" data-m="ta:${i}"${(c.td || []).length >= TD_MAX ? ' disabled' : ''}>＋ 新增定存</button></div></div>`; };
+    return `<div class="cvt"><span>定存</span>${(c.td || []).map((t, j) => `<div class="tde">${f(j, 'ccy', '幣別', `<select data-td="${i}:${j}:ccy">${BANK_CCYS.map(y => `<option${y === t.ccy ? ' selected' : ''}>${y}</option>`).join('')}</select>`)}${f(j, 'amt', '金額', inp(j, 'amt', t.amt, 'type="text" inputmode="decimal" placeholder="例如 100000"'))}${f(j, 'start', '起始日期', inp(j, 'start', t.start, 'type="date"'))}${f(j, 'n', '週期', `<span class="tdn">${inp(j, 'n', t.n, 'type="text" inputmode="numeric" placeholder="例如 6"')}<select data-td="${i}:${j}:u" aria-label="週期單位">${TD_U.map(u => `<option value="${u[0]}"${u[0] === t.u ? ' selected' : ''}>${u[1]}</option>`).join('')}</select></span>`)}${f(j, 'rate', '年利率 %', inp(j, 'rate', t.rate, 'type="text" inputmode="decimal" placeholder="例如 1.7"'))}<button type="button" class="btn sm" data-m="tx:${i}:${j}" title="移除這筆定存">移除</button><small class="tdi" id="tdi${i}-${j}">${tdInfo(t, i + ':' + j)}</small></div>`).join('')}<div><button type="button" class="btn sm" data-m="ta:${i}"${(c.td || []).length >= TD_MAX ? ' disabled' : ''}>＋ 新增定存</button></div></div>`; };
   const docEdit = (c, i) => `<div class="cvt"><span>文件</span>${docsOf(c).map(d => docAsk.has(d.id) ? `<div class="dcr ask"><span>確定刪除「${esc(d.name)}」？刪除後無法復原。</span><button type="button" class="btn sm" data-m="dn:${i}:${esc(d.id)}">不要刪</button><button type="button" class="btn sm danger" data-m="dy:${i}:${esc(d.id)}">刪除</button></div>` : `<div class="dcr"><span>${esc(d.name)} <small class="muted">${docSize(d.size)}</small></span><button type="button" class="btn sm danger" data-m="dd:${i}:${esc(d.id)}">刪除</button></div>`).join('')}${(c.links || []).map((l, j) => `<div class="dcr dlk"><input type="text" data-lk="${i}:${j}:name" value="${esc(l.name || '')}" maxlength="80" placeholder="名稱（選填），例如 收款指示" autocomplete="off"><input type="url" data-lk="${i}:${j}:url" value="${esc(l.url || '')}" maxlength="1000" placeholder="貼上連結 https://…" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" class="btn sm" data-m="lx:${i}:${j}" title="移除這個連結">移除</button></div>`).join('')}<div class="dcb">${saved.has(c.id) ? `<button type="button" class="btn sm" data-m="du:${i}"${docBusy ? ' disabled' : ''}>${docBusy ? '處理中…' : '＋ 上傳文件'}</button>` : ''}<button type="button" class="btn sm" data-m="la:${i}"${(c.links || []).length >= 20 ? ' disabled' : ''}>＋ 貼上連結</button></div><small class="muted">${saved.has(c.id) ? 'PDF、圖片、Word、Excel，每份最多 3 MB；選好就會直接存進試算表' : '先儲存這個保管處，再按「編輯」就能上傳檔案。'}</small></div>`;
   const redraw = () => { docBusy = false; if ($('cmL') && $('cmL').isConnected && $('cmL') === myL && !$('modal').classList.contains('hidden')) { sync(); draw(); } else render(); };
   let myL = null;
@@ -2713,6 +2732,7 @@ function openCustMgr(after, o) {
     if (/^lo:/.test(act)) { locOpen = locOpen === c.id ? '' : c.id; return draw(); }
     if (/^lv:/.test(act)) { c.loc = act.split(':')[2]; locOpen = ''; draw(); const el = $('cmL').querySelector(`[data-m="lo:${i}"]`); if (el) el.focus(); return; }
     if (/^ta:/.test(act)) { c.td = (c.td || []).concat(tdNew(c)); draw(); const el = $('cmL').querySelector(`[data-td="${i}:${c.td.length - 1}:amt"]`); if (el) el.focus(); return; }
+    if (/^tr:/.test(act)) { const j = +act.split(':')[2], x = tdNorm(c.td[j]); if (!x.err) c.td = c.td.map((l, k) => k === j ? Object.assign({}, l, { start: tdCalc(x).end }) : l); return draw(); }
     if (/^tx:/.test(act)) { const j = +act.split(':')[2]; c.td = c.td.filter((x, k) => k !== j); return draw(); }
     if (/^la:/.test(act)) { c.links = (c.links || []).concat({ name: '', url: '' }); draw(); const el = $('cmL').querySelector(`[data-lk="${i}:${c.links.length - 1}:url"]`); if (el) el.focus(); return; }
     if (/^lx:/.test(act)) { const j = +act.split(':')[2]; c.links = c.links.filter((x, k) => k !== j); return draw(); }
@@ -2751,7 +2771,8 @@ function openCustMgr(after, o) {
   }, 'wide');
   myL = $('cmL');
   draw();
-  $('cmL').addEventListener('input', e => { const t = e.target; if (t.dataset.td) { const k = t.dataset.td.split(':'), c = list[+k[0]]; c.td = c.td.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: t.value }) : l); const o = $('tdi' + k[0] + '-' + k[1]); if (o) o.innerHTML = tdInfo(c.td[+k[1]]); return; }
+  if (o.td) { const el = [...$('cmL').querySelectorAll('.tde')].find(e => e.querySelector('[data-m^="tr:"]')) || $('cmL').querySelector('.tde'); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }
+  $('cmL').addEventListener('input', e => { const t = e.target; if (t.dataset.td) { const k = t.dataset.td.split(':'), c = list[+k[0]]; c.td = c.td.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: t.value }) : l); const o = $('tdi' + k[0] + '-' + k[1]); if (o) o.innerHTML = tdInfo(c.td[+k[1]], k[0] + ':' + k[1]); return; }
     if (t.dataset.lk) { const k = t.dataset.lk.split(':'), c = list[+k[0]]; c.links = c.links.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: t.value }) : l); return; } if (t.tagName === 'TEXTAREA') fit(t); if (t.dataset.ch) { const i = +t.dataset.i, w = t.dataset.ch; list[i][WCHAINS[w].k] = t.value; const m = $('cwv' + i + w); if (m) m.innerHTML = addrMsg(w, t.value, list[i].id); $('cmC').innerHTML = ''; } });
   // 改類別：移到那一區；改成錢包、還沒設所在地 → 自動填 On-chain
   $('cmL').addEventListener('change', e => { const t = e.target; if (t.dataset.k !== 'type') return; sync(); const c = list[+t.dataset.i]; if (/錢包/.test(c.type) && !c.loc) c.loc = 'CHAIN'; if (cat !== '全部') cat = c.type; draw(); });
@@ -3064,9 +3085,9 @@ function vOverview() {
   h += c1 ? `<div class="alert cross" data-act="hintGo" data-h="cross"><b>${c1}</b> 張已掛單的價格被穿越，可能已成交 →</div>` : '';
   h += c2 ? `<div class="alert near" data-act="hintGo" data-h="near"><b>${c2}</b> 張規劃中的單接近現價（±${(s.settings.alertPct * 100).toFixed(0)}%），可以掛了 →</div>` : '';
   h += c3 ? `<div class="alert wrong" data-act="hintGo" data-h="wrong"><b>${c3}</b> 張規劃中的單已在現價另一側 →</div>` : '';
-  const remH = remChips();
-  h += remH;
-  if (!c1 && !c2 && !c3 && !remH) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
+  const tdH = tdAlerts(), remH = remChips();
+  h += tdH + remH;
+  if (!c1 && !c2 && !c3 && !tdH && !remH) h += `<div class="alert ok">沒有需要處理的提醒</div>`;
   h += `<button class="alert remadd" data-act="remMgr" title="新增或管理自己的提醒">＋ 提醒</button>`;
   h += '</div>';
   const bs = balanceSheet();
@@ -5335,6 +5356,9 @@ Stock 現值⇒Stock value
 現值⇒Value
 占比⇒Share
 這個帳戶還沒有這幾種貨幣的現金。⇒No cash in these currencies in this account yet.
+定存到期⇒Time deposit matured
+知道了⇒OK
+從到期日續存⇒Renew from maturity
 定存⇒Time deposits
 ＋ 新增定存⇒＋ Add deposit
 起始日期⇒Start date
@@ -6523,6 +6547,7 @@ document.addEventListener('click', e => {
     case 'stash': return stashToggle(d.id, d.v);
     case 'docOpen': return openDoc(d.id);
     case 'cpBank': { const c = custOf().list.find(x => x.id === d.id); return c && copyText(c[d.v], '已複製'); }
+    case 'tdGo': return openCustMgr(null, { only: d.id, td: true });
     case 'custEd': return openCustMgr(null, { only: d.id });
     case 'custAll': return openCustMgr(null, { cat: custCat() });
     case 'cpAddr': return copyText(d.v, '已複製地址');
