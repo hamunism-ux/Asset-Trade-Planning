@@ -739,7 +739,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.128';
+const APP_UI_VER = '3.129';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2443,26 +2443,47 @@ function anGroups(bs, defs, pick) {
 /** 圓餅圖：每塊外側印名稱與百分比（不印金額）；太擠的標籤自動上下錯開 */
 function pieSvg(items, label) {
   const W = 380, H = 270, cx = W / 2, cy = H / 2, R = 88, xs = items.filter(x => x.p > 0), n = v => v.toFixed(2);
-  let a = 0; const ls = [];
-  const at = (t, r) => [cx + r * Math.sin(t), cy - r * Math.cos(t)];
-  const arcs = xs.map(x => { const a0 = a, a1 = a = a + x.p * 2 * Math.PI, m = (a0 + a1) / 2, tip = `<title>${esc(x.k)} ${fpct(x.p, false)}</title>`; ls.push({ x: x, m: m, right: Math.sin(m) >= 0, y: at(m, R + 20)[1] });
+  const at = (t, r) => [cx + r * Math.sin(t), cy - r * Math.cos(t)], EX = R + 13, gap = 38, lo = 22, hi = H - 22;
+  // 排標籤：從 off 角度開始畫，左右兩側各自上下推開；bad＝離原位太遠或引線穿過圓餅的程度
+  const layout = off => { let a = off, bad = 0;
+    const ls = xs.map(x => { const a0 = a, a1 = a = a + x.p * 2 * Math.PI, m = (a0 + a1) / 2, y = at(m, R + 14)[1]; return { x: x, a0: a0, a1: a1, m: m, right: Math.sin(m) >= 0, y0: y, y: Math.max(lo, Math.min(hi, y)) }; });
+    [true, false].forEach(sd => { const l = ls.filter(z => z.right === sd).sort((p, q) => p.y0 - q.y0);
+      for (let k = 0; k < 200; k++) for (let i = 1; i < l.length; i++) { const d = gap - (l[i].y - l[i - 1].y); if (d > 0) { l[i - 1].y = Math.max(lo, l[i - 1].y - d / 2); l[i].y = Math.min(hi, l[i].y + d / 2); } }
+      l.forEach((z, i) => { if (i) z.y = Math.max(z.y, l[i - 1].y + gap); });
+      for (let i = l.length - 1; i >= 0; i--) l[i].y = Math.min(l[i].y, i === l.length - 1 ? hi : l[i + 1].y - gap); });
+    ls.forEach(z => { bad += Math.max(0, Math.abs(z.y - z.y0) - 26); const p = at(z.m, R + 3), q = [cx + (z.right ? EX : -EX), z.y];
+      for (let t = 0.1; t < 1; t += 0.1) { const d = Math.hypot(p[0] + (q[0] - p[0]) * t - cx, p[1] + (q[1] - p[1]) * t - cy); if (d < R + 1) bad += 20 + R - d; } });
+    return { ls: ls, bad: bad }; };
+  let L = layout(0); if (L.bad > 0) for (let i = 1; i < 72; i++) { const c = layout(i * Math.PI / 36); if (c.bad < L.bad - 1e-6) L = c; }
+  const ls = L.ls;
+  const arcs = ls.map(z => { const x = z.x, tip = `<title>${esc(x.k)} ${fpct(x.p, false)}</title>`;
     if (xs.length === 1) return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${x.c}">${tip}</circle>`;
-    const p = at(a0, R), q = at(a1, R); return `<path d="M${cx} ${cy}L${n(p[0])} ${n(p[1])}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${n(q[0])} ${n(q[1])}Z" fill="${x.c}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${tip}</path>`; }).join('');
-  [true, false].forEach(sd => { const l = ls.filter(z => z.right === sd).sort((p, q) => p.y - q.y), gap = 38, lo = 22, hi = H - 22;
-    l.forEach((z, i) => { z.y = Math.max(z.y, i ? l[i - 1].y + gap : lo); });
-    for (let i = l.length - 1; i >= 0; i--) l[i].y = Math.min(l[i].y, i === l.length - 1 ? hi : l[i + 1].y - gap); });
+    const p = at(z.a0, R), q = at(z.a1, R); return `<path d="M${cx} ${cy}L${n(p[0])} ${n(p[1])}A${R} ${R} 0 ${z.a1 - z.a0 > Math.PI ? 1 : 0} 1 ${n(q[0])} ${n(q[1])}Z" fill="${x.c}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${tip}</path>`; }).join('');
   const lab = ls.map(z => { const p = at(z.m, R + 3), e = z.right ? cx + R + 20 : cx - R - 20, t = e + (z.right ? 5 : -5), an = z.right ? 'start' : 'end';
     return `<polyline points="${n(p[0])},${n(p[1])} ${n(e + (z.right ? -7 : 7))},${n(z.y)} ${n(e)},${n(z.y)}" fill="none" stroke="#9aa3b2" stroke-width="1"/><text x="${n(t)}" y="${n(z.y - 3)}" text-anchor="${an}" class="pl">${esc(z.x.k)}</text><text x="${n(t)}" y="${n(z.y + 14)}" text-anchor="${an}" class="pv">${fpct(z.x.p, false)}</text>`; }).join('');
   return `<svg class="pie" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + '：' + xs.map(x => x.k + ' ' + fpct(x.p, false)).join('、'))}">${arcs}${lab}</svg>`;
 }
 /** 一張「現值」卡：圓餅圖（只印百分比）＋表格（金額預設遮住，每張各自按「顯示」） */
-function anCard(id, title, head, F, empty) {
+function anCard(id, title, head, F, empty, note) {
   const on = !!(A.anShow || {})[id], val = v => on ? fusd(v) : '***', warn = (t, l) => l.length ? `<p class="small" style="margin:10px 0 0;color:var(--warn)">${t}${esc(l.join('、'))}</p>` : '';
-  return `<div class="card fia" id="an-${id}"><h2>${title} <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="anShow" data-v="${id}" aria-pressed="${on}">${on ? '隱藏' : '顯示'}</button></h2>
-    <div class="fiag"><div class="fiap">${F.tot > 0 ? pieSvg(F.gs, title + ' 占比') : `<p class="muted small">${empty}</p>`}</div>
+  return `<div class="card fia" id="an-${id}"><h2>${title} <small class="muted">以 ${esc(A.totCcy)} 計</small>${note ? `<small class="muted">${note}</small>` : ''}<span class="sp"></span><button class="btn sm" data-act="anShow" data-v="${id}" aria-pressed="${on}">${on ? '隱藏' : '顯示'}</button></h2>
+    <div class="fiag"><div class="fiap">${F.tot > 0 ? pieSvg(F.pie || F.gs, title + ' 占比') : `<p class="muted small">${empty}</p>`}</div>
     <table class="fiat"><thead><tr><th class="l">${head}</th><th>現值</th><th>占比</th></tr></thead><tbody>${F.gs.map(g => `<tr${g.names.length ? ` title="${esc(g.names.join('、'))}"` : ''}><td class="l"><span class="dot" style="background:${g.c}"></span>${esc(g.t || g.k)}${g.sub ? ` <small class="muted">${g.sub}</small>` : ''}</td><td>${val(g.v)}</td><td>${F.tot > 0 ? fpct(g.p, false) : '—'}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td class="l">合計</td><td>${val(F.tot)}</td><td>${F.tot > 0 ? '100%' : '—'}</td></tr></tfoot></table></div>
     ${warn('抓不到匯率或價格，沒有計入：', F.miss)}${warn('其他市場，沒有計入：', F.other)}</div>`;
+}
+/** 加密貨幣：每個幣一塊；第 7 名以後、或兩個以上不到 1% 的合併成「其他」（表格仍逐一列出）。USDC 已經算在 Fiat 的 USD，這裡不重複算。
+ *  顏色跟著幣走：BTC、ETH 固定，其餘依名稱順序配色，價格變動、名次改變時不會換色 */
+const COIN_COLOR = { BTC: '#e3a03a', ETH: '#3b6fd8' }, COIN_POOL = ['#22a8a0', '#d9534a', '#8e5bc9', '#6f8f2f', '#e07bab'], COIN_REST = '#9aa3b2';
+function cryptoGroups(bs) {
+  const all = bs.rows.filter(r => !r.liab && r.cat === '加密貨幣'), rs = all.filter(r => !isUsdc(r.ra)), bad = r => r.v === null || (r.v === 0 && r.q);
+  const gs = rs.filter(r => !bad(r) && r.v > 0).sort((x, y) => y.v - x.v).map(r => ({ k: r.a.name, v: r.v, names: [] })), tot = sum(gs, g => g.v);
+  gs.forEach(g => { g.p = g.v / tot; });
+  let cut = gs.length > 7 ? 6 : gs.length; const small = gs.findIndex(g => g.p < 0.01); if (small >= 0 && gs.length - small >= 2) cut = Math.min(cut, small);
+  const top = gs.slice(0, cut), rest = gs.slice(cut), key = k => k.toUpperCase(), pool = COIN_POOL.concat(Object.keys(COIN_COLOR).filter(k => !top.some(g => key(g.k) === k)).map(k => COIN_COLOR[k]));
+  top.filter(g => !COIN_COLOR[key(g.k)]).sort((x, y) => x.k < y.k ? -1 : 1).forEach((g, i) => { g.c = pool[i]; });
+  top.forEach(g => { g.c = COIN_COLOR[key(g.k)] || g.c; }); rest.forEach(g => { g.c = COIN_REST; });
+  return { gs: gs, pie: rest.length ? top.concat({ k: '其他', c: COIN_REST, p: sum(rest, g => g.p) }) : gs, tot: tot, miss: rs.filter(bad).map(r => r.a.name), other: [], usdc: all.length > rs.length };
 }
 /** 個股橫條圖：由大到小，長度從 0 起算；顏色是上市市場（和上面那張圓餅圖一樣），金額預設遮住 */
 const STOCK_OTHER = '#9aa3b2';
@@ -2481,10 +2502,12 @@ function vAnalysis() {
   const bs = balanceSheet();
   const fiat = anGroups(bs, FIAT, r => { if (isUsdc(r.ra)) return 1; if (r.cat !== '現金') return null; const i = FIAT.findIndex(x => x.ccy.indexOf(r.ra.ccy) >= 0); return i < 0 ? null : i; });
   const stock = anGroups(bs, STOCKS, r => r.cat === '股票' && !isUsdc(r.ra) ? stockMkt(r.ra) : null);
+  const coin = cryptoGroups(bs);
   view().innerHTML = `<h1>分析圖表 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('analysis')}
     ${anCard('fiat', 'Fiat Currency 現值', '幣別', fiat, '這個帳戶還沒有這幾種貨幣的現金。')}
     ${anCard('stock', 'Stock 現值', '市場', stock, '這個帳戶還沒有這幾個市場的股票。')}
-    ${stockBars(bs)}`;
+    ${stockBars(bs)}
+    ${anCard('crypto', 'Crypto 現值', '幣種', coin, '這個帳戶還沒有有價格的加密貨幣。', coin.usdc ? '不含 USDC' : '')}`;
 }
 /** 手機版：資產總覽、分析圖表與保管處共用下方「總覽」一格，用頁面上方的切換鈕互換（電腦版不顯示） */
 const ovSwitch = cur => `<div class="seg ovsw">${[['overview', '資產總覽'], ['analysis', '分析圖表'], ['custody', '保管處']].map(x => `<button class="${x[0] === cur ? 'on' : ''}" data-act="custGo" data-v="${x[0]}"${x[0] === cur ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>`;
@@ -5231,6 +5254,10 @@ Fiat Currency 現值⇒Fiat currency value
 Stock 現值（個股）⇒Stock value by holding
 其他市場⇒Other markets
 這個帳戶還沒有股票。⇒No stocks in this account yet.
+Crypto 現值⇒Crypto value
+幣種⇒Coin
+不含 USDC⇒excl. USDC
+這個帳戶還沒有有價格的加密貨幣。⇒No priced crypto in this account yet.
 Stock 現值⇒Stock value
 這個帳戶還沒有這幾個市場的股票。⇒No stocks in these markets in this account yet.
 市場⇒Market
