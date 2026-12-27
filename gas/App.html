@@ -175,6 +175,8 @@
   .bs .eyeb { display: inline-flex; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; color: var(--ink2); }
   .bs .eyeb.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
+  .fiag { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 12px 36px; align-items: center; } .fiap { text-align: center; } .pie { display: block; width: 100%; max-width: 420px; margin: 0 auto; } .pie .pl { font-size: 12px; fill: var(--ink2); } .pie .pv { font-size: 15px; font-weight: 650; fill: var(--ink); }
+  .fiat { width: 100%; max-width: 560px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } .fiat th, .fiat td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line2); } .fiat th { font-size: 12px; font-weight: 500; color: var(--ink2); } .fiat .l { text-align: left; } .fiat .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; } .fiat tfoot td { font-weight: 650; border-bottom: 0; }
   .ovsw { display: none; }
   .ccbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; } .ccbar > .btn { margin-left: auto; flex: none; }
   .ccats { display: flex; flex-wrap: wrap; gap: 6px; } .dlg .ccats { margin-bottom: 10px; }
@@ -623,6 +625,7 @@
       gap: 0; padding: 3px 2px calc(3px + env(safe-area-inset-bottom)); overflow: visible; background: rgba(251,252,253,.94);
       -webkit-backdrop-filter: saturate(1.6) blur(16px); backdrop-filter: saturate(1.6) blur(16px); box-shadow: 0 -.5px 0 rgba(23,33,43,.18); }
     nav .ngrp { display: contents; }
+    .fiag { grid-template-columns: minmax(0, 1fr); }
     .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
     .sts .dcr { flex-wrap: wrap; } .sts .dcr.ask > span { flex: 1 1 100%; } .sts .dcr > b { flex-basis: 84px; }
@@ -632,7 +635,8 @@
     nav button, nav button:hover, nav button.on, nav button.on:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       min-height: 50px; padding: 4px 0 2px; font-size: 0; font-weight: 500; color: #7c8794; background: transparent; box-shadow: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
     nav button.on, nav button.on:hover, nav button.onm { color: var(--ink); } nav button.onm::after { font-weight: 650; } nav button.onm .nico { stroke-width: 2.1; }
-    nav button[data-v="custody"], nav button[data-v="custody"]:hover, nav button[data-v="custody"].on, nav button[data-v="custody"].on:hover { display: none; }
+    nav button[data-v="custody"], nav button[data-v="custody"]:hover, nav button[data-v="custody"].on, nav button[data-v="custody"].on:hover,
+    nav button[data-v="analysis"], nav button[data-v="analysis"]:hover, nav button[data-v="analysis"].on, nav button[data-v="analysis"].on:hover { display: none; }
     nav button::after { content: attr(data-s); font-size: 10.5px; line-height: 1.15; letter-spacing: .02em; white-space: nowrap; }
     body.en nav button::after { content: attr(data-se); font-size: 10px; letter-spacing: 0; }
     nav button.on::after { font-weight: 650; }
@@ -698,7 +702,7 @@
 <header class="top">
   <div class="brand"><svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="12" width="5" height="7" rx="1.2" fill="#d99a00"/><rect x="7.5" y="7" width="5" height="12" rx="1.2" fill="#1e9e6e"/><rect x="14" y="1.5" width="5" height="17.5" rx="1.2" fill="#17212b"/></svg><span class="tt">資產紀錄與交易規劃<span class="en">Asset Records &amp; Trade Planner</span></span></div>
   <nav id="nav">
-    <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="custody" data-s="保管處" data-se="Custody"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5zM5.5 9.5V18M10 9.5V18M14 9.5V18M18.5 9.5V18M3.5 20h17"/></svg>保管處</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
+    <span class="ngrp"><button data-v="overview" class="on" data-s="總覽" data-se="Overview"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15.5 3.7A9 9 0 0 1 20.3 8.5H15.5z"/></svg>資產總覽</button><button data-v="analysis" data-s="分析" data-se="Charts"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7.5 15.5l3.5-4.5 3 2.5 5-7"/></svg>分析圖表</button><button data-v="custody" data-s="保管處" data-se="Custody"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5zM5.5 9.5V18M10 9.5V18M14 9.5V18M18.5 9.5V18M3.5 20h17"/></svg>保管處</button><button data-v="real" data-s="交易" data-se="Trades"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>真實交易紀錄</button></span>
     <span class="ngrp"><button data-v="orders" data-s="掛單" data-se="Orders"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="18" r="1.1"/></svg>掛單簿</button><button data-v="trades" data-s="成交" data-se="Fills"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg>成交狀態</button><button data-v="sim" data-s="模擬" data-se="Sim"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 20v-4M10.3 20v-7M14.6 20v-10M19 20V5"/></svg>掛單模擬</button></span>
     <span class="ngrp"><button data-v="calendar" data-s="時程" data-se="Dates"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="5" width="16.8" height="15" rx="2.2"/><path d="M3.6 10h16.8M8 3v4M16 3v4"/></svg>重要時程</button><button data-v="lab" data-s="研究室" data-se="Lab"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5h5M10.4 3.5v5.4L5.3 17.8a1.9 1.9 0 0 0 1.7 2.8h10a1.9 1.9 0 0 0 1.7-2.8l-5.1-8.9V3.5"/><path d="M7.4 14.6h9.2"/></svg>研究室</button><button data-v="settings" data-s="設定" data-se="Settings"><svg class="nico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>設定</button></span>
   </nav>
@@ -731,7 +735,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.124';
+const APP_UI_VER = '3.125';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1563,9 +1567,9 @@ function sideStats(asset, side, filterFn) {
 // ───────────── 導覽 ─────────────
 function go(v, extra) {
   if (extra) Object.assign(A, extra);
-  if (A.view !== v) A.qs.clear();
+  if (A.view !== v) { A.qs.clear(); A.fiatShow = false; }
   A.view = v;
-  [...$('nav').querySelectorAll('button')].forEach(b => { b.classList.toggle('on', b.dataset.v === (v === 'asset' ? 'overview' : v)); b.classList.toggle('onm', v === 'custody' && b.dataset.v === 'overview'); });
+  [...$('nav').querySelectorAll('button')].forEach(b => { b.classList.toggle('on', b.dataset.v === (v === 'asset' ? 'overview' : v)); b.classList.toggle('onm', (v === 'custody' || v === 'analysis') && b.dataset.v === 'overview'); });
   hidePop();
   render();
   window.scrollTo(0, 0);
@@ -1730,7 +1734,7 @@ function render() {
   if (!A.s) return;
   if (A.s.needsSetup) return renderSetup();
   if (isLocked(A.acct)) { renderLock(); renderBatch(); renderRealBatch(); return; }
-  const f = { overview: vOverview, custody: vCustody, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, lab: vLab, settings: vSettings }[A.view];
+  const f = { overview: vOverview, analysis: vAnalysis, custody: vCustody, asset: vAsset, orders: vOrders, sim: vSim, trades: vTrades, real: vReal, calendar: vCalendar, lab: vLab, settings: vSettings }[A.view];
   f();
   renderBatch();
   renderRealBatch();
@@ -2409,8 +2413,46 @@ function custBsHtml(bs) {
   const sug = G.has ? custSuggest(bs).length : 0;
   return h + (notes.length ? `<p class="muted small" style="margin:8px 2px 0">${notes.join('<br>')}</p>` : '') + `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center">${sug ? `<button class="btn sm" data-act="custSimplify">簡化記錄（${sug} 項建議）</button>` : ''}</div>`;
 }
-/** 手機版：資產總覽與保管處共用下方「總覽」一格，用頁面上方的切換鈕互換（電腦版不顯示） */
-const ovSwitch = cur => `<div class="seg ovsw">${[['overview', '資產總覽'], ['custody', '保管處']].map(x => `<button class="${x[0] === cur ? 'on' : ''}" data-act="custGo" data-v="${x[0]}"${x[0] === cur ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>`;
+// ═════════════ 分析圖表 ═════════════
+/** 法幣分組：現金類資產依計價幣別，另外把 USDC 算進 USD（負債不算）。顏色固定跟著幣別，圖上另有文字標籤 */
+const FIAT = [{ k: 'NTD', c: '#3b6fd8', ccy: ['TWD'] }, { k: 'USD', sub: '含 USDC', c: '#4caf7a', ccy: ['USD'] }, { k: 'CNY + HKD', c: '#d9534a', ccy: ['CNY', 'HKD'] }, { k: 'JPY', c: '#e3a03a', ccy: ['JPY'] }];
+const isUsdc = a => /^USDC(\.E)?$/i.test(a.name) || a.cg === 'usd-coin';
+function fiatGroups(bs) {
+  const gs = FIAT.map(f => Object.assign({ v: 0, names: [] }, f)), miss = [];
+  bs.rows.filter(r => !r.liab).forEach(r => {
+    const g = isUsdc(r.ra) ? gs[1] : r.cat === '現金' ? gs.find(x => x.ccy.indexOf(r.ra.ccy) >= 0) : null; if (!g) return;
+    if (r.v === null || (r.v === 0 && r.q)) { miss.push(r.a.name); return; }
+    g.v += r.v; g.names.push(r.a.name);
+  });
+  const tot = sum(gs, g => Math.max(0, g.v)); gs.forEach(g => { g.p = tot > 0 ? Math.max(0, g.v) / tot : 0; });
+  return { gs: gs, tot: tot, miss: miss };
+}
+/** 圓餅圖：每塊外側印名稱與百分比（不印金額）；太擠的標籤自動上下錯開 */
+function pieSvg(items, label) {
+  const W = 380, H = 270, cx = W / 2, cy = H / 2, R = 88, xs = items.filter(x => x.p > 0), n = v => v.toFixed(2);
+  let a = 0; const ls = [];
+  const at = (t, r) => [cx + r * Math.sin(t), cy - r * Math.cos(t)];
+  const arcs = xs.map(x => { const a0 = a, a1 = a = a + x.p * 2 * Math.PI, m = (a0 + a1) / 2, tip = `<title>${esc(x.k)} ${fpct(x.p, false)}</title>`; ls.push({ x: x, m: m, right: Math.sin(m) >= 0, y: at(m, R + 20)[1] });
+    if (xs.length === 1) return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${x.c}">${tip}</circle>`;
+    const p = at(a0, R), q = at(a1, R); return `<path d="M${cx} ${cy}L${n(p[0])} ${n(p[1])}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${n(q[0])} ${n(q[1])}Z" fill="${x.c}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${tip}</path>`; }).join('');
+  [true, false].forEach(sd => { const l = ls.filter(z => z.right === sd).sort((p, q) => p.y - q.y), gap = 38, lo = 22, hi = H - 22;
+    l.forEach((z, i) => { z.y = Math.max(z.y, i ? l[i - 1].y + gap : lo); });
+    for (let i = l.length - 1; i >= 0; i--) l[i].y = Math.min(l[i].y, i === l.length - 1 ? hi : l[i + 1].y - gap); });
+  const lab = ls.map(z => { const p = at(z.m, R + 3), e = z.right ? cx + R + 20 : cx - R - 20, t = e + (z.right ? 5 : -5), an = z.right ? 'start' : 'end';
+    return `<polyline points="${n(p[0])},${n(p[1])} ${n(e + (z.right ? -7 : 7))},${n(z.y)} ${n(e)},${n(z.y)}" fill="none" stroke="#9aa3b2" stroke-width="1"/><text x="${n(t)}" y="${n(z.y - 3)}" text-anchor="${an}" class="pl">${esc(z.x.k)}</text><text x="${n(t)}" y="${n(z.y + 14)}" text-anchor="${an}" class="pv">${fpct(z.x.p, false)}</text>`; }).join('');
+  return `<svg class="pie" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label + '：' + xs.map(x => x.k + ' ' + fpct(x.p, false)).join('、'))}">${arcs}${lab}</svg>`;
+}
+function vAnalysis() {
+  const F = fiatGroups(balanceSheet()), on = !!A.fiatShow, val = v => on ? fusd(v) : '***';
+  view().innerHTML = `<h1>分析圖表 <small>帳戶：${esc(A.acct)}</small></h1>${ovSwitch('analysis')}
+    <div class="card fia"><h2>Fiat Currency 現值 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="fiatShow" aria-pressed="${on}">${on ? '隱藏' : '顯示'}</button></h2>
+    <div class="fiag"><div class="fiap">${F.tot > 0 ? pieSvg(F.gs, 'Fiat Currency 占比') : '<p class="muted small">這個帳戶還沒有這幾種貨幣的現金。</p>'}</div>
+    <table class="fiat"><thead><tr><th class="l">幣別</th><th>現值</th><th>占比</th></tr></thead><tbody>${F.gs.map(g => `<tr${g.names.length ? ` title="${esc(g.names.join('、'))}"` : ''}><td class="l"><span class="dot" style="background:${g.c}"></span>${esc(g.k)}${g.sub ? ` <small class="muted">${g.sub}</small>` : ''}</td><td>${val(g.v)}</td><td>${F.tot > 0 ? fpct(g.p, false) : '—'}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td class="l">合計</td><td>${val(F.tot)}</td><td>${F.tot > 0 ? '100%' : '—'}</td></tr></tfoot></table></div>
+    ${F.miss.length ? `<p class="small" style="margin:10px 0 0;color:var(--warn)">抓不到匯率或價格，沒有計入：${esc(F.miss.join('、'))}</p>` : ''}</div>`;
+}
+/** 手機版：資產總覽、分析圖表與保管處共用下方「總覽」一格，用頁面上方的切換鈕互換（電腦版不顯示） */
+const ovSwitch = cur => `<div class="seg ovsw">${[['overview', '資產總覽'], ['analysis', '分析圖表'], ['custody', '保管處']].map(x => `<button class="${x[0] === cur ? 'on' : ''}" data-act="custGo" data-v="${x[0]}"${x[0] === cur ? ' aria-current="page"' : ''}>${x[1]}</button>`).join('')}</div>`;
 const CUSTCAT_KEY = 'ladder.custCat';
 function custCat() { let v = A.custCat; if (v === undefined) { try { v = localStorage.getItem(CUSTCAT_KEY); } catch (e) { v = null; } } return CUST_TYPES.indexOf(v) >= 0 ? v : '全部'; }
 function setCustCat(v) { A.custCat = v; try { localStorage.setItem(CUSTCAT_KEY, v); } catch (e) { /* 記不住也沒關係 */ } render(); }
@@ -5147,6 +5189,14 @@ PDF、圖片、Word、Excel，每份最多 3 MB；選好就會直接存進試算
 ＋ 貼上連結⇒＋ Paste a link
 存放處⇒Stored at
 只寫放在哪裡，不要寫助記詞或金鑰的內容⇒Write where it is kept, never the phrase or key itself
+分析圖表⇒Charts
+Fiat Currency 現值⇒Fiat currency value
+顯示⇒Show
+隱藏⇒Hide
+含 USDC⇒incl. USDC
+現值⇒Value
+占比⇒Share
+這個帳戶還沒有這幾種貨幣的現金。⇒No cash in these currencies in this account yet.
 保險櫃⇒Safe deposit box
 先把資產設定成放在這間銀行，這裡就能選。⇒Assets kept at this bank will appear here.
 本幣帳戶號碼⇒Local currency account no.
@@ -6320,6 +6370,7 @@ document.addEventListener('click', e => {
     case 'remMgr': return openRemMgr(d.id);
     case 'remOff': return remOff(d.id);
     case 'custMgr': return go('custody');
+    case 'fiatShow': A.fiatShow = !A.fiatShow; return render();
     case 'custGo': return go(d.v);
     case 'custCat': return setCustCat(d.v);
     case 'custAdd': return openCustMgr(null, { add: d.v });
