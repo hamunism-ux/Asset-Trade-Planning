@@ -747,7 +747,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.127';
+const APP_UI_VER = '3.128';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2427,10 +2427,10 @@ function custBsHtml(bs) {
 }
 // ═════════════ 分析圖表 ═════════════
 /** 法幣分組：現金類資產依計價幣別，另外把 USDC 算進 USD（負債不算）。顏色固定跟著幣別，圖上另有文字標籤 */
-const FIAT = [{ k: 'NTD', c: '#3b6fd8', ccy: ['TWD'] }, { k: 'USD', sub: '含 USDC', c: '#4caf7a', ccy: ['USD'] }, { k: 'CNY + HKD', c: '#d9534a', ccy: ['CNY', 'HKD'] }, { k: 'JPY', c: '#e3a03a', ccy: ['JPY'] }];
+const FIAT = [{ k: 'NTD', c: '#4caf7a', ccy: ['TWD'] }, { k: 'USD', sub: '含 USDC', c: '#3b6fd8', ccy: ['USD'] }, { k: 'CNY + HKD', c: '#d9534a', ccy: ['CNY', 'HKD'] }, { k: 'JPY', c: '#e3a03a', ccy: ['JPY'] }];
 const isUsdc = a => /^USDC(\.E)?$/i.test(a.name) || a.cg === 'usd-coin';
 /** 股票分組：看上市的市場（GOOGLEFINANCE 代碼的交易所；沒有就看計價幣別）。類別是「股票」的才算，含股票型 ETF */
-const STOCKS = [{ k: 'TW', t: 'TW stock', c: '#3b6fd8' }, { k: 'CN + HK', t: 'CN + HK stock', c: '#d9534a' }, { k: 'US', t: 'US stock', c: '#4caf7a' }];
+const STOCKS = [{ k: 'TW', t: 'TW stock', c: '#4caf7a' }, { k: 'CN + HK', t: 'CN + HK stock', c: '#d9534a' }, { k: 'US', t: 'US stock', c: '#3b6fd8' }];
 function stockMkt(a) {
   const m = /\b(TPE|TWO|ROCO|HKG|SHA|SHE|NASDAQ|NYSE|NYSEARCA|NYSEAMERICAN|BATS|TYO|KRX|LON|SGX|FRA|EPA|ETR|AMS|TSE|ASX)\s*:/i.exec(a.gf || ''), x = m ? m[1].toUpperCase() : '';
   if (/^(TPE|TWO|ROCO)$/.test(x)) return 0; if (/^(HKG|SHA|SHE)$/.test(x)) return 1; if (/^(NASDAQ|NYSE|BATS)/.test(x)) return 2; if (x) return -1;
