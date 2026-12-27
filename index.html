@@ -576,10 +576,6 @@
   .seg button.on, .chipbtn.on { background: var(--ink); border-color: var(--ink); }
   .chipbtn { border-radius: 999px; }
   select, input[type=number], input[type=text], input[type=datetime-local], textarea { border-radius: 8px; }
-  .kpis.fog { cursor: pointer; }
-  .kpis.fog .kpi .v { filter: blur(9px); transition: filter .18s ease; user-select: none; -webkit-user-select: none; }
-  .kpis.fog.open .kpi .v { filter: none; user-select: auto; -webkit-user-select: auto; }
-  @media (prefers-reduced-motion: reduce) { .kpis.fog .kpi .v { transition: none; } }
   .acctPick { display: inline-flex; align-items: center; gap: 6px; }
   .ava { display: block; flex: none; border-radius: 50%; }
   #gAva .ava { box-shadow: 0 0 0 1px var(--line); }
@@ -771,7 +767,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.147';
+const APP_UI_VER = '3.148';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -3342,12 +3338,7 @@ function vOverview() {
   h += `<button class="alert remadd" data-act="remMgr" title="新增或管理自己的提醒">＋ 提醒</button>`;
   h += '</div>';
   const bs = balanceSheet();
-  // 霧化：金額預設模糊，點一下才顯示（再點一下又藏起來；重新整理後恢復模糊）
   h += bsHtml(bs);
-  if (bs.rows.length) h += `<div class="kpis fog${A.fogOpen ? ' open' : ''}" data-act="fogToggle" title="${A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'}" style="margin:12px 0">
-    ${kpi('淨資產', fusd(bs.net), bs.liab ? '總資產 − 負債' : '沒有負債')}
-    ${kpi('總資產', fusd(bs.tot), '')}
-    ${bs.liab ? kpi('負債', fusd(bs.liab), '') : ''}</div>`;
   h += nwHtml();
   if (bs.rows.length) { h += cfHtml(bs); divLoad(bs); }
   // 掛單計畫卡片：只顯示這個帳戶有掛單的資產（只有持倉的在上面的資產負債表）
@@ -6888,7 +6879,7 @@ document.addEventListener('click', e => {
     case 'holdNew': return openHoldEdit(null);
     case 'saveGen': return call('api_saveSettings', [{ alertPct: (num($('sAl').value) || 0) / 100, feeRate: (num($('sFee').value) || 0) / 100, defExch: $('sEx').value }], () => { toast('已儲存'); render(); });
     case 'rNotesToggle': A.rNotes = !A.rNotes; return render();
-    case 'fogToggle': A.fogOpen = !A.fogOpen; document.querySelectorAll('.kpis.fog, .nwfog').forEach(k => { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; }); if (!A.fogOpen) { const t = $('nwTip'); if (t) t.style.display = 'none'; } return;
+    case 'fogToggle': A.fogOpen = !A.fogOpen; document.querySelectorAll('.nwfog').forEach(k => { k.classList.toggle('open', A.fogOpen); k.title = A.fogOpen ? '點一下隱藏金額' : '點一下顯示金額'; }); if (!A.fogOpen) { const t = $('nwTip'); if (t) t.style.display = 'none'; } return;
     case 'paiOpen': return PAI.open ? paiClose() : paiOpen();
     case 'paiClose': return paiClose();
     case 'paiStart': return paiStart();
