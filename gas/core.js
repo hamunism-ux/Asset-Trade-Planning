@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.123';
+const APP_VER = '3.124';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1174,7 +1174,7 @@ function api_saveAssets(list) {
     const used = {}; readT_('ORD').concat(readT_('LOG'), readT_('REAL')).forEach(r => used[str_(r.asset)] = 1);
     rows.forEach(a => { if (old[a.name] && old[a.name] !== a.ccy && used[a.name]) throw new Error(`${a.name} 已經有掛單或成交紀錄，不能把計價幣別從 ${old[a.name]} 改成 ${a.ccy}`); });
     writeAssets_(rows);
-    CacheService.getScriptCache().remove(cgCacheKey_(rows.map(a => a.cg).filter(Boolean)));
+    CacheService.getScriptCache().remove(cgCacheKey_(rows.filter(a => !metalCode_(a) && !noPx_(a)).map(a => a.cg).filter(Boolean)));
   });
 }
 
@@ -1345,13 +1345,13 @@ function api_addPortfolioItem(acct, item) {
 }
 
 function api_refreshPrices() {
-  const ids = readAssetRows_().filter(a => !metalCode_(a)).map(a => a.cg).filter(Boolean);
+  const ids = readAssetRows_().filter(a => !metalCode_(a) && !noPx_(a)).map(a => a.cg).filter(Boolean);
   const cache = CacheService.getScriptCache();
   cache.remove(cgCacheKey_(ids));
   cache.remove('cg2:fail');
   cache.remove('fx:latest');
   readAssetRows_().map(metalCode_).filter(Boolean).forEach(c => cache.remove('metal:' + c));
-  cache.remove('alt:' + readAssetRows_().filter(a => a.cg).map(a => a.name).sort().join(','));
+  cache.remove('alt:' + readAssetRows_().filter(a => a.cg && !noPx_(a)).map(a => a.name).sort().join(','));
   return api_load();
 }
 
@@ -1563,14 +1563,17 @@ function writeAssets_(rows) {
   }
 }
 
+/** 不抓價格的資產（各來源都抓不到，使用者決定不用抓）：現價與歷史價格都不查；填了手動價格就用手動的 */
+const NO_PX = { names: ['HNS'], cg: ['handshake'] };
+const noPx_ = a => !!a && (NO_PX.names.indexOf(str_(a.name).toUpperCase()) >= 0 || NO_PX.cg.indexOf(str_(a.cg).toLowerCase()) >= 0);
 /** 資產＋現價（手動 ＞ CoinGecko ＞ Kraken／Coinbase ＞ GOOGLEFINANCE ＞ 上次抓到的 CoinGecko 舊價，並標示 stale） */
 function readAssets_() {
   const rows = readAssetRows_();
   const isMetal = a => !!metalCode_(a);
-  const cg = cgPrices_(rows.filter(a => !isMetal(a)).map(a => a.cg).filter(Boolean));
+  const cg = cgPrices_(rows.filter(a => !isMetal(a) && !noPx_(a)).map(a => a.cg).filter(Boolean));
   const stale = !!(cg.__meta && cg.__meta.stale);
   // CoinGecko 沒給到價格的加密貨幣（整批限流，或這個 ID 沒資料）→ Kraken／Coinbase → 小幣備援
-  const cgMiss = a => !isMetal(a) && !(a.manual > 0) && (a.cg || (a.cat === '加密貨幣' && !a.gf)) && (stale || !(a.cg && cg[a.cg] && cg[a.cg][a.ccy.toLowerCase()] > 0));
+  const cgMiss = a => !isMetal(a) && !noPx_(a) && !(a.manual > 0) && (a.cg || (a.cat === '加密貨幣' && !a.gf)) && (stale || !(a.cg && cg[a.cg] && cg[a.cg][a.ccy.toLowerCase()] > 0));
   const alt = rows.some(cgMiss) ? altPrices_(rows.filter(cgMiss).map(a => a.name)) : {};
   const scList = rows.filter(a => cgMiss(a) && !(alt[a.name] > 0));
   const sc = scList.length ? smallCoinPrices_(scList.map(a => ({ name: a.name, cg: a.cg }))) : {};
@@ -1583,6 +1586,7 @@ function readAssets_() {
     const mc = metalCode_(a), mp = mc && metals[mc];
     const c = !mc && a.cg && cg[a.cg] && cg[a.cg][a.ccy.toLowerCase()] > 0 ? cg[a.cg][a.ccy.toLowerCase()] : null;
     if (a.manual > 0) { price = a.manual; source = '手動'; }
+    else if (noPx_(a)) { /* 不抓 */ }
     else if (mp && !mp.stale && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src; at = mp.at || now; }
     else if (c && !stale) { price = c; source = 'CoinGecko'; at = (cg.__meta && cg.__meta.at) || now; }
     else if (cgMiss(a) && alt[a.name] > 0 && toCcy(alt[a.name], a.ccy) > 0) { price = toCcy(alt[a.name], a.ccy); source = (alt.__src && alt.__src[a.name]) || 'Kraken'; at = alt.__at || now; }
@@ -1592,6 +1596,7 @@ function readAssets_() {
     else if (cgMiss(a) && sc[a.name] > 0 && toCcy(sc[a.name], a.ccy) > 0) { price = toCcy(sc[a.name], a.ccy); source = sc.__src[a.name]; asOf = sc.__old && sc.__old[a.name] ? new Date(sc.__old[a.name]).toISOString() : ''; }
     else if (mp && toCcy(mp.usd, a.ccy) > 0) { price = toCcy(mp.usd, a.ccy); source = mp.src + '（舊資料）'; asOf = mp.at ? new Date(mp.at).toISOString() : ''; }
     const o = { name: a.name, gf: a.gf, cg: a.cg, manual: a.manual, qd: a.qd, pd: a.pd, note: a.note, logo: a.logo, ccy: a.ccy, unit: a.unit, cat: a.cat, mdate: a.mdate, price: price, source: source };
+    if (noPx_(a)) o.nopx = true;
     if (asOf) { o.stale = asOf; at = new Date(asOf).getTime() || null; }
     o.at = at;   // 這個現價是什麼時候抓到的（毫秒）；手動價格是 null（看 mdate）
     return o;
@@ -3116,7 +3121,7 @@ function phGet_(a, asset, force, custom) {
   const thin = () => !res || res.points.length < 10;
   const tryP = (tag, fn) => { try { const r = fn(); tries.push(tag + ':' + (r ? r.points.length : '略過')); if (r && r.points.length && (!res || r.points.length > res.points.length)) res = r; } catch (e) { tries.push(tag + ':' + e.message); } };
   const metal = metalCode_(a), crypto = !metal && (a.cg || !a.gf || /^CURRENCY:/i.test(a.gf));
-  if (custom) custom(tryP); else {
+  if (custom) custom(tryP); else if (!noPx_(a)) {
   tryP('yahoo', () => phYahoo_(a));
   if (thin() && crypto) tryP('kraken', () => phKraken_(a));
   if (thin() && crypto && a.cg) tryP('cg', () => phCoinGecko_(a));
@@ -3130,7 +3135,7 @@ function phGet_(a, asset, force, custom) {
   console.log('priceHistory ' + asset + ' ' + tries.join(' | '));
   if (!res || !res.points.length) {
     if (cached && cached.points.length) return q(cached);
-    return { asset: asset, ccy: a.ccy, source: '', points: [], updated: today, note: '抓不到歷史價格（' + tries.join('；') + '）' };
+    return { asset: asset, ccy: a.ccy, source: '', points: [], updated: today, note: !custom && noPx_(a) ? '這個資產設定為不抓價格' : '抓不到歷史價格（' + tries.join('；') + '）' };
   }
   // 只留 2013 年以後（老牌股票的 range=max 會有幾十年，工作表會變得很大、讀寫很慢）
   res.points = res.points.filter(p => String(p[0]) >= PH_FROM);
