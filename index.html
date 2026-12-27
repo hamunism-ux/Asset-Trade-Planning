@@ -283,6 +283,8 @@
   .ic .bdg { display: inline-block; white-space: nowrap; font-size: 10.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 1px; font-weight: 400; }
   .ic .bdg.new { border-color: #d9534f; color: #c0392b; }
   .gift:not(.card) { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .inflow textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.7; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical; font-variant-numeric: tabular-nums; } .inflow textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .inflowF { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .inflowF[hidden] { display: none; } .inflowF .sp { flex: 1; }
   .gift .lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--ink2); cursor: pointer; }
   .gift .lnk:hover { color: var(--ink); text-decoration: underline; }
   .gift h2 .lnk { font-weight: inherit; font-size: inherit; color: inherit; }
@@ -729,7 +731,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.117';
+const APP_UI_VER = '3.118';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -1039,6 +1041,11 @@ const LOCAL = {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
     s.settings.reminders = s.settings.reminders || {};
     s.settings.reminders[acct] = remClean(list);
+  },
+  api_saveInflow(s, acct, text) {
+    if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
+    s.settings.inflow = s.settings.inflow || {};
+    s.settings.inflow[acct] = String(text || '').slice(0, INFLOW_MAX);
   },
   api_saveGifts(s, acct, text) {
     if (s.settings.accounts.indexOf(acct) < 0) throw new Error('找不到帳戶 ' + acct);
@@ -1394,7 +1401,7 @@ function scopeAcct(s, raw) {
   if (s.lab) s.lab = s.lab.filter(mine);
   if (s.docs) s.docs = s.docs.filter(mine);
   const st = s.settings || {};
-  ['notes', 'gifts', 'custody', 'reminders'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
+  ['notes', 'gifts', 'inflow', 'custody', 'reminders'].forEach(k => { if (st[k]) st[k] = st[k][A.acct] !== undefined ? { [A.acct]: st[k][A.acct] } : {}; });
   // 原幣模式的合計幣別只看這個帳戶的資產
   if (A.ccy === '原幣' || A.noFx) { const cs = [...new Set(s.assets.map(a => a.dccy))]; A.totCcy = cs.length === 1 ? cs[0] : 'USD'; }
   return s;
@@ -2852,7 +2859,7 @@ function vOverview() {
       ${gapHtml(a, sB.next, sS.next)}</div>`;
   });
   h += '</div>';
-  h += giftHtml();
+  h += inflowHtml() + giftHtml();
   view().innerHTML = h;
   nwWire();
 }
@@ -2875,6 +2882,22 @@ function giftSave(list, msg) {
     .sort((a, b) => (b.d || '').localeCompare(a.d || ''))
     .map(g => g.d + '｜' + g.f + '｜' + g.t).join('\n');
   call('api_saveGifts', [A.acct, txt], () => { toast(msg); render(); });
+}
+/** 年度資金入戶紀錄：每個帳戶一段自由文字（不計入資產）。還沒儲存的內容先記在這台瀏覽器，畫面更新或關掉都不會不見 */
+const INFLOW_MAX = 20000, inflowKey = () => 'ladder.inflowDraft.' + A.acct;
+const inflowSaved = () => String((A.raw.settings.inflow || {})[A.acct] || '');
+function inflowDraft(v) { try { if (v === undefined) return localStorage.getItem(inflowKey()); if (v === null) localStorage.removeItem(inflowKey()); else localStorage.setItem(inflowKey(), v); } catch (e) { /* 記不住也沒關係 */ } return null; }
+function inflowHtml() {
+  const sv = inflowSaved(), dr = inflowDraft(), v = dr === null ? sv : dr, dirty = v !== sv;
+  return `<div class="card mt inflow"><h2>年度資金入戶紀錄 <small class="muted" style="font-weight:400">備忘用，不計入資產</small></h2>
+    <textarea id="inflowT" maxlength="${INFLOW_MAX}" rows="${Math.min(24, Math.max(5, v.split('\n').length + 1))}" aria-label="年度資金入戶紀錄" placeholder="例如：&#10;2026 年&#10;1/15　薪資轉入　NT$100,000&#10;6/20　年終獎金　NT$200,000">${esc(v)}</textarea>
+    <div class="inflowF" id="inflowF"${dirty ? '' : ' hidden'}><span class="muted small">有修改還沒儲存</span><span class="sp"></span><button class="btn" data-act="inflowUndo">還原</button><button class="btn primary" data-act="inflowSave">儲存</button></div></div>`;
+}
+document.addEventListener('input', e => { const t = e.target; if (!t || t.id !== 'inflowT') return; const dirty = t.value !== inflowSaved(); inflowDraft(dirty ? t.value : null); $('inflowF').hidden = !dirty; if (t.scrollHeight > t.clientHeight) t.style.height = Math.min(560, t.scrollHeight + 4) + 'px'; });
+function inflowSave() {
+  if (verNewer('3.118', A.raw.ver)) return toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存。內容已暫存在這台裝置', true);
+  const v = $('inflowT').value, acct = A.acct;
+  call('api_saveInflow', [acct, v], () => { if (A.acct === acct) { if ($('inflowT') && $('inflowT').value !== v) inflowDraft($('inflowT').value); else inflowDraft(null); } toast('年度資金入戶紀錄已儲存'); render(); });
 }
 function giftHtml() {
   const list = giftList();
@@ -5703,6 +5726,9 @@ AI 依你的資料與公開資訊產生，可能有錯，不構成投資建議�
 搜尋市場消息⇒Searching market news
 分析中⇒Analyzing
 思考中⇒Thinking
+年度資金入戶紀錄⇒Yearly funds deposited
+有修改還沒儲存⇒Unsaved changes
+年度資金入戶紀錄已儲存⇒Deposit notes saved
 ▸ 獲贈紀錄⇒▸ Gifts received
 ▾ 獲贈紀錄⇒▾ Gifts received
 來自⇒From
@@ -6316,6 +6342,8 @@ document.addEventListener('click', e => {
     }
     case 'giftEdit': return openGiftEdit(+d.i);
     case 'giftDel': { const list = giftList(), g = list[+d.i]; if (!g) return; return confirmBox('刪除獲贈紀錄', esc([g.d, g.f, g.t].filter(Boolean).join('　')), '刪除', () => { list.splice(+d.i, 1); giftSave(list, '已刪除一筆獲贈紀錄'); }); }
+    case 'inflowSave': return inflowSave();
+    case 'inflowUndo': inflowDraft(null); return render();
     case 'saveNotes': return call('api_saveNotes', [A.acct, $('sNotes').value], () => toast(`「${A.acct}」的筆記已儲存`));
     case 'acctAdd': { const n = $('newAcct').value.trim(); if (!n) return toast('請輸入帳戶名稱', true); return call('api_addAccount', [n], () => { toast(`已新增帳戶「${n}」`); render(); }); }
     case 'acctUse': A.acct = d.a; setState(A.raw); if (A.sim) { A.sim.acct = A.acct; simLoad(); } return render();
