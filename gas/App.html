@@ -765,7 +765,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.145';
+const APP_UI_VER = '3.146';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2573,6 +2573,8 @@ function cfClean(map) {
     if (r !== null && r >= 0 && r <= 1000) x.rate = r; else if (a !== null && a >= 0) x.amt = a; if (m.length) x.m = m; if (t.off) x.off = true; if (Object.keys(x).length) o[k] = x; });
   return o;
 }
+/** 美股股息預扣稅 30%（假設不報稅退回）：配息率一律是稅前，金額一律是實領 */
+const US_WH = 0.3, cfNet = r => r.cat === '股票' && stockMkt(r.ra) === 2 ? 1 - US_WH : 1;
 const cfMap = () => (A.raw.settings.cashflow || {})[A.acct] || {};
 const ALLM = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 /** 股票配息（伺服器從 Yahoo 抓最近一年多的配息），每天最多抓一次，存在這台裝置 */
@@ -2617,10 +2619,10 @@ function cfRows(bs) {
   bs.rows.filter(r => !r.liab).forEach(r => {
     const o = cf[r.a.name] || {}, stock = r.cat === '股票', re = r.cat === '不動產', set = o.rate !== undefined || o.amt !== undefined; if (o.off) return;
     const d = stock && !isUsdc(r.ra) ? divYear(r.ra) : null; if (!re && !set && !d) return;
-    let yr = null, m = {}, auto = false;
-    if (o.rate !== undefined) yr = r.v === null ? null : r.v * o.rate / 100; else if (o.amt !== undefined) yr = T(o.amt, r.ra.ccy); else if (d) { yr = T(d.yr * r.q, d.ccy); auto = true; }
+    let yr = null, m = {}, auto = false; const net = cfNet(r);
+    if (o.rate !== undefined) yr = r.v === null ? null : r.v * o.rate / 100 * net; else if (o.amt !== undefined) yr = T(o.amt, r.ra.ccy); else if (d) { yr = T(d.yr * r.q, d.ccy); if (yr !== null) yr *= net; auto = true; }
     if (yr !== null) { if (o.m) m = spread(yr, o.m); else if (d) Object.keys(d.m).forEach(k => { m[k] = yr * d.m[k] / d.yr; }); else m = spread(yr, ALLM); }
-    out.push({ g: stock ? '股票配息' : re ? '不動產租金' : '其他', name: r.a.name, ic: r.a.name, sub: [stock ? `${earnQ(r.q)} ${unitOf(r.a.name)}` : r.v === null ? '' : `市值 ${fusd(r.v)}`], rate: o.rate !== undefined ? o.rate : yr !== null && r.v > 0 ? yr / r.v * 100 : null, yr: yr, m: m, auto: auto, act: `data-act="cfA" data-asset="${esc(r.a.name)}"` });
+    out.push({ g: stock ? '股票配息' : re ? '不動產租金' : '其他', name: r.a.name, ic: r.a.name, sub: [stock ? `${earnQ(r.q)} ${unitOf(r.a.name)}${net < 1 ? '・已扣 30% 稅' : ''}` : r.v === null ? '' : `市值 ${fusd(r.v)}`], rate: o.rate !== undefined ? o.rate : yr !== null && r.v > 0 ? yr / r.v * 100 / net : null, yr: yr, m: m, auto: auto, act: `data-act="cfA" data-asset="${esc(r.a.name)}"` });
   });
   return out.sort((a, b) => CF_G.indexOf(a.g) - CF_G.indexOf(b.g) || (b.yr || 0) - (a.yr || 0));
 }
@@ -2663,11 +2665,11 @@ function openCfCust(id, kind, j) {
 /** 依資產填（股票、不動產、其他）：年利率，或直接填金額（不動產填每月租金） */
 function openCfAsset(name) {
   const bs = balanceSheet(), r = bs.rows.find(x => x.a.name === name); if (!r) return;
-  const o = cfMap()[name] || {}, d = r.cat === '股票' ? divYear(r.ra) : null, re = r.cat === '不動產', ccy = r.ra.ccy, per = re ? 12 : 1, nat = r.vn, f2 = v => String(Math.round(v * 100) / 100);
-  const cur = o.rate !== undefined ? o.rate : o.amt !== undefined && nat ? o.amt / nat * 100 : null, amt = o.amt !== undefined ? o.amt : o.rate !== undefined && nat ? nat * o.rate / 100 : null;
+  const o = cfMap()[name] || {}, d = r.cat === '股票' ? divYear(r.ra) : null, re = r.cat === '不動產', ccy = r.ra.ccy, per = re ? 12 : 1, nat = r.vn, net = cfNet(r), f2 = v => String(Math.round(v * 100) / 100);
+  const cur = o.rate !== undefined ? o.rate : o.amt !== undefined && nat ? o.amt / nat * 100 / net : null, amt = o.amt !== undefined ? o.amt : o.rate !== undefined && nat ? nat * o.rate / 100 * net : null;
   let last = o.amt !== undefined ? 'amt' : 'rate'; const ms = new Set(o.m || (d ? Object.keys(d.m).map(Number) : re || amt !== null ? ALLM : [])), m0 = [...ms].sort().join(), auto = d ? fxConv(d.yr * r.q, d.ccy, ccy) : null;
-  modal(`<h3>${esc(name)}</h3>${d ? `<p class="muted small">最近一年配息約 ${tdMoney(auto, ccy)}${nat ? `，配息率 ${f2(auto / nat * 100)}%` : ''}。留空就用這個。</p>` : ''}
-    <div class="fg"><label>${re ? '年租金報酬率 %' : '年利率／配息率 %'}<input type="text" inputmode="decimal" id="cfR" value="${cur === null ? '' : f2(cur)}" autocomplete="off"></label><label>${re ? '每月租金' : '或一年金額'}（${esc(ccy)}）<input type="text" inputmode="decimal" id="cfV" value="${amt === null ? '' : f2(amt / per)}" autocomplete="off"></label></div>
+  modal(`<h3>${esc(name)}</h3>${d ? `<p class="muted small">最近一年配息約 ${tdMoney(auto, ccy)}${nat ? `，配息率 ${f2(auto / nat * 100)}%` : ''}${net < 1 ? `；扣 30% 預扣稅後實領約 ${tdMoney(auto * net, ccy)}` : ''}。留空就用這個。</p>` : ''}
+    <div class="fg"><label>${re ? '年租金報酬率 %' : net < 1 ? '配息率 %（稅前）' : '年利率／配息率 %'}<input type="text" inputmode="decimal" id="cfR" value="${cur === null ? '' : f2(cur)}" autocomplete="off"></label><label>${re ? '每月租金' : net < 1 ? '或一年實領' : '或一年金額'}（${esc(ccy)}）<input type="text" inputmode="decimal" id="cfV" value="${amt === null ? '' : f2(amt / per)}" autocomplete="off"></label></div>
     <div class="cfml">大約哪幾個月拿到</div><div id="cfMP">${cfMonPick(ms)}</div>
     <div class="foot">${cfRows(bs).some(x => x.act.indexOf(`data-asset="${esc(name)}"`) >= 0) ? '<button class="btn danger" data-m="off">不列入</button><span style="flex:1"></span>' : ''}<button class="btn" data-m="close">取消</button><button class="btn primary" data-m="ok">儲存</button></div>`, act => {
     if (/^(mall|mon:)/.test(act)) return cfMonAct(act, ms);
@@ -2683,8 +2685,8 @@ function openCfAsset(name) {
     if (cfOld()) return; closeModal(); call('api_saveCashflow', [A.acct, cfClean(all)], () => { toast(act === 'off' ? '已移除，可按「＋ 新增項目」加回來' : '已儲存'); render(); });
   });
   if (!nat) return;
-  $('cfR').addEventListener('input', () => { last = 'rate'; const v = num($('cfR').value); $('cfV').value = v === null ? '' : f2(nat * v / 100 / per); });
-  $('cfV').addEventListener('input', () => { last = 'amt'; const v = num($('cfV').value); $('cfR').value = v === null ? '' : f2(v * per / nat * 100); });
+  $('cfR').addEventListener('input', () => { last = 'rate'; const v = num($('cfR').value); $('cfV').value = v === null ? '' : f2(nat * v / 100 * net / per); });
+  $('cfV').addEventListener('input', () => { last = 'amt'; const v = num($('cfV').value); $('cfR').value = v === null ? '' : f2(v * per / nat * 100 / net); });
 }
 function openCfAdd() {
   const bs = balanceSheet(), used = cfRows(bs).map(r => r.act), l = bs.rows.filter(r => !r.liab && !used.some(a => a.indexOf(`data-asset="${esc(r.a.name)}"`) >= 0));
