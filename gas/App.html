@@ -166,6 +166,10 @@
   .cms { display: grid; gap: 8px; } .cmh { display: flex; align-items: center; gap: 6px; padding: 0 0 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
   .cmh .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; } .cms.cmsE .cmh { border-bottom-style: dashed; color: var(--ink2); }
   .cmr { display: grid; grid-template-columns: minmax(0,1fr) 200px 104px auto; gap: 6px; align-items: center; padding: 2px 0 8px; border-bottom: 1px solid var(--line2); }
+  .flg { display: inline-block; width: 1.5em; height: 1em; flex: none; vertical-align: -.12em; margin-right: 5px; }
+  .ctag .flg { width: 15px; height: 10px; vertical-align: -1px; margin-right: 4px; }
+  .lcb { display: flex; align-items: center; width: 100%; min-height: 32px; font: inherit; font-size: 13px; color: var(--ink); text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: #fff; cursor: pointer; } .lcb span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lcb i { font-style: normal; font-size: 11px; color: var(--ink2); margin-left: 6px; } .lcb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .lcl { grid-column: 1 / -1; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line2); border-radius: 8px; } .lcl button { display: inline-flex; align-items: center; }
   .cmr textarea { grid-column: 1 / 4; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: #fff; resize: vertical; min-height: 32px; line-height: 1.45; width: 100%; box-sizing: border-box; overflow-y: auto; }
   .cmr.ask .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
   .bs .eyeb { display: inline-flex; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; color: var(--ink2); }
@@ -488,7 +492,7 @@
     .bs th:nth-child(2), .bs td:nth-child(2), .bs th:nth-child(3), .bs td:nth-child(3), .bs th:nth-child(5), .bs td:nth-child(5) { display: none; }
     .bs table { min-width: 0; width: 100%; }
     .alert.rem .remt { max-width: 26ch; } .rmr.off { grid-template-columns: 1fr; } .rmr.off .rmb { justify-content: flex-end; }
-    .cmr { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; } .cmr input[data-k="name"] { grid-column: 1 / 3; grid-row: 1; } .cmr .cmb { grid-column: 3; grid-row: 1; } .cmr select[data-k="loc"] { grid-column: 1 / 3; grid-row: 2; } .cmr select[data-k="type"] { grid-column: 3; grid-row: 2; width: 92px; } .cmr textarea, .cmr .cmnh { grid-column: 1 / 3; grid-row: 3; } .cmr .cmnt { grid-column: 3; grid-row: 3; } .cmr .cmu { grid-row: 4; }
+    .cmr { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; } .cmr input[data-k="name"] { grid-column: 1 / 3; grid-row: 1; } .cmr .cmb { grid-column: 3; grid-row: 1; } .cmr .lcb { grid-column: 1 / 3; grid-row: 2; } .cmr .lcl { grid-row: 3; } .cmr.lo > textarea, .cmr.lo > .cmnh, .cmr.lo > .cmnt { grid-row: 4 !important; } .cmr select[data-k="type"] { grid-column: 3; grid-row: 2; width: 92px; } .cmr textarea, .cmr .cmnh { grid-column: 1 / 3; grid-row: 3; } .cmr .cmnt { grid-column: 3; grid-row: 3; } .cmr .cmu { grid-row: 4; }
     .cmr.gone .cmb, .cmr.ask .cmb { grid-column: 2; grid-row: 1; } .cmr.ask .cmb { grid-column: 1 / -1; grid-row: 2; } .cmh .btn { padding-left: 8px; padding-right: 8px; }
     .alr { grid-template-columns: minmax(0,1fr) auto auto; } .alr .alS { grid-column: 1 / -1; }
     .bs h2 { flex-wrap: wrap; row-gap: 6px; }
@@ -727,7 +731,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.122';
+const APP_UI_VER = '3.123';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2142,17 +2146,28 @@ function bsHtml(bs) {
 // ── 保管處（銀行、券商、交易所、錢包）：每個帳戶一份清單＋各資產放在哪裡多少（分配表）。持倉總數照舊由基準與交易算 ──
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '其他'];
 const CUST_LOCS = [['TW', 'TW 台灣'], ['CN', 'CN 中國'], ['HK', 'HK 香港'], ['US', 'US 美國'], ['JP', 'JP 日本'], ['SG', 'SG 新加坡'], ['CHAIN', 'On-chain（去中心化）'], ['ONLINE', 'Online（中心化網路服務）']];
-/** 國旗 emoji。有些系統畫不出來（例如 Windows 只顯示兩個字母），所以先試畫一次看有沒有顏色，沒有就不加 */
-const flagCache = {};
-function locFlag(code) {
-  if (!/^[A-Z]{2}$/.test(code || '')) return '';
-  if (flagCache[code] !== undefined) return flagCache[code];
-  const f = String.fromCodePoint(...[...code].map(x => 0x1F1E6 + x.charCodeAt(0) - 65)); let ok = false;
-  try { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d', { willReadFrequently: true }); x.font = '22px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textBaseline = 'top'; x.fillStyle = '#000'; x.fillText(f, 1, 3);
-    const d = x.getImageData(0, 0, 32, 32).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++; ok = n > 20; } catch (e) { ok = false; }
-  return flagCache[code] = ok ? f + ' ' : '';
-}
-const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || locFlag(c.loc) + c.loc) : '';
+/** 所在地旗幟：自己畫的 SVG（3:2），不靠系統的 emoji，任何裝置都一樣 */
+const FLAG_SVG = (() => {
+  const n = v => +v.toFixed(3), pt = (x, y, r, d) => n(x + r * Math.sin(d * Math.PI / 180)) + ',' + n(y - r * Math.cos(d * Math.PI / 180));
+  const star = (x, y, r, rot, fill) => `<polygon fill="${fill}" points="${Array.from({ length: 10 }, (_, i) => pt(x, y, i % 2 ? r * 0.382 : r, rot + i * 36)).join(' ')}"/>`;
+  const bg = c => `<rect width="30" height="20" fill="${c}"/>`, rep = (k, f) => Array.from({ length: k }, (_, i) => f(i)).join('');
+  // 小星的一角指向大星中心
+  const cn = [[10, 2], [12, 4], [12, 7], [10, 9]].map(p => star(p[0], p[1], 1, Math.atan2(5 - p[0], p[1] - 5) * 180 / Math.PI, '#ffde00')).join('');
+  const petal = i => `<g transform="rotate(${i * 72} 15 10)"><path fill="#fff" d="M15 9.6C12.6 8.6 11.7 6.6 12.6 4.9 13.3 3.6 15 3.3 16.4 4.1 15.7 4.5 15.6 5.2 16.2 5.7 17 6.5 16.6 8.4 15 9.6Z"/><path fill="none" stroke="#de2910" stroke-width=".28" d="M14.9 9.1C13.9 8.2 13.6 7.1 14 6"/>${star(14.1, 5.6, 0.62, 0, '#de2910')}</g>`;
+  const g = {
+    TW: bg('#fe0000') + '<rect width="15" height="10" fill="#000095"/>' + `<polygon fill="#fff" points="${rep(24, i => pt(7.5, 5, i % 2 ? 2.15 : 3.75, i * 15) + ' ')}"/><circle cx="7.5" cy="5" r="2.13" fill="#000095"/><circle cx="7.5" cy="5" r="1.875" fill="#fff"/>`,
+    CN: bg('#de2910') + star(5, 5, 3, 0, '#ffde00') + cn,
+    HK: bg('#de2910') + rep(5, petal),
+    US: bg('#fff') + rep(7, i => `<rect y="${n(i * 40 / 13)}" width="30" height="${n(20 / 13)}" fill="#b22234"/>`) + `<rect width="12" height="${n(140 / 13)}" fill="#3c3b6e"/>` + rep(9, r => rep(r % 2 ? 5 : 6, c => star(n((r % 2 ? 2 : 1) + c * 2), n((r + 1) * 14 / 13), 0.62, 0, '#fff'))),
+    JP: bg('#fff') + '<circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+    SG: bg('#fff') + '<rect width="30" height="10" fill="#ee2536"/><circle cx="6.4" cy="5" r="3.7" fill="#fff"/><circle cx="8.1" cy="5" r="3.7" fill="#ee2536"/>' + rep(5, i => { const q = pt(9.3, 5.1, 1.9, i * 72).split(','); return star(+q[0], +q[1], 0.75, 0, '#fff'); })
+  };
+  Object.keys(g).forEach(k => { g[k] = `<svg class="flg" viewBox="0 0 30 20" aria-hidden="true">${g[k]}<rect x=".5" y=".5" width="29" height="19" fill="none" stroke="#000" stroke-opacity=".16"/></svg>`; });
+  return g;
+})();
+const locFlag = code => FLAG_SVG[code] || '';
+const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || c.loc) : '';
+const custLocHtml = c => `<span class="ctag">${locFlag(c.loc)}${esc(custLocTag(c))}</span>`;
 const CUST_NOTE_MAX = 5000;
 /** keccak-256（以太坊用的版本），輸入 ASCII 字串、輸出 hex；只用來做 EIP-55 地址大小寫校驗 */
 function keccak256Hex(str) {
@@ -2372,7 +2387,7 @@ function custBsHtml(bs) {
     if (!open) return;
     x.gs.forEach(g => {
       const k2 = 'cust:' + g.c.id, o2 = !closed.has(k2);
-      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` <span class="ctag">${esc(custLocTag(g.c))}</span>` : ''} <small class="muted">${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
+      h += `<tr class="cu" data-act="bsCat" data-cat="${esc(k2)}"><td class="l">${esc(g.c.name)}${custLocTag(g.c) ? ` ${custLocHtml(g.c)}` : ''} <small class="muted">${o2 ? '▾' : '▸'}</small>${g.c.note && !g.c.hideNote ? ` <small class="bsnote cnote" title="${esc(g.c.note)}">${esc(g.c.note.split('\n')[0])}</small>` : ''}${(WALLET_CHAINS[g.c.type] || []).filter(ch => g.c[WCHAINS[ch].k]).map(ch => { const a = g.c[WCHAINS[ch].k]; return `<span class="cwx"><b class="cwt">${WCHAINS[ch].tag}</b><code title="${esc(a)}">${ethShort(a)}</code><button class="lnk" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'lnk')}</span>`; }).join('')}</td>${valTd(g.v)}</tr>`;
       if (o2) [false, true].forEach(vt => g.rows.filter(r => inVault(g.c, r.r.a.name) === vt).forEach(r => { h += itemRow(r, true, false, vt); }));
     });
   });
@@ -2412,7 +2427,7 @@ function vCustody() {
     const ads = (WALLET_CHAINS[c.type] || []).filter(ch => c[WCHAINS[ch].k]).map(ch => { const a = c[WCHAINS[ch].k]; return `<div class="cca"><div><b>${WCHAINS[ch].tag}</b><code>${esc(a)}</code></div><div class="ccl"><button class="btn sm" data-act="cpAddr" data-v="${esc(a)}">複製</button>${chainLinksHtml(ch, a, 'btn sm')}</div></div>`; }).join('');
     const bi = bankInfo(c), dc = docsOf(c), lk = linksOf(c), st = stashOf(c), tap = bi.length + dc.length + lk.length + st.length > 0, op = tap && bankOpen.has(c.id);
     const bank = op ? `<dl class="ccb" data-act="noop">${bi.map(f => `<div><dt>${f[1]}</dt><dd>${esc(f[2])}</dd>${f[3] ? `<button class="btn sm" data-act="cpBank" data-id="${esc(c.id)}" data-v="${f[0]}">複製</button>` : ''}</div>`).join('')}${st.map(f => { const on = stashSeen.has(c.id + '|' + f[0]); return `<div class="sth"><dt>${f[1]}</dt><dd>${on ? esc(c[f[0]]) : STASH_MASK}</dd><button class="lnk" data-act="stash" data-id="${esc(c.id)}" data-v="${f[0]}" aria-label="${on ? '隱藏' : '顯示'} ${f[1]} 存放處">${on ? '隱藏' : '顯示'}</button></div>`; }).join('')}${dc.length + lk.length ? `<div class="dcs"><dt>文件</dt><dd>${dc.map(d => `<button class="dcl" data-act="docOpen" data-id="${esc(d.id)}">${esc(d.name)} <small>${docSize(d.size)}</small></button>`).join('')}${lk.map(l => `<a class="dcl" href="${esc(linkUrl(l.url))}" target="_blank" rel="noopener noreferrer" data-act="ext">${esc(l.name || linkHost(l.url))} <small>↗ ${esc(linkHost(l.url))}</small></a>`).join('')}</dd></div>` : ''}</dl>` : '';
-    return `<article class="card ccd${tap ? ' tap' : ''}"${tap ? ` data-act="custBank" data-id="${esc(c.id)}"` : ''}><header><h3>${tap ? `<button class="ccx" data-act="custBank" data-id="${esc(c.id)}" aria-expanded="${!!op}" title="${op ? '收起' : '顯示'}詳細資料與文件">${esc(c.name)} <small>${op ? '▾' : '▸'}</small></button>` : esc(c.name)}</h3>${custLocTag(c) ? `<span class="ctag">${esc(custLocTag(c))}</span>` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
+    return `<article class="card ccd${tap ? ' tap' : ''}"${tap ? ` data-act="custBank" data-id="${esc(c.id)}"` : ''}><header><h3>${tap ? `<button class="ccx" data-act="custBank" data-id="${esc(c.id)}" aria-expanded="${!!op}" title="${op ? '收起' : '顯示'}詳細資料與文件">${esc(c.name)} <small>${op ? '▾' : '▸'}</small></button>` : esc(c.name)}</h3>${custLocTag(c) ? `${custLocHtml(c)}` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
       <div class="ccv"><b>${fusd(g ? g.v : 0)}</b> <span class="muted small">占總資產 ${pctOf(g ? g.v : 0)}</span></div>
       ${bank}${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
       ${g ? (nv.length ? `<div class="ccr">${rows(nv)}</div>` : '') + (vt.length ? `<div class="ccvt"><div class="h"><b>保險櫃</b><span>${fusd(vt.reduce((a, x) => a + (x.v || 0), 0))}</span></div>${rows(vt)}</div>` : '') : '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
@@ -2471,16 +2486,20 @@ function openCustMgr(after, o) {
     if (stAsk.has(kk)) { const del = stAsk.get(kk) === 'd'; return `<div class="dcr ask"><span>${del ? `確定刪除「${f[1]}」的存放處？刪除後這裡不會留下紀錄，之後可能找不到東西放在哪裡。` : `確定修改「${f[1]}」的存放處？請先確認東西真的換了地方。`}</span>${b('sn', del ? '不要刪' : '不要改')}${b('sy', del ? '刪除' : '我要修改', true)}</div>`; }
     if (sv && !stOpen.has(kk)) return c[k] ? `<div class="dcr"><b>${f[1]}</b><span>${stShow.has(kk) ? esc(sv) : STASH_MASK}</span>${b('ss', stShow.has(kk) ? '隱藏' : '顯示')}${b('se', '修改')}${b('sd', '刪除', true)}</div>` : `<div class="dcr"><b>${f[1]}</b><span class="muted">已標記刪除，按「儲存」後才會真的刪除</span>${b('su', '復原')}</div>`;
     return `<div class="dcr stn"><b>${f[1]}</b><input type="text" data-i="${i}" data-k="${k}" value="${esc(c[k] || '')}" maxlength="300" placeholder="放在哪裡（選填）" autocomplete="off" spellcheck="false">${sv ? b('su', '取消修改') : ''}</div>`; }).join('')}<small class="muted">只寫放在哪裡，不要寫助記詞或金鑰的內容</small></div>`;
-  const locOpts = c => `<option value="">所在地（未設定）</option>${CUST_LOCS.map(l => `<option value="${l[0]}"${l[0] === c.loc ? ' selected' : ''}>${locFlag(l[0])}${esc(l[1])}</option>`).join('')}`;
+  // 所在地：按鈕＋展開的選項（原生下拉選單放不了旗幟圖）
+  let locOpen = '';
+  const locName = v => { const l = CUST_LOCS.find(x => x[0] === v); return l ? locFlag(l[0]) + `<span>${esc(l[1])}</span>` : '<span class="muted">所在地（未設定）</span>'; };
+  const locPick = (c, i) => `<div class="cvl lcl" role="group" aria-label="所在地">${CUST_LOCS.map(l => `<button type="button" class="${l[0] === c.loc ? 'on' : ''}" data-m="lv:${i}:${l[0]}" aria-pressed="${l[0] === c.loc}">${locFlag(l[0])}<span>${esc(l[1])}</span></button>`).join('')}<button type="button" class="${c.loc ? '' : 'on'}" data-m="lv:${i}:" aria-pressed="${!c.loc}">未設定</button></div>`;
   const rowHtml = (i, k) => {
     const c = list[i], nm = esc(c.name || '（未命名）');
     if (gone.has(c.id)) return `<div class="cmr gone"><span class="cmn"><s>${nm}</s> <small class="muted">已標記刪除，按「儲存」後才會真的刪除</small></span><span class="cmb"><button class="btn sm" data-m="undo:${i}">復原</button></span></div>`;
     if (asking.has(c.id)) return `<div class="cmr ask"><div class="cmw">確定要刪除「${nm}」嗎？${impact(c.id)}</div><span class="cmb"><button class="btn sm" data-m="no:${i}">不要刪</button><button class="btn sm danger" data-m="yes:${i}">刪除</button></span></div>`;
     const u = usedBy(c.id);
-    return `<div class="cmr"><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="名稱，例如 台新銀行、Ledger" maxlength="40">
-      <select data-i="${i}" data-k="loc" title="所在地">${locOpts(c)}</select>
+    return `<div class="cmr${locOpen === c.id ? ' lo' : ''}"><input type="text" data-i="${i}" data-k="name" value="${esc(c.name)}" placeholder="名稱，例如 台新銀行、Ledger" maxlength="40">
+      <button type="button" class="lcb" data-m="lo:${i}" title="所在地" aria-expanded="${locOpen === c.id}">${locName(c.loc)}<i>${locOpen === c.id ? '▴' : '▾'}</i></button>
       <select data-i="${i}" data-k="type" title="類別（改了會移到那一區）">${CUST_TYPES.map(t => `<option${t === c.type ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <span class="cmb">${only ? '' : `<button class="btn sm" data-m="up:${i}" ${k ? '' : 'disabled'} title="上移">↑</button>`}${o.add ? '' : `<button class="btn sm danger" data-m="del:${i}">刪除</button>`}</span>
+      ${locOpen === c.id ? locPick(c, i) : ''}
       ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${c.type === '銀行' ? bankEdit(c, i) : ''}
       ${c.type === '冷錢包' ? stashEdit(c, i) : ''}
@@ -2529,6 +2548,8 @@ function openCustMgr(after, o) {
       if (m === 'u') { stOpen.delete(q); c[k] = savedS[q]; }
       if (m === 'y') { if (stAsk.get(q) === 'd') { c[k] = ''; stShow.delete(q); } else stOpen.add(q); const ed = stOpen.has(q); stAsk.delete(q); draw(); if (ed) { const el = $('cmL').querySelector(`input[data-i="${i}"][data-k="${k}"]`); if (el) el.focus(); } return; }
       return draw(); }
+    if (/^lo:/.test(act)) { locOpen = locOpen === c.id ? '' : c.id; return draw(); }
+    if (/^lv:/.test(act)) { c.loc = act.split(':')[2]; locOpen = ''; draw(); const el = $('cmL').querySelector(`[data-m="lo:${i}"]`); if (el) el.focus(); return; }
     if (/^la:/.test(act)) { c.links = (c.links || []).concat({ name: '', url: '' }); draw(); const el = $('cmL').querySelector(`[data-lk="${i}:${c.links.length - 1}:url"]`); if (el) el.focus(); return; }
     if (/^lx:/.test(act)) { const j = +act.split(':')[2]; c.links = c.links.filter((x, k) => k !== j); return draw(); }
     if (/^dd:/.test(act)) { docAsk.add(act.split(':')[2]); return draw(); }
