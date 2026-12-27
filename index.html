@@ -185,9 +185,11 @@
   .bs .custEmpty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; text-align: center; margin: -6px 0 18px; }
   .cfk { display: flex; gap: 32px; margin: 2px 0 10px; } .cfk small { display: block; font-size: 12px; color: var(--ink2); } .cfk b { font-size: 20px; font-variant-numeric: tabular-nums; }
   .cfm { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; height: 150px; margin: 0 0 14px; } .cfm > div { display: grid; grid-template-rows: 16px minmax(0, 1fr) 18px; min-width: 0; text-align: center; } .cfm span { font-size: 11px; color: var(--ink2); white-space: nowrap; } .cfm i { align-self: end; justify-self: center; width: 60%; max-width: 40px; background: #3b6fd8; border-radius: 4px 4px 0 0; } .cfm em { font-style: normal; font-size: 11.5px; color: var(--ink2); border-top: 1px solid var(--line); padding-top: 2px; } .cfm u { text-decoration: none; } .cfm .now em { color: var(--ink); font-weight: 650; }
-  .cfr { display: grid; grid-template-columns: minmax(0, 1fr) 120px 190px 130px; gap: 12px; align-items: center; width: 100%; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line2); background: none; font: inherit; font-size: 13.5px; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; } button.cfr:hover { background: var(--surface); } .cfr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } .cfr.hd { cursor: default; font-size: 12px; color: var(--ink2); } .cfr.hd b { font-weight: 500; }
-  .cfr .n { overflow-wrap: anywhere; } .cfr .n small { color: var(--muted); margin-left: 4px; } .cfr .p, .cfr .v { text-align: right; } .cfr .w { color: var(--ink2); font-size: 12.5px; padding-left: 20px; } .cfr .p i { font-style: normal; color: var(--accent-ink); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 12.5px; background: #fff; }
-  .cfg { display: flex; justify-content: space-between; padding: 7px 6px; background: var(--surface); font-size: 12.5px; font-weight: 650; color: var(--ink2); font-variant-numeric: tabular-nums; } .cfn { margin: 8px 0 0; }
+  .cft { columns: 2 440px; column-gap: 16px; }
+  .cfg { break-inside: avoid; margin: 0 0 16px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); } .cfg header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); } .cfg header .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; } .cfg h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 650; } .cfg header b { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .cfr { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 14px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; } .cfr + .cfr { border-top: 1px solid var(--line2); } .cfr:hover { background: var(--surface); } .cfr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cfr .n { flex: 1; min-width: 0; overflow-wrap: anywhere; } .cfr b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; } .cfr small { display: block; font-size: 12px; line-height: 1.45; color: var(--ink2); } .cfr small i { font-style: normal; color: var(--muted); }
+  .cfr .p { flex: none; width: 58px; text-align: right; font-size: 14px; } .cfr .v { flex: none; width: 128px; text-align: right; } .cfr .fill { flex: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 14px; font-size: 13px; color: var(--accent-ink); background: #fff; } .cfn { margin: 0; }
   .cfml { font-size: 12.5px; color: var(--ink2); margin: 12px 0 6px; } .cfmp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .cfmp button { font: inherit; font-size: 13px; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; } .cfmp button:first-child { grid-column: 1 / -1; } .cfmp button.on { background: var(--ink); border-color: var(--ink); color: #fff; } .cfmp button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .fia + .fia { margin-top: 14px; }
   .hbl { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 12px; color: var(--ink2); } .hbl span { display: inline-flex; align-items: center; gap: 6px; } .hbl i { width: 10px; height: 10px; border-radius: 3px; }
@@ -661,7 +663,7 @@
     .tde { grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr); } .tde .k-amt { grid-column: 2 / -1; } .tde .k-start { grid-column: 1 / 3; } .tde .k-n { grid-column: 1 / 3; } .tde .k-rate { grid-column: 3; grid-row: 2; } .tde > .btn { justify-self: end; }
     .ine, .ine.mme { grid-template-columns: 84px minmax(0, 1fr) auto; } .ine.mme { grid-template-columns: 78px minmax(0, 1fr) 84px; } .ine.eae { grid-template-columns: 104px minmax(0, 1fr) 84px; } .ine.mme > .btn { grid-column: 3; grid-row: 4; justify-self: end; } .ine.mme > .mma { grid-row: 3; } .ine.mme > .tdi { grid-column: 1 / 3; grid-row: 4; align-self: center; } .ine .k-name { grid-column: 1 / -1; }
     .cfm { gap: 3px; height: 118px; } .cfm span { font-size: 9.5px; } .cfm u { display: none; } .cfm i { width: 70%; } .cfk { margin-bottom: 6px; } .cfk b { font-size: 18px; }
-    .cfr { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 7px 4px; font-size: 13px; } .cfr.hd { display: none; } .cfr .n { grid-column: 1; } .cfr .v { grid-column: 2; grid-row: 1; } .cfr .w { grid-column: 1; grid-row: 2; font-size: 12px; padding-left: 0; } .cfr .p { grid-column: 2; grid-row: 2; font-size: 12px; color: var(--ink2); }
+    .cfg { margin-bottom: 10px; } .cfr { padding: 8px 12px; gap: 8px; } .cfr .p { width: 48px; font-size: 13px; } .cfr .v { width: 104px; }
     .sts .dcr { flex-wrap: wrap; } .sts .dcr.ask > span { flex: 1 1 100%; } .sts .dcr > b { flex-basis: 84px; }
     .dcr.dlk { flex-wrap: wrap; } .cmr .dcr.dlk input[type=text] { flex: 1 1 60%; } .cmr .dcr.dlk input[type=url] { flex: 1 1 100%; order: 3; font-size: 16px; }
     .giftadd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .giftadd #gfT, .giftadd .btn { grid-column: 1 / -1; } .giftadd .btn { justify-content: center; text-align: center; }
@@ -769,7 +771,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.140';
+const APP_UI_VER = '3.141';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2606,6 +2608,7 @@ function tdFlow(t) {
   return { m: m, yr: yr, int: i1.int };
 }
 const CF_G = ['定存', '保險', '貨幣基金', '生息', '股票配息', '不動產租金', '其他'];
+const CF_C = { '定存': '#4caf7a', '保險': '#6f8f2f', '貨幣基金': '#22a8a0', '生息': '#e3a03a', '股票配息': '#3b6fd8', '不動產租金': '#a3544a', '其他': '#9aa3b2' };
 /** 每列：{ g 分組, name, sub, rate（% 或 null）, yr 一年約多少（顯示幣別；null＝還沒填）, m { 月: 金額 }, act, far } */
 function cfRows(bs) {
   const out = [], G = {}, cf = cfMap(), spread = (yr, ms) => { const o = {}; ms.forEach(k => { o[k] = yr / ms.length; }); return o; }, T = (v, c) => fxConv(v, c, A.totCcy);
@@ -2613,10 +2616,10 @@ function cfRows(bs) {
   custGroups(bs).groups.forEach(g => { G[g.c.id] = g; });
   custOf().list.forEach(c => {
     const g = G[c.id], ed = (k, j) => `data-act="cfC" data-id="${esc(c.id)}" data-k="${k}" data-j="${j}"`;
-    tdOf(c).forEach(t => { const f = tdFlow(t); out.push({ g: '定存', name: `${c.name} ${tdMoney(t.amt, t.ccy)}`, sub: tdTerm(t), rate: t.rate, yr: T(f.yr, t.ccy), m: scale(f.m, t.ccy), far: f.far ? `${f.far.slice(0, 7)} 到期領 ${tdMoney(f.int, t.ccy)}` : '', act: `data-act="tdGo" data-id="${esc(c.id)}"` }); });
-    insOf(c).forEach((t, j) => { const yr = t.rate === undefined ? null : T(t.val * t.rate / 100, t.ccy); out.push({ g: '保險', name: t.name || '保險', sub: `${c.name} ${tdMoney(t.val, t.ccy)}`, rate: t.rate === undefined ? null : t.rate, yr: yr, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('ins', j) }); });
-    mmfOf(c, g).forEach((t, j) => { const yr = t.rate === null ? null : T(t.val * t.rate / 100, t.ccy); out.push({ g: '貨幣基金', name: t.name || '貨幣基金', sub: `${c.name} ${tdMoney(t.val, t.ccy)}`, rate: t.rate, yr: yr, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('mmf', j) }); });
-    earnOf(c, g).forEach((t, j) => { const yr = t.px === null ? null : t.qty * t.px * t.rate / 100; out.push({ g: '生息', name: t.asset + (t.name ? ' ' + t.name : ''), sub: `${c.name} ${earnQ(t.qty)} ${unitOf(t.asset)}`, rate: t.rate, yr: yr, noPx: t.px === null, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('earn', j) }); });
+    tdOf(c).forEach(t => { const f = tdFlow(t); out.push({ g: '定存', name: c.name, sub: [tdMoney(t.amt, t.ccy), tdTerm(t)], rate: t.rate, yr: T(f.yr, t.ccy), m: scale(f.m, t.ccy), far: f.far ? `${f.far.slice(0, 7)} 到期領 ${tdMoney(f.int, t.ccy)}` : '', act: `data-act="tdGo" data-id="${esc(c.id)}"` }); });
+    insOf(c).forEach((t, j) => { const yr = t.rate === undefined ? null : T(t.val * t.rate / 100, t.ccy); out.push({ g: '保險', name: t.name || '保險', sub: [c.name, tdMoney(t.val, t.ccy)], rate: t.rate === undefined ? null : t.rate, yr: yr, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('ins', j) }); });
+    mmfOf(c, g).forEach((t, j) => { const yr = t.rate === null ? null : T(t.val * t.rate / 100, t.ccy); out.push({ g: '貨幣基金', name: t.name || c.name, sub: [t.name ? c.name : '', tdMoney(t.val, t.ccy)], rate: t.rate, yr: yr, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('mmf', j) }); });
+    earnOf(c, g).forEach((t, j) => { const yr = t.px === null ? null : t.qty * t.px * t.rate / 100; out.push({ g: '生息', name: t.asset, ic: t.asset, sub: [t.name, c.name, `${earnQ(t.qty)} ${unitOf(t.asset)}`], rate: t.rate, yr: yr, noPx: t.px === null, m: yr === null ? {} : spread(yr, t.m || ALLM), act: ed('earn', j) }); });
   });
   bs.rows.filter(r => !r.liab).forEach(r => {
     const o = cf[r.a.name] || {}, stock = r.cat === '股票', re = r.cat === '不動產', set = o.rate !== undefined || o.amt !== undefined; if (o.off) return;
@@ -2624,7 +2627,7 @@ function cfRows(bs) {
     let yr = null, m = {}, auto = false;
     if (o.rate !== undefined) yr = r.v === null ? null : r.v * o.rate / 100; else if (o.amt !== undefined) yr = T(o.amt, r.ra.ccy); else if (d) { yr = T(d.yr * r.q, d.ccy); auto = true; }
     if (yr !== null) { if (o.m) m = spread(yr, o.m); else if (d) Object.keys(d.m).forEach(k => { m[k] = yr * d.m[k] / d.yr; }); else m = spread(yr, ALLM); }
-    out.push({ g: stock ? '股票配息' : re ? '不動產租金' : '其他', name: r.a.name, sub: '', rate: o.rate !== undefined ? o.rate : yr !== null && r.v > 0 ? yr / r.v * 100 : null, yr: yr, m: m, auto: auto, act: `data-act="cfA" data-asset="${esc(r.a.name)}"` });
+    out.push({ g: stock ? '股票配息' : re ? '不動產租金' : '其他', name: r.a.name, ic: r.a.name, sub: [stock ? `${earnQ(r.q)} ${unitOf(r.a.name)}` : r.v === null ? '' : `市值 ${fusd(r.v)}`], rate: o.rate !== undefined ? o.rate : yr !== null && r.v > 0 ? yr / r.v * 100 : null, yr: yr, m: m, auto: auto, act: `data-act="cfA" data-asset="${esc(r.a.name)}"` });
   });
   return out.sort((a, b) => CF_G.indexOf(a.g) - CF_G.indexOf(b.g) || (b.yr || 0) - (a.yr || 0));
 }
@@ -2633,11 +2636,12 @@ const cfShort = v => { const a = Math.abs(v); return a >= 1e8 ? (v / 1e8).toFixe
 function cfHtml(bs) {
   const rows = cfRows(bs), tot = sum(rows, r => r.yr || 0), mon = ALLM.map(k => sum(rows, r => r.m[k] || 0)), mx = Math.max.apply(null, mon), now = new Date().getMonth();
   const bad = divWant(bs).filter(r => { const d = DIV.data[divKey(r.ra)]; return d && d.err && d.err !== '沒有代碼' && !d.d && !cfMap()[r.a.name]; }).map(r => r.a.name);
-  const line = r => `<button class="cfr" ${r.act}><span class="n">${esc(r.name)}${r.sub ? ` <small>${esc(r.sub)}</small>` : ''}</span><span class="p">${r.rate === null ? (r.yr === null && !r.noPx ? '<i>填寫</i>' : '—') : (Math.round(r.rate * 100) / 100) + '%'}</span><span class="w">${r.far ? esc(r.far) : cfMon(r.m)}</span><b class="v">${r.far ? '—' : r.yr === null ? '—' : fusd(r.yr)}</b></button>`;
+  const line = r => { const none = r.rate === null && r.yr === null && !r.noPx;
+    return `<button class="cfr" ${r.act}>${r.ic ? logo(r.ic, 24) : ''}<span class="n"><b>${esc(r.name)}</b><small>${r.sub.filter(Boolean).map(esc).join('<i>・</i>')}</small></span>${none ? '<span class="fill">填寫</span>' : `<span class="p">${r.rate === null ? '—' : (Math.round(r.rate * 100) / 100) + '%'}</span><span class="v"><b>${r.far || r.yr === null ? '—' : fusd(r.yr)}</b><small>${r.far ? esc(r.far) : cfMon(r.m)}</small></span>`}</button>`; };
   return `<div class="card mt cf" id="cfBox"><h2>現金流量 <small class="muted">以 ${esc(A.totCcy)} 計</small><span class="sp"></span><button class="btn sm" data-act="cfAdd">＋ 新增項目</button></h2>
     <div class="cfk"><div><small>預估一年</small><b>${fusd(tot)}</b></div><div><small>平均每月</small><b>${fusd(tot / 12)}</b></div></div>
     ${tot > 0 ? `<div class="cfm" role="img" aria-label="各月份預估收入">${mon.map((v, i) => `<div class="${i === now ? 'now' : ''}" title="${i + 1} 月 ${fusd(v)}"><span>${cfShort(v)}</span><i style="height:${mx ? (v / mx * 100).toFixed(1) : 0}%"></i><em>${i + 1}<u>月</u></em></div>`).join('')}</div>` : ''}
-    ${rows.length ? `<div class="cft"><div class="cfr hd"><span class="n">項目</span><span class="p">年利率／配息率</span><span class="w">月份</span><b class="v">一年約</b></div>${CF_G.map(g => { const l = rows.filter(r => r.g === g); return l.length ? `<div class="cfg"><span>${g}</span><b>${fusd(sum(l, r => r.yr || 0))}</b></div>${l.map(line).join('')}` : ''; }).join('')}</div>` : `<p class="muted small">還沒有會產生收入的項目。</p>`}
+    ${rows.length ? `<div class="cft">${CF_G.map(g => { const l = rows.filter(r => r.g === g); return l.length ? `<section class="cfg"><header><span class="dot" style="background:${CF_C[g]}"></span><h3>${g}</h3><b>${fusd(sum(l, r => r.yr || 0))}</b></header>${l.map(line).join('')}</section>` : ''; }).join('')}</div>` : `<p class="muted small">還沒有會產生收入的項目。</p>`}
     ${DIV.busy ? '<p class="muted small cfn">正在抓股票配息資料…</p>' : ''}${bad.length ? `<p class="small cfn" style="color:var(--warn)">抓不到配息資料：${esc(bad.join('、'))}。有配息的可以按「＋ 新增項目」自己填</p>` : ''}</div>`;
 }
 /** 月份選擇：一排 1–12 月，加「每月」 */
