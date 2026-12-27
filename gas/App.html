@@ -158,8 +158,6 @@
   .acard .hd .p { margin-left: auto; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .acard .src { color: var(--muted); font-size: 11px; }
   .sech { font-size: 13px; font-weight: 650; color: var(--ink2); margin: 16px 2px 8px; }
-  .bs .bar2 { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line2); margin: 2px 0 10px; }
-  .bs .bar2 i { display: block; height: 100%; }
   .bs h2 .seg.bsby { margin-right: 6px; }
   .cml { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; }
   .cml { gap: 14px; }
@@ -765,7 +763,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.146';
+const APP_UI_VER = '3.147';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2157,7 +2155,6 @@ function bsHtml(bs) {
     const cl = custOf().list, cnt = CUST_TYPES.map(t => [t, cl.filter(c => c.type === t).length]).filter(x => x[1]);
     return h + `<div class="custEmpty"><button class="btn sm primary" data-act="custMgr">前往保管處</button><span class="muted small">${cl.length ? `已設定 ${cl.length} 處保管處（${cnt.map(x => `${x[0]} ${x[1]}`).join('、')}）。新增資產後，點資產就能填它放在哪裡。` : '可以先建立這個帳戶的銀行、券商、交易所、錢包，之後新增資產時再填放在哪裡。'}</span></div></div>`;
   }
-  h += '<div class="bar2">' + bs.cats.filter(c => c.cat !== '負債' && c.v > 0).map(c => `<i style="width:${(c.v / bs.tot * 100).toFixed(2)}%;background:${CAT_COLOR[c.cat]}" title="${esc(c.cat)} ${pctOf(c.v)}"></i>`).join('') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">名稱</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   const hideSm = bsHideOn();
   bs.cats.forEach(c => {
@@ -2534,7 +2531,6 @@ function custBsHtml(bs) {
   const gap = '<tr class="gap"><td colspan="5"></td></tr>';
   let h = '';
   if (!G.has) h += `<div class="note small" style="margin:0 0 10px">還沒有設定保管處。到<span class="tlink" data-act="custMgr">保管處</span>頁新增銀行、券商、交易所、錢包，再點各個資產填它放在哪裡、各多少。</div>`;
-  h += '<div class="bar2">' + secs.filter(x => x.v > 0).map(x => `<i style="width:${(x.v / bs.tot * 100).toFixed(2)}%;background:${x.color}" title="${esc(x.t)} ${pctOf(x.v)}"></i>`).join('') + (un && un.v > 0 ? `<i style="width:${(un.v / bs.tot * 100).toFixed(2)}%;background:#c3c9d1" title="未分配 ${pctOf(un.v)}"></i>` : '') + '</div>';
   h += `<div class="tw"><table><thead><tr><th class="l">保管處／資產</th><th>數量</th><th>現價／估值</th><th>市值（${esc(A.totCcy)}）</th><th>占總資產</th></tr></thead><tbody>`;
   let first = true;
   secs.forEach(x => {
