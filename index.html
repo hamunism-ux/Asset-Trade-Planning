@@ -735,7 +735,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.121';
+const APP_UI_VER = '3.122';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2150,7 +2150,17 @@ function bsHtml(bs) {
 // ── 保管處（銀行、券商、交易所、錢包）：每個帳戶一份清單＋各資產放在哪裡多少（分配表）。持倉總數照舊由基準與交易算 ──
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '其他'];
 const CUST_LOCS = [['TW', 'TW 台灣'], ['CN', 'CN 中國'], ['HK', 'HK 香港'], ['US', 'US 美國'], ['JP', 'JP 日本'], ['SG', 'SG 新加坡'], ['CHAIN', 'On-chain（去中心化）'], ['ONLINE', 'Online（中心化網路服務）']];
-const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || c.loc) : '';
+/** 國旗 emoji。有些系統畫不出來（例如 Windows 只顯示兩個字母），所以先試畫一次看有沒有顏色，沒有就不加 */
+const flagCache = {};
+function locFlag(code) {
+  if (!/^[A-Z]{2}$/.test(code || '')) return '';
+  if (flagCache[code] !== undefined) return flagCache[code];
+  const f = String.fromCodePoint(...[...code].map(x => 0x1F1E6 + x.charCodeAt(0) - 65)); let ok = false;
+  try { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d', { willReadFrequently: true }); x.font = '22px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textBaseline = 'top'; x.fillStyle = '#000'; x.fillText(f, 1, 3);
+    const d = x.getImageData(0, 0, 32, 32).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) n++; ok = n > 20; } catch (e) { ok = false; }
+  return flagCache[code] = ok ? f + ' ' : '';
+}
+const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || locFlag(c.loc) + c.loc) : '';
 const CUST_NOTE_MAX = 5000;
 /** keccak-256（以太坊用的版本），輸入 ASCII 字串、輸出 hex；只用來做 EIP-55 地址大小寫校驗 */
 function keccak256Hex(str) {
@@ -2469,7 +2479,7 @@ function openCustMgr(after, o) {
     if (stAsk.has(kk)) { const del = stAsk.get(kk) === 'd'; return `<div class="dcr ask"><span>${del ? `確定刪除「${f[1]}」的存放處？刪除後這裡不會留下紀錄，之後可能找不到東西放在哪裡。` : `確定修改「${f[1]}」的存放處？請先確認東西真的換了地方。`}</span>${b('sn', del ? '不要刪' : '不要改')}${b('sy', del ? '刪除' : '我要修改', true)}</div>`; }
     if (sv && !stOpen.has(kk)) return c[k] ? `<div class="dcr"><b>${f[1]}</b><span>${stShow.has(kk) ? esc(sv) : STASH_MASK}</span>${b('ss', stShow.has(kk) ? '隱藏' : '顯示')}${b('se', '修改')}${b('sd', '刪除', true)}</div>` : `<div class="dcr"><b>${f[1]}</b><span class="muted">已標記刪除，按「儲存」後才會真的刪除</span>${b('su', '復原')}</div>`;
     return `<div class="dcr stn"><b>${f[1]}</b><input type="text" data-i="${i}" data-k="${k}" value="${esc(c[k] || '')}" maxlength="300" placeholder="放在哪裡（選填）" autocomplete="off" spellcheck="false">${sv ? b('su', '取消修改') : ''}</div>`; }).join('')}<small class="muted">只寫放在哪裡，不要寫助記詞或金鑰的內容</small></div>`;
-  const locOpts = c => `<option value="">所在地（未設定）</option>${CUST_LOCS.map(l => `<option value="${l[0]}"${l[0] === c.loc ? ' selected' : ''}>${esc(l[1])}</option>`).join('')}`;
+  const locOpts = c => `<option value="">所在地（未設定）</option>${CUST_LOCS.map(l => `<option value="${l[0]}"${l[0] === c.loc ? ' selected' : ''}>${locFlag(l[0])}${esc(l[1])}</option>`).join('')}`;
   const rowHtml = (i, k) => {
     const c = list[i], nm = esc(c.name || '（未命名）');
     if (gone.has(c.id)) return `<div class="cmr gone"><span class="cmn"><s>${nm}</s> <small class="muted">已標記刪除，按「儲存」後才會真的刪除</small></span><span class="cmb"><button class="btn sm" data-m="undo:${i}">復原</button></span></div>`;
