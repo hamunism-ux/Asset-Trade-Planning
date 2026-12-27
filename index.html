@@ -729,7 +729,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.115';
+const APP_UI_VER = '3.116';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2140,7 +2140,7 @@ function bsHtml(bs) {
 const CUST_TYPES = ['銀行', '券商', '交易所', '熱錢包', '冷錢包', '其他'];
 const CUST_LOCS = [['TW', 'TW 台灣'], ['CN', 'CN 中國'], ['HK', 'HK 香港'], ['US', 'US 美國'], ['JP', 'JP 日本'], ['SG', 'SG 新加坡'], ['CHAIN', 'On-chain（去中心化）'], ['ONLINE', 'Online（中心化網路服務）']];
 const custLocTag = c => c && c.loc ? ({ CHAIN: 'On-chain', ONLINE: 'Online' }[c.loc] || c.loc) : '';
-const CUST_NOTE_MAX = 500;
+const CUST_NOTE_MAX = 5000;
 /** keccak-256（以太坊用的版本），輸入 ASCII 字串、輸出 hex；只用來做 EIP-55 地址大小寫校驗 */
 function keccak256Hex(str) {
   const M = (1n << 64n) - 1n, rot = (x, n) => n ? ((x << BigInt(n)) | (x >> BigInt(64 - n))) & M : x;
@@ -2458,7 +2458,7 @@ function openCustMgr(after, o) {
     }).join('');
     $('cmL').querySelectorAll('textarea').forEach(fit);
   };
-  const fit = el => { el.style.height = 'auto'; el.style.height = Math.min(160, el.scrollHeight + 2) + 'px'; };
+  const fit = el => { el.style.height = 'auto'; el.style.height = Math.min(360, el.scrollHeight + 2) + 'px'; };
   const sync = () => $('cmL').querySelectorAll('[data-i]').forEach(el => { list[+el.dataset.i][el.dataset.k] = el.value; });
   modal(`<div class="cmtop"><h3>${o.add ? '新增' + esc(o.add) : only ? '編輯保管處' : '管理保管處'}</h3>${only ? '' : '<span class="muted">備註</span><button class="btn sm" data-m="nAll:0">全部顯示</button><button class="btn sm" data-m="nAll:1">全部隱藏</button>'}</div>${only ? '' : '<div id="cmCats"></div>'}<p class="muted small"><b>不要</b>填密碼、私鑰或助記詞。</p>
     <div id="cmL" class="cml"></div><div id="cmC"></div>
@@ -2507,9 +2507,11 @@ function openCustMgr(after, o) {
       $('cmC').innerHTML = `<div class="cwc"><div><b>請核對修改的地址</b> <span class="muted">不同的字元已標色</span></div>${chg.map(r => `<div class="cwd"><div class="cwn">${esc(r.x.name)}・${WCHAINS[r.w].label}</div><div><span class="muted">原本</span><code>${esc(r.o)}</code></div><div><span class="muted">改成</span>${r.nv ? `<code>${diffMark(r.o, r.nv)}</code>` : '<b class="cwbad">（清空，不再記錄地址）</b>'}</div></div>`).join('')}<div class="cmb"><button class="btn sm" data-m="aback">返回修改</button><button class="btn sm primary" data-m="ok2">核對過了，儲存</button></div></div>`;
       $('cmC').scrollIntoView({ block: 'nearest' }); return;
     }
+    const out = custClean({ list: keep, alloc: cu.alloc, rest: cu.rest, sum: cu.sum }), len = JSON.stringify(out).length;
+    if (len > 44000) return toast(`這個帳戶的保管處資料太多（約 ${len.toLocaleString()} 字，上限 44,000），還沒儲存；請縮短備註，或把長內容改成文件`, true);
     closeModal();
     const n = gone.size, na = chg.length;
-    call('api_saveCustody', [A.acct, custClean({ list: keep, alloc: cu.alloc, rest: cu.rest, sum: cu.sum })], () => { toast('已儲存保管處' + (n || na ? `（${[n ? `刪除 ${n} 處` : '', na ? `修改 ${na} 個地址` : ''].filter(Boolean).join('、')}）` : '')); if (after) after(); else render(); });
+    call('api_saveCustody', [A.acct, out], () => { toast('已儲存保管處' + (n || na ? `（${[n ? `刪除 ${n} 處` : '', na ? `修改 ${na} 個地址` : ''].filter(Boolean).join('、')}）` : '')); if (after) after(); else render(); });
   }, 'wide');
   myL = $('cmL');
   draw();
