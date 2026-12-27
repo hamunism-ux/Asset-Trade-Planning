@@ -215,7 +215,7 @@
   .tdi .btn { margin-left: 6px; }
   .inr { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13px; font-variant-numeric: tabular-nums; } .inr + .inr { border-top: 1px solid var(--line2); } .inr span { overflow-wrap: anywhere; } .inr b { font-weight: 600; white-space: nowrap; }
   .ine { display: grid; grid-template-columns: minmax(0, 1.4fr) 80px minmax(0, 1fr) auto; gap: 6px 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line2); } .ine label { display: grid; gap: 3px; min-width: 0; } .ine label > span { font-size: 12px; color: var(--ink2); } .cmr .ine input, .cmr .ine select { min-height: 32px; box-sizing: border-box; }
-  .mmb .tdr > span:first-child { color: var(--ink); font-size: 13px; overflow-wrap: anywhere; } .ine.mme { grid-template-columns: minmax(0, 1.3fr) 80px minmax(0, 1fr) 100px auto; }
+  .mmb .tdr > span:first-child { color: var(--ink); font-size: 13px; overflow-wrap: anywhere; } .ine.mme { grid-template-columns: minmax(0, 1.3fr) 80px minmax(0, 1fr) 100px auto; } .ine.eae { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 100px auto; }
   .ine .mma { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; cursor: pointer; } .ine .mma > span { font-size: 12.5px; color: var(--ink); } .cmr .ine .mma input { width: 16px; height: 16px; min-height: 0; margin: 0; flex: none; } .ine input:disabled { background: var(--surface); color: var(--muted); }
   .dcn { overflow-wrap: anywhere; } .dci { display: block; max-width: 100%; max-height: 55vh; margin: 0 auto; border: 1px solid var(--line2); border-radius: 8px; } .foot a.btn { text-decoration: none; }
   .ccr { border-top: 1px solid var(--line2); }
@@ -645,7 +645,7 @@
     .ovsw { display: flex; margin-bottom: 12px; } .ovsw button { flex: 1; height: 36px; font-size: 13.5px; } .ovsw button.on { font-weight: 600; }
     .ccbar { flex-wrap: wrap; } .ccbar .ccats { width: 100%; } .ccats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ccats button { min-height: 40px; padding: 0 2px; gap: 5px; }
     .tde { grid-template-columns: 84px minmax(0, 1fr) minmax(0, 1fr); } .tde .k-amt { grid-column: 2 / -1; } .tde .k-start { grid-column: 1 / 3; } .tde .k-n { grid-column: 1 / 3; } .tde .k-rate { grid-column: 3; grid-row: 2; } .tde > .btn { justify-self: end; }
-    .ine, .ine.mme { grid-template-columns: 84px minmax(0, 1fr) auto; } .ine.mme { grid-template-columns: 78px minmax(0, 1fr) 84px; } .ine.mme > .btn { grid-column: 3; grid-row: 4; justify-self: end; } .ine.mme > .mma { grid-row: 3; } .ine.mme > .tdi { grid-column: 1 / 3; grid-row: 4; align-self: center; } .ine .k-name { grid-column: 1 / -1; }
+    .ine, .ine.mme { grid-template-columns: 84px minmax(0, 1fr) auto; } .ine.mme { grid-template-columns: 78px minmax(0, 1fr) 84px; } .ine.eae { grid-template-columns: 104px minmax(0, 1fr) 84px; } .ine.mme > .btn { grid-column: 3; grid-row: 4; justify-self: end; } .ine.mme > .mma { grid-row: 3; } .ine.mme > .tdi { grid-column: 1 / 3; grid-row: 4; align-self: center; } .ine .k-name { grid-column: 1 / -1; }
     .sts .dcr { flex-wrap: wrap; } .sts .dcr.ask > span { flex: 1 1 100%; } .sts .dcr > b { flex-basis: 84px; }
     .dcr.dlk { flex-wrap: wrap; } .cmr .dcr.dlk input[type=text] { flex: 1 1 60%; } .cmr .dcr.dlk input[type=url] { flex: 1 1 100%; order: 3; font-size: 16px; }
     .giftadd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .giftadd #gfT, .giftadd .btn { grid-column: 1 / -1; } .giftadd .btn { justify-content: center; text-align: center; }
@@ -753,7 +753,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.138';
+const APP_UI_VER = '3.139';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2279,7 +2279,37 @@ function custClean(d) {
   // 保險櫃：只留還放在這一處的資產
   const src = {}; (d.list || []).forEach(c => { if (c && Array.isArray(c.vault)) src[c.id] = c.vault; });
   list.forEach(c => { const v = [...new Set(src[c.id] || [])].filter(a => (alloc[a] || {})[c.id] > 0 || rest[a] === c.id); if (v.length) c.vault = v; });
+  // 生息：只留還放在這一處的資產
+  const es = {}; (d.list || []).forEach(c => { if (c && Array.isArray(c.earn)) es[c.id] = c.earn; });
+  list.forEach(c => { const v = (es[c.id] || []).map(earnNorm).filter(t => !t.err && ((alloc[t.asset] || {})[c.id] > 0 || rest[t.asset] === c.id)).slice(0, EARN_MAX); if (v.length) c.earn = v; });
   return { list: list, alloc: alloc, rest: rest, sum: sumM };
+}
+/** 生息（交易所、熱錢包、冷錢包）：c.earn = [{ asset, name, qty, rate, all }]；數量包含在放在這裡的資產裡，不另外計入。
+ *  all＝放在這裡的全部（不存數量，永遠等於這裡的數量扣掉同資產其他固定數量的）；rate 是大約的年利率 % */
+const EARN_TYPES = ['交易所', '熱錢包', '冷錢包'], EARN_MAX = 40;
+const earnBlank = t => !t.all && ['name', 'qty', 'rate'].every(k => String(t[k] === undefined || t[k] === null ? '' : t[k]).trim() === '');
+function earnNorm(t) {
+  const q = num(t.qty), r = num(t.rate);
+  if (!String(t.asset || '').trim()) return { err: '請選資產' };
+  if (!t.all && !(q > 0)) return { err: '數量要大於 0' };
+  if (r === null || r < 0 || r > 1000) return { err: '請填年利率' };
+  return { asset: String(t.asset), name: String(t.name || '').trim().slice(0, 40), qty: t.all ? 0 : q, rate: r, all: !!t.all };
+}
+/** 補上數量、市值；held 是放在這裡的總數 */
+function earnOf(c, g) {
+  if (EARN_TYPES.indexOf(c.type) < 0) return [];
+  const l = (c.earn || []).map(earnNorm).filter(t => !t.err);
+  l.forEach(t => { const x = (g ? g.rows : []).find(z => z.r.a.name === t.asset); t.held = x ? x.q : 0; t.px = x && x.v !== null && x.q ? x.v / x.q : null; });
+  l.filter(t => t.all).forEach(t => { t.qty = Math.max(0, t.held - sum(l.filter(z => !z.all && z.asset === t.asset), z => z.qty)); });
+  return l;
+}
+const earnQ = v => Number(v).toLocaleString('en-US', Math.abs(v) >= 1 ? { maximumFractionDigits: 4 } : { maximumSignificantDigits: 4 });
+const earnYear = t => { const y = t.qty * t.rate / 100; return `預估一年 ${earnQ(y)} ${esc(unitOf(t.asset) || t.asset)}` + (t.px === null ? '' : `（${fusd(y * t.px)}）`); };
+function earnHtml(c, g) {
+  const l = earnOf(c, g); if (!l.length) return '';
+  const over = [...new Set(l.map(t => t.asset))].map(a => { const z = l.filter(t => t.asset === a); return [a, sum(z, t => t.qty) - z[0].held]; }).filter(x => x[1] > 1e-8);
+  return `<div class="ccvt tdb mmb"><div class="h"><b>生息</b><span>${l.some(t => t.px === null) ? '' : fusd(sum(l, t => t.qty * t.px))}</span></div>${l.map(t => `<div class="tdr"><span>${esc(t.asset)}${t.name ? ` ${esc(t.name)}` : ''}${t.all ? ' <small class="muted">全部</small>' : ''}</span><b class="r">${earnQ(t.qty)} ${esc(unitOf(t.asset))}</b><span>年利率約 ${+t.rate.toFixed(4)}%</span><span class="r">${earnYear(t)}</span></div>`).join('')}
+    ${over.length ? `<p class="tdw">生息比放在這裡的數量多：${over.map(x => esc(x[0]) + ' ' + earnQ(x[1])).join('、')}，請核對數量</p>` : ''}</div>`;
 }
 /** 銀行的保險櫃：c.vault 是放在這間銀行保險櫃裡的資產名稱（數量仍記在 alloc／rest，總額不變） */
 const inVault = (c, name) => c.type === '銀行' && Array.isArray(c.vault) && c.vault.indexOf(name) >= 0;
@@ -2647,7 +2677,7 @@ function vCustody() {
     return `<article class="card ccd${tap ? ' tap' : ''}"${tap ? ` data-act="custBank" data-id="${esc(c.id)}"` : ''}><header><h3>${tap ? `<button class="ccx" data-act="custBank" data-id="${esc(c.id)}" aria-expanded="${!!op}" title="${op ? '收起' : '顯示'}詳細資料與文件">${esc(c.name)} <small>${op ? '▾' : '▸'}</small></button>` : esc(c.name)}</h3>${custLocTag(c) ? `${custLocHtml(c)}` : ''}<span class="sp"></span><button class="btn sm" data-act="custEd" data-id="${esc(c.id)}">編輯</button></header>
       <div class="ccv"><b>${fusd(g ? g.v : 0)}</b> <span class="muted small">占總資產 ${pctOf(g ? g.v : 0)}</span></div>
       ${bank}${ads}${c.note && !c.hideNote ? `<p class="ccn">${esc(c.note)}</p>` : ''}
-      ${g ? (nv.length ? `<div class="ccr">${rows(nv)}</div>` : '') + tdHtml(c) + insHtml(c) + mmfHtml(c, g) + tdOverHtml(c, g) + (vt.length ? `<div class="ccvt"><div class="h"><b>保險櫃</b><span>${fusd(vt.reduce((a, x) => a + (x.v || 0), 0))}</span></div>${rows(vt)}</div>` : '') : tdHtml(c) + insHtml(c) + mmfHtml(c, null) + tdOverHtml(c, null) || '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
+      ${g ? (nv.length ? `<div class="ccr">${rows(nv)}</div>` : '') + tdHtml(c) + insHtml(c) + mmfHtml(c, g) + earnHtml(c, g) + tdOverHtml(c, g) + (vt.length ? `<div class="ccvt"><div class="h"><b>保險櫃</b><span>${fusd(vt.reduce((a, x) => a + (x.v || 0), 0))}</span></div>${rows(vt)}</div>` : '') : tdHtml(c) + insHtml(c) + mmfHtml(c, null) + earnHtml(c, null) + tdOverHtml(c, null) || '<p class="muted small ccz">目前沒有放資產。</p>'}</article>`;
   };
   let h = `<h1>保管處 <small>帳戶：${esc(A.acct)}</small><span class="sp"></span>${cu.list.length ? '<button class="btn sm" data-act="custAll">排序與批次編輯</button>' : ''}</h1>${ovSwitch('custody')}<div class="ccbar">${custCats(cat, t => `data-act="custCat" data-v="${t}"`)}</div>`;
   (cat === '全部' ? CUST_TYPES.filter(t => cu.list.some(c => c.type === t)) : [cat]).forEach(t => {
@@ -2703,6 +2733,9 @@ function openCustMgr(after, o) {
   const mmfInfo = (t, c) => { if (mmfBlank(t)) return ''; const x = mmfNorm(t); if (x.err) return `<span class="cwbad">${x.err}</span>`; if (!x.all) return mmfYear(x);
     const v = mmfOf({ type: '券商', mmf: c.mmf.filter(z => !z.all).concat(t) }, mmfGrp(c.id)).find(z => z.all).val; return `目前 ${tdMoney(v, x.ccy)}` + (x.rate === null ? '' : '・' + mmfYear(Object.assign({}, x, { val: v }))); };
   const mmfEdit = (c, i) => `<div class="cvt"><span>貨幣基金</span>${(c.mmf || []).map((t, j) => { const v = k => esc(t[k] === undefined || t[k] === null ? '' : t[k]); return `<div class="ine mme"><label class="k-name"><span>名稱（選填）</span><input type="text" data-mmf="${i}:${j}:name" value="${v('name')}" maxlength="40" placeholder="例如 美元貨幣基金" autocomplete="off"></label><label><span>幣別</span><select data-mmf="${i}:${j}:ccy">${BANK_CCYS.map(y => `<option${y === t.ccy ? ' selected' : ''}>${y}</option>`).join('')}</select></label><label><span>金額</span><input type="text" inputmode="decimal" data-mmf="${i}:${j}:val" value="${t.all ? '' : v('val')}" placeholder="${t.all ? '自動' : '例如 10000'}"${t.all ? ' disabled' : ''} autocomplete="off"></label><label><span>約年利率 %</span><input type="text" inputmode="decimal" data-mmf="${i}:${j}:rate" value="${v('rate')}" placeholder="選填" autocomplete="off"></label><button type="button" class="btn sm" data-m="mx:${i}:${j}" title="移除這筆貨幣基金">移除</button><label class="mma"><input type="checkbox" data-mmf="${i}:${j}:all"${t.all ? ' checked' : ''}> <span>閒置現金全部放入（金額跟著這裡的 ${esc(t.ccy)} 現金自動調整）</span></label><small class="tdi" id="mmi${i}-${j}">${mmfInfo(t, c)}</small></div>`; }).join('')}<div><button type="button" class="btn sm" data-m="ma:${i}"${(c.mmf || []).length >= INS_MAX ? ' disabled' : ''}>＋ 新增貨幣基金</button></div></div>`;
+  const earnInfo = (t, c) => { if (earnBlank(t)) return ''; const x = earnNorm(t); if (x.err) return `<span class="cwbad">${x.err}</span>`;
+    const r = earnOf({ type: c.type, earn: t.all ? c.earn.filter(z => !z.all).concat(t) : [t] }, mmfGrp(c.id)).find(z => z.asset === x.asset && z.all === x.all); return (t.all ? `目前 ${earnQ(r.qty)} ${esc(unitOf(r.asset))}・` : '') + earnYear(r); };
+  const earnEdit = (c, i) => { const u = usedBy(c.id); return `<div class="cvt"><span>生息</span>${(c.earn || []).map((t, j) => { const v = k => esc(t[k] === undefined || t[k] === null ? '' : t[k]), as = u.indexOf(t.asset) < 0 && t.asset ? [t.asset].concat(u) : u; return `<div class="ine mme eae"><label class="k-name"><span>方式（選填）</span><input type="text" data-earn="${i}:${j}:name" value="${v('name')}" maxlength="40" placeholder="例如 質押、活期理財、Aave" autocomplete="off"></label><label><span>資產</span><select data-earn="${i}:${j}:asset">${as.map(y => `<option${y === t.asset ? ' selected' : ''}>${esc(y)}</option>`).join('')}</select></label><label><span>數量</span><input type="text" inputmode="decimal" data-earn="${i}:${j}:qty" value="${t.all ? '' : v('qty')}" placeholder="${t.all ? '自動' : '例如 1.5'}"${t.all ? ' disabled' : ''} autocomplete="off"></label><label><span>約年利率 %</span><input type="text" inputmode="decimal" data-earn="${i}:${j}:rate" value="${v('rate')}" placeholder="例如 3" autocomplete="off"></label><button type="button" class="btn sm" data-m="ex:${i}:${j}" title="移除這筆生息">移除</button><label class="mma"><input type="checkbox" data-earn="${i}:${j}:all"${t.all ? ' checked' : ''}> <span>放在這裡的 ${esc(t.asset)} 全部都生息（數量自動調整）</span></label><small class="tdi" id="eai${i}-${j}">${earnInfo(t, c)}</small></div>`; }).join('')}${u.length ? `<div><button type="button" class="btn sm" data-m="ea:${i}"${(c.earn || []).length >= EARN_MAX ? ' disabled' : ''}>＋ 新增生息</button></div>` : '<small class="muted">先把資產設定成放在這裡，就能新增。</small>'}</div>`; };
   const docEdit = (c, i) => `<div class="cvt"><span>文件</span>${docsOf(c).map(d => docAsk.has(d.id) ? `<div class="dcr ask"><span>確定刪除「${esc(d.name)}」？刪除後無法復原。</span><button type="button" class="btn sm" data-m="dn:${i}:${esc(d.id)}">不要刪</button><button type="button" class="btn sm danger" data-m="dy:${i}:${esc(d.id)}">刪除</button></div>` : `<div class="dcr"><span>${esc(d.name)} <small class="muted">${docSize(d.size)}</small></span><button type="button" class="btn sm danger" data-m="dd:${i}:${esc(d.id)}">刪除</button></div>`).join('')}${(c.links || []).map((l, j) => `<div class="dcr dlk"><input type="text" data-lk="${i}:${j}:name" value="${esc(l.name || '')}" maxlength="80" placeholder="名稱（選填），例如 收款指示" autocomplete="off"><input type="url" data-lk="${i}:${j}:url" value="${esc(l.url || '')}" maxlength="1000" placeholder="貼上連結 https://…" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" class="btn sm" data-m="lx:${i}:${j}" title="移除這個連結">移除</button></div>`).join('')}<div class="dcb">${saved.has(c.id) ? `<button type="button" class="btn sm" data-m="du:${i}"${docBusy ? ' disabled' : ''}>${docBusy ? '處理中…' : '＋ 上傳文件'}</button>` : ''}<button type="button" class="btn sm" data-m="la:${i}"${(c.links || []).length >= 20 ? ' disabled' : ''}>＋ 貼上連結</button></div><small class="muted">${saved.has(c.id) ? 'PDF、圖片、Word、Excel，每份最多 3 MB；選好就會直接存進試算表' : '先儲存這個保管處，再按「編輯」就能上傳檔案。'}</small></div>`;
   const redraw = () => { docBusy = false; if ($('cmL') && $('cmL').isConnected && $('cmL') === myL && !$('modal').classList.contains('hidden')) { sync(); draw(); } else render(); };
   let myL = null;
@@ -2730,6 +2763,7 @@ function openCustMgr(after, o) {
       ${c.hideNote ? `<div class="cmnh"></div><button class="btn sm cmnt" data-m="nh:${i}" title="顯示這個保管處的備註">顯示備註</button>` : `<textarea data-i="${i}" data-k="note" rows="1" maxlength="${CUST_NOTE_MAX}" placeholder="備註（選填）：分行、帳戶用途、聯絡窗口、注意事項…不要填密碼或助記詞">${esc(c.note || '')}</textarea><button class="btn sm cmnt" data-m="nh:${i}" title="隱藏這個保管處的備註（資產負債表上也不顯示）">隱藏備註</button>`}
       ${c.type === '銀行' ? bankEdit(c, i) + tdEdit(c, i) + insEdit(c, i) : ''}
       ${c.type === '券商' ? mmfEdit(c, i) : ''}
+      ${EARN_TYPES.indexOf(c.type) >= 0 ? earnEdit(c, i) : ''}
       ${c.type === '冷錢包' ? stashEdit(c, i) : ''}
       ${docEdit(c, i)}
       ${c.type === '銀行' ? `<div class="cvt"><span>保險櫃</span>${u.length ? `<div class="cvl">${u.map(a => `<button type="button" class="${inVault(c, a) ? 'on' : ''}" data-m="vt:${i}:${esc(a)}" aria-pressed="${inVault(c, a)}">${inVault(c, a) ? '✓ ' : ''}${esc(a)}</button>`).join('')}</div>` : '<small class="muted">先把資產設定成放在這間銀行，這裡就能選。</small>'}</div>` : ''}
@@ -2783,6 +2817,8 @@ function openCustMgr(after, o) {
     if (/^ia:/.test(act)) { c.ins = (c.ins || []).concat({ name: '', ccy: tdNew(c).ccy, val: '' }); draw(); const el = $('cmL').querySelector(`[data-ins="${i}:${c.ins.length - 1}:val"]`); if (el) el.focus(); return; }
     if (/^ma:/.test(act)) { const l = c.mmf || [], last = l[l.length - 1]; c.mmf = l.concat({ name: '', ccy: last ? last.ccy : tdNew(Object.assign({}, c, { td: [] })).ccy, val: '', rate: '' }); draw(); const el = $('cmL').querySelector(`[data-mmf="${i}:${c.mmf.length - 1}:val"]`); if (el) el.focus(); return; }
     if (/^mx:/.test(act)) { const j = +act.split(':')[2]; c.mmf = c.mmf.filter((x, k) => k !== j); return draw(); }
+    if (/^ea:/.test(act)) { const l = c.earn || [], u = usedBy(c.id); c.earn = l.concat({ asset: u.find(x => !l.some(t => t.asset === x)) || u[0], name: '', qty: '', rate: '' }); draw(); const el = $('cmL').querySelector(`[data-earn="${i}:${c.earn.length - 1}:qty"]`); if (el) el.focus(); return; }
+    if (/^ex:/.test(act)) { const j = +act.split(':')[2]; c.earn = c.earn.filter((x, k) => k !== j); return draw(); }
     if (/^ix:/.test(act)) { const j = +act.split(':')[2]; c.ins = c.ins.filter((x, k) => k !== j); return draw(); }
     if (/^tx:/.test(act)) { const j = +act.split(':')[2]; c.td = c.td.filter((x, k) => k !== j); return draw(); }
     if (/^la:/.test(act)) { c.links = (c.links || []).concat({ name: '', url: '' }); draw(); const el = $('cmL').querySelector(`[data-lk="${i}:${c.links.length - 1}:url"]`); if (el) el.focus(); return; }
@@ -2809,6 +2845,8 @@ function openCustMgr(after, o) {
     for (const x of keep) if (x.type === '銀行') { x.ins = (x.ins || []).filter(t => !insBlank(t)); for (const t of x.ins) { const r = insNorm(t); if (r.err) return toast(`「${x.name}」的保險：${r.err}`, true); } }
     for (const x of keep) if (x.type === '券商') { x.mmf = (x.mmf || []).filter(t => !mmfBlank(t)); for (const t of x.mmf) { const r = mmfNorm(t); if (r.err) return toast(`「${x.name}」的貨幣基金：${r.err}`, true); if (r.all && x.mmf.filter(z => z.all && z.ccy === r.ccy).length > 1) return toast(`「${x.name}」的 ${r.ccy} 只能有一筆貨幣基金勾選「閒置現金全部放入」`, true); } }
     if (verNewer(keep.some(x => (x.mmf || []).some(t => t.all)) ? '3.138' : '3.137', A.raw.ver) && keep.some(x => (x.mmf || []).length)) return toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存貨幣基金', true);
+    for (const x of keep) if (EARN_TYPES.indexOf(x.type) >= 0) { x.earn = (x.earn || []).filter(t => !earnBlank(t)); for (const t of x.earn) { const r = earnNorm(t); if (r.err) return toast(`「${x.name}」的生息：${r.err}`, true); if (r.all && x.earn.filter(z => z.all && z.asset === r.asset).length > 1) return toast(`「${x.name}」的 ${r.asset} 只能有一筆勾選「全部都生息」`, true); } }
+    if (verNewer('3.139', A.raw.ver) && keep.some(x => (x.earn || []).length)) return toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存生息', true);
     if (verNewer('3.136', A.raw.ver) && keep.some(x => (x.ins || []).length)) return toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存保險', true);
     if (verNewer('3.134', A.raw.ver) && keep.some(x => (x.td || []).length)) return toast('試算表的程式還是舊版：請先按「⬆ 更新程式到最新版」並重新整理，再儲存定存', true);
     for (const x of keep) for (const f of STASH) if (secretLike(x[f[0]])) return toast(`「${x.name}」的 ${f[1]} 看起來像助記詞或金鑰本身，沒有儲存。這裡只寫放在哪裡`, true);
@@ -2829,6 +2867,7 @@ function openCustMgr(after, o) {
   if (o.td) { const el = [...$('cmL').querySelectorAll('.tde')].find(e => e.querySelector('[data-m^="tr:"]')) || $('cmL').querySelector('.tde'); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60); }
   $('cmL').addEventListener('input', e => { const t = e.target; if (t.dataset.td) { const k = t.dataset.td.split(':'), c = list[+k[0]]; c.td = c.td.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: t.value }) : l); const o = $('tdi' + k[0] + '-' + k[1]); if (o) o.innerHTML = tdInfo(c.td[+k[1]], k[0] + ':' + k[1]); return; }
     if (t.dataset.mmf) { const k = t.dataset.mmf.split(':'), c = list[+k[0]]; c.mmf = c.mmf.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: k[2] === 'all' ? t.checked : t.value }) : l); if (k[2] === 'all' || k[2] === 'ccy') { sync(); draw(); const el = $('cmL').querySelector(`[data-mmf="${t.dataset.mmf}"]`); if (el) el.focus(); return; } c.mmf.forEach((m, j) => { const o = $('mmi' + k[0] + '-' + j); if (o) o.innerHTML = mmfInfo(m, c); }); return; }
+    if (t.dataset.earn) { const k = t.dataset.earn.split(':'), c = list[+k[0]]; c.earn = c.earn.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: k[2] === 'all' ? t.checked : t.value }) : l); if (k[2] === 'all' || k[2] === 'asset') { sync(); draw(); const el = $('cmL').querySelector(`[data-earn="${t.dataset.earn}"]`); if (el) el.focus(); return; } c.earn.forEach((m, j) => { const o = $('eai' + k[0] + '-' + j); if (o) o.innerHTML = earnInfo(m, c); }); return; }
     if (t.dataset.ins) { const k = t.dataset.ins.split(':'), c = list[+k[0]]; c.ins = c.ins.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: t.value }) : l); return; }
     if (t.dataset.lk) { const k = t.dataset.lk.split(':'), c = list[+k[0]]; c.links = c.links.map((l, j) => j === +k[1] ? Object.assign({}, l, { [k[2]]: t.value }) : l); return; } if (t.tagName === 'TEXTAREA') fit(t); if (t.dataset.ch) { const i = +t.dataset.i, w = t.dataset.ch; list[i][WCHAINS[w].k] = t.value; const m = $('cwv' + i + w); if (m) m.innerHTML = addrMsg(w, t.value, list[i].id); $('cmC').innerHTML = ''; } });
   // 改類別：移到那一區；改成錢包、還沒設所在地 → 自動填 On-chain
@@ -5416,6 +5455,10 @@ Stock 現值⇒Stock value
 定存到期⇒Time deposit matured
 知道了⇒OK
 從到期日續存⇒Renew from maturity
+生息⇒Earning yield
+＋ 新增生息⇒＋ Add yield
+方式（選填）⇒Method (optional)
+先把資產設定成放在這裡，就能新增。⇒Place an asset here first.
 全部閒置現金⇒all idle cash
 貨幣基金⇒Money market fund
 ＋ 新增貨幣基金⇒＋ Add money market fund

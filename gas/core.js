@@ -14,7 +14,7 @@
  * ============================================================
  */
 
-const APP_VER = '3.138';
+const APP_VER = '3.139';
 const SH = { ORD: '掛單簿', LOG: '成交紀錄', REAL: '真實交易紀錄', DONE: '已結束項目', HOLD: '持倉', GRP: '組參數', ASSET: '資產', SET: '設定' };
 const TABLES = ['ORD', 'LOG', 'REAL', 'DONE', 'HOLD', 'GRP', 'ASSET', 'SET'];
 const OLD_SHEETS = ['儀表板', '階梯檢視', '說明與筆記', '_圖表資料'];   // v1 留下的工作表
@@ -1302,7 +1302,7 @@ function renameAsset_(oldName, newName) {
   if (rows.some(x => x.name.toUpperCase() === newName.toUpperCase() && x !== a)) throw new Error('已經有資產「' + newName + '」');
   a.name = newName;
   writeAssets_(rows.map(x => Object.assign({}, x, { gfPrice: '' })));
-  { const st = readSettings_(); let ch = false; Object.keys(st.custody).forEach(ac => { ['alloc', 'rest', 'sum'].forEach(k => { const m = (st.custody[ac] || {})[k]; if (m && m[oldName] !== undefined) { m[newName] = m[oldName]; delete m[oldName]; ch = true; } }); ((st.custody[ac] || {}).list || []).forEach(c => { const i = Array.isArray(c.vault) ? c.vault.indexOf(oldName) : -1; if (i >= 0) { c.vault[i] = newName; ch = true; } }); }); if (ch) writeSettings_(st); }
+  { const st = readSettings_(); let ch = false; Object.keys(st.custody).forEach(ac => { ['alloc', 'rest', 'sum'].forEach(k => { const m = (st.custody[ac] || {})[k]; if (m && m[oldName] !== undefined) { m[newName] = m[oldName]; delete m[oldName]; ch = true; } }); ((st.custody[ac] || {}).list || []).forEach(c => { const i = Array.isArray(c.vault) ? c.vault.indexOf(oldName) : -1; if (i >= 0) { c.vault[i] = newName; ch = true; } (Array.isArray(c.earn) ? c.earn : []).forEach(t => { if (t.asset === oldName) { t.asset = newName; ch = true; } }); }); }); if (ch) writeSettings_(st); }
   ['ORD', 'LOG', 'REAL', 'HOLD', 'GRP'].forEach(t => {
     const rs = readT_(t); let n = 0;
     rs.forEach(r => { if (str_(r.asset) === oldName) { r.asset = newName; n++; } });
@@ -2081,6 +2081,10 @@ function cleanCustody_(d) {
   // 銀行的保險櫃：vault = 放在這間銀行保險櫃裡的資產名稱，只留還放在這一處的
   const vs = {}; (Array.isArray(d.list) ? d.list : []).forEach(c => { if (c && Array.isArray(c.vault)) vs[str_(c.id)] = c.vault; });
   list.forEach(c => { const v = (vs[c.id] || []).map(str_).filter((a, i, l) => l.indexOf(a) === i && ((alloc[a] || {})[c.id] > 0 || rest[a] === c.id)); if (v.length) c.vault = v; });
+  // 生息（交易所、熱錢包、冷錢包）：資產、方式（選填）、數量、約年利率 %；all＝放在這裡的全部，數量由網頁算
+  const es = {}; (Array.isArray(d.list) ? d.list : []).forEach(c => { if (c && Array.isArray(c.earn)) es[str_(c.id)] = c.earn; });
+  list.forEach(c => { const v = (es[c.id] || []).slice(0, 40).map(t => { const all = !!(t && t.all === true); return { asset: str_(t && t.asset), name: str_(t && t.name).slice(0, 40), qty: all ? 0 : num_(t && t.qty), rate: num_(t && t.rate), all: all }; })
+    .filter(t => t.asset && (t.all || t.qty > 0) && t.rate !== null && t.rate >= 0 && t.rate <= 1000 && ((alloc[t.asset] || {})[c.id] > 0 || rest[t.asset] === c.id)); if (v.length) c.earn = v; });
   return { list: list, alloc: alloc, rest: rest, sum: sum };
 }
 /** 銀行文件：一列一份，內容轉 base64 切段放在隱藏工作表（每格 45000 字，前面加 ~ 避免被當成公式或數字）。清單隨 api_load 回傳，內容用 api_docGet 拿 */
