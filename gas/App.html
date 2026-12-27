@@ -743,7 +743,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.132';
+const APP_UI_VER = '3.133';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2519,7 +2519,7 @@ function stockBars(bs) {
     ${miss.length ? `<p class="small" style="margin:10px 0 0;color:var(--warn)">抓不到匯率或價格，沒有計入：${esc(miss.join('、'))}</p>` : ''}</div>`;
 }
 function vAnalysis() {
-  const bs = balanceSheet();
+  const bs = balanceSheet(); bs.rows = bs.rows.filter(r => !(r.ra.nopx && r.v === null)); // 設定成不抓價格、也沒填手動價格的（HNS）直接略過，不提醒
   const fiat = anGroups(bs, FIAT, r => { if (isUsdc(r.ra)) return 1; if (r.cat !== '現金') return null; const i = FIAT.findIndex(x => x.ccy.indexOf(r.ra.ccy) >= 0); return i < 0 ? null : i; });
   const stock = anGroups(bs, STOCKS, r => r.cat === '股票' && !isUsdc(r.ra) ? stockMkt(r.ra) : null);
   const coin = cryptoGroups(bs);
