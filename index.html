@@ -769,7 +769,7 @@ setTimeout(function () { if (!window.__booted) window.__bootErr('載入超過 40
 <script>
 (function () {
 'use strict';
-const APP_UI_VER = '3.149';
+const APP_UI_VER = '3.150';
 const SELF_URL = '__SELF_URL__';   // 由伺服器塞入（Apps Script 版）
 const ST = { PLAN: '規劃', PLACED: '已掛單', FILLED: '已成交', PAUSED: '暫停' };
 const STATUSES = [ST.PLAN, ST.PLACED, ST.FILLED, ST.PAUSED];
@@ -2096,7 +2096,7 @@ function nwSvg(pts, mode) {
     if (pts.length > 1) body += `<polygon points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')} ${xs(pts[pts.length - 1])},${ys(lo)} ${xs(pts[0])},${ys(lo)}" fill="#2f6aa3" fill-opacity=".08"/>
       <polyline points="${pts.map(p => `${xs(p)},${ys(p.net)}`).join(' ')}" fill="none" stroke="#2f6aa3" stroke-width="2.2" stroke-linejoin="round"/>`;
   }
-  body += pts.map((p, i) => `<circle cx="${xs(p)}" cy="${ys(p.net)}" r="${pts.length > 60 ? 2 : 3.5}" fill="${p.src === '手動' ? '#fff' : '#2f6aa3'}" stroke="#2f6aa3" stroke-width="1.5" data-i="${i}"/>`).join('');
+  body += pts.map((p, i) => `<circle cx="${xs(p)}" cy="${ys(p.net)}" r="${pts.length > 60 ? 2 : 3.5}" fill="#2f6aa3" stroke="#2f6aa3" stroke-width="1.5" data-i="${i}"/>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" id="nwSvg" data-l="${L}" data-r="${W - Rm}">${g}${body}<line id="nwCur" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#8a95a1" stroke-dasharray="3 3" style="display:none"/></svg>`;
 }
 /** 滑過圖表：顯示最近的點 */
@@ -2110,7 +2110,7 @@ function nwWire() {
     let best = 0, bd = 1e9; cs.forEach((c, i) => { const d = Math.abs(+c.getAttribute('cx') - x); if (d < bd) { bd = d; best = i; } });
     const p = pts[best], prev = pts[best - 1], c = cs[best]; if (!p) return;
     const cur = $('nwCur'); cur.setAttribute('x1', c.getAttribute('cx')); cur.setAttribute('x2', c.getAttribute('cx')); cur.style.display = '';
-    tip.innerHTML = `<b>${esc(p.d)}</b>${p.src === '手動' ? ' <span class="muted">手動</span>' : ''}<br>淨資產 <b>${fusd(p.net)}</b><br><span class="muted">總資產 ${fusd(p.tot)}${p.liab ? ' · 負債 ' + fusd(p.liab) : ''}</span>` +
+    tip.innerHTML = `<b>${esc(p.d)}</b><br>淨資產 <b>${fusd(p.net)}</b><br><span class="muted">總資產 ${fusd(p.tot)}${p.liab ? ' · 負債 ' + fusd(p.liab) : ''}</span>` +
       (prev ? `<br>比前一點 <b class="${p.net - prev.net >= 0 ? 'up' : 'dn'}">${fsign(p.net - prev.net)}</b>${p.pe !== null ? `<br><span class="muted">價格與匯率 ${fsign(p.pe)} · 數量 ${fsign(p.net - prev.net - p.pe)}</span>` : ''}` : '');
     tip.style.display = 'block';
     const bx = box.getBoundingClientRect(), cx = +c.getAttribute('cx') / vb.width * r.width;
